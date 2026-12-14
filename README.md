@@ -87,25 +87,9 @@ Self-hosting guide: [webfreeform.com/docs/self-hosting/cloudflare](https://webfr
 
 ## Architecture
 
-<p align="center"><img src=".github/assets/architecture.webp" alt="Your form posts to one Cloudflare Worker, which uses D1, KV, Queues and Email Sending" width="720"></p>
+<p align="center"><img src=".github/assets/architecture.webp" alt="One Cloudflare Worker serves webfreeform.com, api.<domain> and app.<domain> with fetch, queue and scheduled handlers, and uses D1, KV, Queues, Email Sending, Rate Limiting and R2" width="100%"></p>
 
-
-```
-                 ┌──────────────────────── Worker "webfreeform" ─────────────────────────┐
- webfreeform.com ──▶ fetch(): Astro site + docs (SSR/prerendered, CSP nonce per request)  │
- api.<domain> ──────▶ fetch(): Hono  POST /submit  GET /health   (CORS *)                  │
- app.<domain> ──────▶ fetch(): dashboard SPA shell (/_app/*)  +  /api/app, /api/auth (same-origin)
-                 │    queue(): wff-jobs → ingest (store in D1) → notify (1 email per recipient)
-                 │    scheduled(): */5 housekeeping (expired tokens, sessions)               │
-                 └──┬──────────┬───────────┬──────────────┬──────────────┬───────────────────┘
-                    D1         KV          Queues          Email Sending   Rate Limiting
-                 (forms,    (form cache,  (wff-jobs +     (notify.<domain>) (per IP,
-                 submissions) IP blocks)   DLQ)                              per key)
-
- /submit:  IP block / IP limit → parse → key format + key limit → form (KV→D1) → status
-           → allowed domains → honeypot → captcha → spam filter → enqueue → 303 / JSON
- consumer: insert (idempotent) → counters → re-check recipients in D1 → send, one message each
-```
+<p align="center"><img src=".github/assets/submission-pipeline.webp" alt="A submission passes twelve checks at the edge, from the IP limit to the spam filter, then the queue consumer stores it and sends one email per verified recipient" width="100%"></p>
 
 Key files:
 
