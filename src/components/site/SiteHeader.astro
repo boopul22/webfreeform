@@ -2,14 +2,14 @@
 /**
  * Site header, laid out like the owner's reference (seline.com), in our colours:
  * 52px, transparent until the page scrolls (then a hairline appears). Logo on the left; on the right
- * Pricing · About us · Resources ▾ · divider · Log in · lime pill CTA. The Resources menu has a small
+ * Pricing · About us · Resources ▾ · GitHub (md up) · divider · Log in · lime pill CTA. The Resources menu has a small
  * uppercase label and rows with an icon, a title and a one-line note; it opens instantly (hover, click or
  * keyboard) and closes on Esc, outside click or focus leaving. Phones: the mark, Pricing, Docs, Log in and a
  * shorter pill ("Get a key"), with no hamburger, as in the reference. About and Resources show from md up.
  */
 import Logo from "./Logo.astro";
 import Icon from "../marketing/Icon.astro";
-import { appUrl, LOGIN_PATH, primaryNav, resourcesNav, SIGNUP_CTA, SIGNUP_PATH } from "../../data/site";
+import { appUrl, LOGIN_PATH, primaryNav, resourcesNav, SIGNUP_CTA, SIGNUP_PATH, SITE } from "../../data/site";
 
 interface Props {
   /** Use the 1280 docs container so the logo sits on the docs sidebar edge. */
@@ -82,6 +82,12 @@ const container = wide ? "container-wide" : "container-page";
           </div>
         </li>
       </ul>
+      {SITE.githubPublic && (
+        <a href={SITE.github} class="nav-item max-md:hidden inline-flex items-center gap-1.5" rel="noopener" aria-label="WebfreeForm on GitHub" title="Source on GitHub">
+          <Icon name="github" class="size-4" />
+          <span class="max-lg:sr-only">GitHub</span>
+        </a>
+      )}
       <span class="mx-2 h-5 w-px bg-white/[0.12] max-md:hidden" aria-hidden="true"></span>
       <a href={loginHref} class="nav-item">Log in</a>
       <a

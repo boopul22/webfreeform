@@ -87,9 +87,95 @@ Self-hosting guide: [webfreeform.com/docs/self-hosting/cloudflare](https://webfr
 
 ## Architecture
 
-<p align="center"><img src=".github/assets/architecture.webp" alt="One Cloudflare Worker serves webfreeform.com, api.<domain> and app.<domain> with fetch, queue and scheduled handlers, and uses D1, KV, Queues, Email Sending, Rate Limiting and R2" width="100%"></p>
+### System overview
 
-<p align="center"><img src=".github/assets/submission-pipeline.webp" alt="A submission passes twelve checks at the edge, from the IP limit to the spam filter, then the queue consumer stores it and sends one email per verified recipient" width="100%"></p>
+Everything runs in one Cloudflare Worker (lime borders). It serves the site, the API and the dashboard, and processes the queue.
+
+```mermaid
+flowchart LR
+    visitor(["Visitor"]) -- "POST /submit" --> hono["Worker: Hono API<br/>api.your-domain"]
+    hono -- enqueue --> queue[["Queues<br/>wff-jobs + DLQ"]]
+    queue --> consumer["Worker: queue consumer"]
+    consumer --> mail["Email Sending"]
+    mail --> inbox(["Verified inbox"])
+    consumer --> d1[("D1<br/>forms, submissions")]
+
+    hono -.-> kv[("KV<br/>form cache, IP blocks")]
+    hono -.-> rl{{"Rate Limiting<br/>per IP, per key"}}
+    hono -.-> r2[("R2<br/>file uploads")]
+
+    owner(["Form owner"]) --> spa["Worker: dashboard<br/>app.your-domain"]
+    spa --> d1
+    reader(["Reader"]) --> astro["Worker: Astro site<br/>webfreeform.com"]
+    cron["Worker: cron<br/>every 5 min"] --> d1
+
+    classDef actor fill:#e4f222,stroke:#b8c41a,color:#08090a
+    classDef worker stroke:#e4f222,stroke-width:2px
+    class visitor,owner,reader,inbox actor
+    class hono,consumer,spa,astro,cron worker
+```
+
+### Life of a submission
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor V as Visitor
+    participant W as Worker (POST /submit)
+    participant Q as Queue (wff-jobs)
+    participant C as Consumer
+    participant DB as D1
+    participant E as Email Sending
+    actor O as Form owner
+
+    V->>W: Submit the form (HTML, JSON or multipart)
+    W->>W: Rate limits, access key, allowed domains,<br/>honeypot, quota, captcha, files, spam filter
+    W->>Q: Enqueue the submission
+    W-->>V: 303 redirect or JSON { success: true }
+    Q->>C: Deliver the job (retries on failure)
+    C->>C: Owner's spam rules, daily IP cap, AI spam check
+    C->>DB: Store it once (idempotent on id)
+    alt Clean
+        C->>DB: Re-check each recipient is still verified
+        C->>E: One email per verified recipient
+        E-->>O: New submission
+        C->>Q: Webhooks, integrations, autoresponder
+    else Spam
+        Note over C,DB: Kept in the spam folder, never emailed
+    end
+```
+
+### The /submit pipeline
+
+```mermaid
+flowchart TD
+    start(["POST /submit"]) --> ip{"Under the IP limit<br/>and not blocked?"}
+    ip -- yes --> parse["Parse the body<br/>form, JSON or multipart"]
+    parse --> key{"Access key valid and<br/>under the key limit?"}
+    key -- yes --> load["Load the form<br/>KV cache, then D1"]
+    load --> active{"Form active?"}
+    active -- yes --> origin{"Site on the allowed<br/>domains list?"}
+    origin -- yes --> honey{"Honeypot empty?"}
+    honey -- yes --> quota{"Monthly quota left?"}
+    quota -- yes --> captcha{"Captcha passes?<br/>(when enabled)"}
+    captcha -- yes --> files["Check files and<br/>save them to R2"]
+    files --> spam["Keyword and link filter<br/>(marks spam, never blocks)"]
+    spam --> enqueue["Enqueue to wff-jobs"]
+    enqueue --> done(["303 redirect or JSON success"])
+
+    ip -- no --> reject["Error response<br/>400 · 403 · 429"]
+    key -- no --> reject
+    active -- no --> reject
+    origin -- no --> reject
+    quota -- no --> reject
+    captcha -- no --> reject
+    honey -- "no (bot)" --> fake(["Quiet success,<br/>nothing stored"])
+
+    classDef ok fill:#e4f222,stroke:#b8c41a,color:#08090a
+    classDef bad fill:#3a1518,stroke:#a33a3f,color:#ffd7d9
+    class start,done ok
+    class reject,fake bad
+```
 
 Key files:
 

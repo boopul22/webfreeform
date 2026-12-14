@@ -18,6 +18,17 @@ export interface ChangelogEntry {
 
 export const entries: ChangelogEntry[] = [
   {
+    date: "2026-12-15",
+    title: "WebfreeForm Is Open Source",
+    summary: "The full source code is now public on GitHub under the AGPL-3.0 licence, so you can read it, run your own copy on Cloudflare, or send a fix.",
+    items: [
+      "Source code: https://github.com/webfreeform/webfreeform. It is the same code that runs webfreeform.com: the website, the API and the dashboard.",
+      "Self-hosting: the guide at /docs/self-hosting/cloudflare now has the real clone command and a short list of security notes for your own instance.",
+      "Security: report a problem privately through GitHub's vulnerability reporting or the contact page, as SECURITY.md explains. We fixed four small issues before publishing: captcha test keys are now refused in production, development sign-in routes check the request is local, two endpoints read request bodies with a size cap, and the app connection screen no longer ticks Manage forms by default.",
+      "A GitHub link is now in the site header and footer.",
+    ],
+  },
+  {
     date: "2026-12-14",
     id: "2026-12-14-free-plan",
     title: "Every Feature On Free, An AI Spam Check, Leads And An MCP Server",
