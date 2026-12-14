@@ -1,0 +1,14 @@
+---
+/** A "#" link after each h2/h3 in .blog-prose, shown on hover or focus, so a section can be shared. */
+---
+<script>
+  document.querySelectorAll<HTMLHeadingElement>(".blog-prose h2[id], .blog-prose h3[id]").forEach((h) => {
+    if (h.querySelector(".heading-anchor")) return;
+    const a = document.createElement("a");
+    a.href = `#${h.id}`;
+    a.className = "heading-anchor";
+    a.setAttribute("aria-label", `Link to “${h.textContent?.trim()}”`);
+    a.textContent = "#";
+    h.appendChild(a);
+  });
+</script>

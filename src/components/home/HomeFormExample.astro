@@ -1,0 +1,144 @@
+---
+/**
+ * A complete HTML contact form with every line explained (targets "contact form for website" and
+ * "simple contact form for website"). Field behaviour: src/server/submit.ts, src/server/parse.ts (RESERVED,
+ * LIMITS), src/server/origin.ts (pickRedirect), src/server/consumer.ts (pickReplyTo).
+ */
+import HomeSection from "./HomeSection.astro";
+import CodeCard from "../marketing/CodeCard.astro";
+import Figure from "../site/Figure.astro";
+import MediaSplit from "../site/MediaSplit.astro";
+import { SITE } from "../../data/site";
+
+interface Props {
+  docs: Record<string, string>;
+}
+const { docs } = Astro.props;
+
+const fullForm = `<form action="${SITE.endpoint}" method="POST">
+  <!-- Settings: never shown in the email -->
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY">
+  <input type="hidden" name="subject" value="New website message">
+  <input type="hidden" name="from_name" value="Example.com contact form">
+  <input type="hidden" name="redirect" value="https://example.com/thanks">
+
+  <label for="name">Name</label>
+  <input id="name" type="text" name="name" autocomplete="name" required>
+  <label for="email">Email</label>
+  <input id="email" type="email" name="email" autocomplete="email" required>
+  <label for="topic">What is it about?</label>
+  <select id="topic" name="topic">
+    <option>A new project</option>
+    <option>A question</option>
+    <option>Something else</option>
+  </select>
+  <label for="message">Message</label>
+  <textarea id="message" name="message" rows="6" required></textarea>
+  <!-- Honeypot: hidden from people, bots tick it -->
+  <input type="checkbox" name="botcheck" tabindex="-1"
+         autocomplete="off" style="display:none">
+  <button type="submit">Send message</button>
+</form>`;
+
+const fields: { name: string; d: string }[] = [
+  { name: "access_key", d: "Tells us which form this is. Public by design: it can't read submissions or change settings." },
+  { name: "subject", d: "Your email's subject line. Leave it out and we use the form's default subject." },
+  { name: "from_name", d: "The sender name in your inbox. The address stays ours, which keeps SPF and DKIM aligned." },
+  { name: "redirect", d: "Where the visitor lands after sending. It must be a full URL on the same site as the form." },
+  { name: "email", d: "Becomes the Reply-To, so pressing Reply in your mail app answers the visitor." },
+  { name: "botcheck", d: "The honeypot. People never see it. If it arrives ticked, we answer as if it worked and keep nothing." },
+];
+
+/** 0-based code lines for each field: the line with name="…" plus any indented continuation lines after it. */
+const codeLines = fullForm.split("\n");
+const linesFor = (name: string) => {
+  const i = codeLines.findIndex((l) => l.includes(`name="${name}"`));
+  const out = [i];
+  for (let j = i + 1; j < codeLines.length && /^\s+[a-z]/.test(codeLines[j]); j++) out.push(j);
+  return out.join(",");
+};
+---
+<HomeSection id="backend" aria-labelledby="backend-title">
+  <MediaSplit>
+    <h2 id="backend-title" class="home-h2 text-balance">Why A Website Contact Form <span class="home-mark">Needs A Backend</span></h2>
+    <p class="mt-4 t-read text-fog">
+      An HTML form only knows how to send its fields to a URL. On a static site there is nothing at that URL to read
+      them, so the message goes nowhere. A form backend is the thing at the other end: it receives the post, checks
+      it, stores it and emails it to you.
+    </p>
+    <p class="mt-3 t-read text-fog">
+      With WebfreeForm that URL is <code class="code-inline">{SITE.endpoint}</code>. You don't run PHP, a mail
+      server or a serverless function, and the form keeps working when you move hosts. Prefer to stay on the page
+      and show your own success message? Send the same fields with <code class="code-inline">fetch</code>; the
+      {" "}<a href={docs.javascript} class="link">JavaScript form guide</a> shows how.
+    </p>
+    <Figure
+      slot="media"
+      src="/images/home/contact-form-to-inbox-flow"
+      alt="Contact form for a website posting its fields to the WebfreeForm backend, which emails the message to a verified inbox."
+      width={1600}
+      height={900}
+      sizes="(min-width: 1024px) 680px, 100vw"
+      caption="The form posts to WebfreeForm, the backend at the other end, and the message lands in an inbox you confirmed."
+    />
+  </MediaSplit>
+</HomeSection>
+
+<HomeSection id="example" aria-labelledby="example-title">
+  <!-- One grid for heading row and content row, so the intro, the notes and their heading share one left edge. -->
+  <div class="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-annot>
+    <h2 id="example-title" class="home-h2 text-balance lg:self-center">A Complete Contact Form{" "}<br class="hidden lg:block" /><span class="home-mark">For Your Website</span></h2>
+    <p class="-mt-4 t-read text-fog lg:mt-0 lg:self-center">
+      The setup snippet is the shortest form that works. This one adds screen-reader labels, a clear subject line
+      and your own thank-you page. Swap in your key and domain.
+    </p>
+
+    <CodeCard code={fullForm} filename="contact.html" class="code-annot min-w-0" />
+    <div class="flex min-w-0 flex-col">
+      <div class="mt-px flex h-10 items-center justify-between gap-4 border-b border-white/[0.06]">
+        <h3 class="home-h3">What The Key Fields Do</h3>
+        <p class="hidden shrink-0 text-[12.5px] text-ash sm:block">Point at one to find it in the code</p>
+      </div>
+      <ul class="-mx-3 mt-3 grid gap-1">
+        {fields.map((f) => (
+          <li>
+            <button type="button" class="annot-item" data-lines={linesFor(f.name)} aria-pressed="false">
+              <code class="code-inline shrink-0">{f.name}</code>
+              <span class="t-body text-fog">{f.d}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-auto border-t border-white/[0.06] pt-4 t-body text-fog">
+        Every other field is yours to name. <code class="code-inline">topic</code>, <code class="code-inline">phone</code>{" "}
+        or <code class="code-inline">budget</code> show up in the email and dashboard under the name you gave them. Up to
+        100 fields, 10,000 characters each, and checkboxes that share a name are joined into one line.
+      </p>
+    </div>
+  </div>
+</HomeSection>
+
+<script>
+  // Pointing at (or tapping) a field explanation highlights its line in the code card beside it.
+  document.querySelectorAll<HTMLElement>("[data-annot]").forEach((root) => {
+    const lines = root.querySelectorAll<HTMLElement>("[data-code] .line");
+    const items = root.querySelectorAll<HTMLButtonElement>(".annot-item");
+    let pinned: HTMLButtonElement | null = null;
+    const show = (btn: HTMLButtonElement | null) => {
+      lines.forEach((l) => l.classList.remove("is-hl"));
+      if (!btn) return;
+      for (const n of (btn.dataset.lines ?? "").split(",")) lines[Number(n)]?.classList.add("is-hl");
+    };
+    items.forEach((btn) => {
+      btn.addEventListener("mouseenter", () => show(btn));
+      btn.addEventListener("mouseleave", () => show(pinned));
+      btn.addEventListener("focus", () => show(btn));
+      btn.addEventListener("blur", () => show(pinned));
+      btn.addEventListener("click", () => {
+        pinned = pinned === btn ? null : btn;
+        items.forEach((b) => b.setAttribute("aria-pressed", String(b === pinned)));
+        show(pinned ?? btn);
+      });
+    });
+  });
+</script>

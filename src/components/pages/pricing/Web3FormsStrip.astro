@@ -1,0 +1,117 @@
+---
+/**
+ * Compact "How we compare with Web3Forms": monthly submissions per tier as paired bars, then which features each
+ * free plan has. Their side comes only from src/components/pages/compare/data.ts (sourced and dated); ours from
+ * src/data/plans.ts. Prices match theirs, so the bars compare limits.
+ */
+import Icon from "../../marketing/Icon.astro";
+import MarkedTitle from "../../site/MarkedTitle.astro";
+import { formatDate, web3forms } from "../compare/data";
+import { getPlan, type PlanId } from "../../../data/plans";
+
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+
+const pricing = web3forms.pricing!;
+const theirs = (name: string) => {
+  const tier = pricing.tiers.find((t) => t.name === name);
+  return tier ? Number(tier.submissions.replace(/[^\d]/g, "")) : null;
+};
+const fmt = (n: number) => new Intl.NumberFormat("en-US").format(n);
+const bars = (["free", "pro", "agency"] as PlanId[])
+  .map((id) => {
+    const p = getPlan(id);
+    const ours = p.submissionsPerMonth ?? 0;
+    const them = theirs(p.name);
+    return them ? { name: p.name, ours, them, max: Math.max(ours, them), x: Math.round((ours / them) * 10) / 10 } : null;
+  })
+  .filter((b): b is NonNullable<typeof b> => b !== null);
+
+const facts = web3forms.facts;
+const freeRows: { label: string; ours: string; them: string; source: string }[] = [
+  { label: "Captchas", ours: "Turnstile, hCaptcha and reCAPTCHA v3, with your own keys", them: facts.captcha.value, source: facts.captcha.source },
+  { label: "Allowed domains", ours: "On every plan", them: facts.allowedDomains.value, source: facts.allowedDomains.source },
+  { label: "File uploads", ours: "On every plan", them: facts.uploads.value, source: facts.uploads.source },
+  { label: "Integrations", ours: "On every plan", them: facts.integrations.value, source: facts.integrations.source },
+  { label: "Submissions API", ours: "On every plan", them: facts.api.value, source: facts.api.source },
+];
+const read = formatDate(pricing.read);
+---
+<section id={id} class="container-page scroll-mt-20" aria-labelledby={`${id}-title`}>
+  <div class="py-14 sm:py-20">
+    <div class="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+      <div class="min-w-0 lg:sticky lg:top-28 lg:self-start">
+        <h2 id={`${id}-title`} class="h-section"><MarkedTitle text={title} /></h2>
+        <p class="lead mt-4">
+          We set every plan's submissions to at least twice what Web3Forms lists for the same tier. Their figures are
+          from their own pages, read on {read}.
+        </p>
+        <p class="mt-4 t-read text-fog">
+          Our Pro and Agency cost the same as theirs ($15 and $39 a month), with at least twice the submissions.
+          Web3Forms has a longer track record, takes payments today and offers Telegram; our paid plans open soon.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-x-5 gap-y-2">
+          <a href="/compare/web3forms" class="link inline-flex items-center gap-1 text-[14px]">Full Web3Forms comparison <Icon name="arrowRight" class="size-3.5" /></a>
+          <a href="/alternatives" class="link inline-flex items-center gap-1 text-[14px]">Other form backends <Icon name="arrowRight" class="size-3.5" /></a>
+        </div>
+      </div>
+
+      <div class="min-w-0 space-y-4">
+        <div class="card p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p class="text-[12px] leading-4 font-[590] tracking-[0.06em] text-ash uppercase">Submissions a month</p>
+            <p class="flex items-center gap-4 text-[12px] text-fog" aria-hidden="true">
+              <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-lime"></span>WebfreeForm</span>
+              <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-smoke"></span>Web3Forms</span>
+            </p>
+          </div>
+          <dl class="mt-5 space-y-5">
+            {bars.map((b) => (
+              <div>
+                <dt class="flex items-baseline justify-between gap-3">
+                  <span class="t-title">{b.name}</span>
+                  <span class="inline-flex h-5 items-center rounded-full bg-lime/[0.1] px-2 text-[12px] font-[590] text-lime tabular-nums">{b.x}x</span>
+                </dt>
+                <dd class="mt-2 space-y-1.5">
+                  <div class="grid grid-cols-[minmax(0,1fr)_4rem] items-center gap-3">
+                    <span class="block h-2.5 rounded-full bg-white/[0.04]"><span class="w3-bar block h-full rounded-full bg-lime" style={`width:${(b.ours / b.max) * 100}%`}></span></span>
+                    <span class="text-right text-[13px] font-[590] whitespace-nowrap text-paper tabular-nums">{fmt(b.ours)}<span class="sr-only"> on WebfreeForm</span></span>
+                  </div>
+                  <div class="grid grid-cols-[minmax(0,1fr)_4rem] items-center gap-3">
+                    <span class="block h-2.5 rounded-full bg-white/[0.04]"><span class="block h-full rounded-full bg-smoke" style={`width:${(b.them / b.max) * 100}%`}></span></span>
+                    <span class="text-right text-[13px] whitespace-nowrap text-fog tabular-nums">{fmt(b.them)}<span class="sr-only"> on Web3Forms</span></span>
+                  </div>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p class="mt-5 text-[12px] leading-4 text-ash">
+            Web3Forms figures: <a href={pricing.source} rel="nofollow noopener" class="underline decoration-smoke underline-offset-2 hover:text-paper">{new URL(pricing.source).hostname + new URL(pricing.source).pathname}</a>, read {read}.
+          </p>
+        </div>
+
+        <div class="card overflow-hidden">
+          <p class="px-5 pt-5 text-[12px] leading-4 font-[590] tracking-[0.06em] text-ash uppercase sm:px-6">Where each free plan stands</p>
+          <ul class="mt-3">
+            {freeRows.map((r) => (
+              <li class="grid gap-x-4 gap-y-1.5 border-t border-white/[0.06] px-5 py-3.5 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)] sm:px-6">
+                <span class="text-[13.5px] leading-5 font-[590] text-paper">{r.label}</span>
+                <span class="flex gap-2 text-[13px] leading-5 text-mist">
+                  <span class="icon-line"><span class="grid size-4 place-items-center rounded-full bg-lime text-void"><Icon name="check" class="size-2.5" strokeWidth={3.5} /></span></span>
+                  <span><span class="sr-only">WebfreeForm: </span>{r.ours}</span>
+                </span>
+                <span class="text-[13px] leading-5 text-fog">
+                  <span class="text-ash">Web3Forms: </span>{r.them}{" "}
+                  <a href={r.source} rel="nofollow noopener" class="text-[12px] text-ash underline decoration-smoke underline-offset-2 hover:text-paper" aria-label={`Source for Web3Forms, ${r.label}`}>Source</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

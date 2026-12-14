@@ -1,0 +1,11 @@
+---
+/**
+ * Every Markdown table in a blog post renders through this (MDX components map in src/pages/blog/[slug].astro):
+ * a bordered card with a header band, row hairlines and roomy cells. On narrow screens the card scrolls sideways;
+ * the scroller is focusable (WCAG 2.1.1) and labelled by the table's first header cell row.
+ */
+const props = Astro.props;
+---
+<div class="post-table not-prose" tabindex="0" role="group" aria-label="Table (scrolls sideways on small screens)">
+  <table {...props}><slot /></table>
+</div>

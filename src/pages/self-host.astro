@@ -1,0 +1,338 @@
+---
+/**
+ * /self-host: running your own copy on Cloudflare. Laid out as a reading page (src/layouts/ReadingPage.astro),
+ * owner 13 Dec 2026, following src/pages/security.astro. Step commands come from
+ * src/content/docs/self-hosting/cloudflare.md and package.json (db:migrate:remote, deploy).
+ */
+import ReadingPage from "../layouts/ReadingPage.astro";
+import CtaBand from "../components/marketing/CtaBand.astro";
+import CodeCard from "../components/marketing/CodeCard.astro";
+import Icon from "../components/marketing/Icon.astro";
+import Figure from "../components/site/Figure.astro";
+import Callout from "../components/blog/Callout.astro";
+import KeyFacts from "../components/reading/KeyFacts.astro";
+import ProseFaq from "../components/reading/ProseFaq.astro";
+import Button from "../components/ui/Button.astro";
+import { SITE } from "../data/site";
+import { PAGE_UPDATED } from "../data/pageDates.mjs";
+import { APP_ID, ORG_ID, breadcrumbLd, faqPageLd } from "../lib/seo";
+import { commonDocs } from "../components/pages/shared/docLinks";
+
+export const prerender = true;
+
+const docs = await commonDocs();
+
+const toc = [
+  { slug: "deploy-steps", text: "Deploy The Form Backend, Step By Step" },
+  { slug: "what-runs-where", text: "What Runs Where" },
+  { slug: "what-it-costs", text: "What It Costs" },
+  { slug: "submission-flow", text: "How A Submission Moves Through Your Instance" },
+  { slug: "cloudflare-d1", text: "Cloudflare D1 Holds Your Submissions" },
+  { slug: "configuration", text: "Configuration And Secrets" },
+  { slug: "sending-domain", text: "Sending From Your Own Domain" },
+  { slug: "local-development", text: "Try It Locally First" },
+  { slug: "updating-and-backups", text: "Updating And Backing Up Your Instance" },
+  { slug: "licence", text: "The Licence" },
+  { slug: "hosted-or-self-hosted", text: "Hosted Or Self-Hosted?" },
+  { slug: "self-host-faq", text: "Self-Hosting Questions" },
+];
+
+const faq = [
+  {
+    q: "Is WebfreeForm An Open Source Form Backend?",
+    a: `Yes. The whole service, including the website, the dashboard and the submit API, is published under ${SITE.license}. Your copy runs the same code as webfreeform.com.`,
+  },
+  {
+    q: "Can I Run It Without A Domain On Cloudflare?",
+    a: "No. The Worker is deployed to custom domains, and Email Sending needs a domain whose DNS is on Cloudflare. A subdomain of a domain you already own is enough.",
+  },
+  {
+    q: "Do I Need Google Sign-In?",
+    a: "No. Sign-in by email link works on its own. Google sign-in is off until you set <code>WFF_GOOGLE_CLIENT_ID</code> and the <code>GOOGLE_CLIENT_SECRET</code> secret.",
+  },
+  {
+    q: "Where Do I Get Help?",
+    a: 'Use the <a href="/contact?topic=self-host">contact form with the self-hosting topic</a>. Tell us your Cloudflare plan, the release you\'re on and any error from <code>pnpm run deploy</code> or the Worker logs. The <a href="/security">security page</a> covers the protections your copy inherits.',
+  },
+];
+
+const cloneSnippet = `git clone ${SITE.githubPublic ? SITE.github : "<repository URL once published>"}
+cd webfreeform
+pnpm install
+pnpm run deploy`;
+
+const secretSnippet = `openssl rand -base64 48 | pnpm exec cf workers secrets update SECRET_KEY --worker webfreeform
+pnpm run db:migrate:remote`;
+
+const envSnippet = `# Build-time settings for your instance
+export WFF_SITE_HOST=forms.example.com
+export WFF_MAIL_FROM=notifications@notify.example.com
+# Optional: pin the IDs after the first deploy
+export WFF_D1_ID=<your D1 database ID>
+export WFF_KV_ID=<your KV namespace ID>
+
+pnpm run db:migrate:remote
+pnpm run deploy`;
+
+const localSnippet = `pnpm install
+pnpm dev`;
+
+const jsonLd = [
+  {
+    "@type": "SoftwareSourceCode",
+    name: SITE.name,
+    ...(SITE.githubPublic ? { codeRepository: SITE.github } : {}),
+    programmingLanguage: "TypeScript",
+    runtimePlatform: "Cloudflare Workers",
+    license: SITE.licenseUrl,
+    publisher: { "@id": ORG_ID },
+    targetProduct: { "@id": APP_ID },
+  },
+  breadcrumbLd([{ name: "Self-host", path: "/self-host" }]),
+  faqPageLd(faq),
+];
+---
+<ReadingPage
+  title="Self-Hosted Form Backend On Cloudflare | WebfreeForm"
+  description="Run WebfreeForm, an open source self-hosted form backend, on your own Cloudflare account with Workers, D1, KV, Queues and Email Sending."
+  h1="A Self-Hosted Form Backend On Your Own Cloudflare Account"
+  eyebrow="Self-host"
+  crumbs={[{ name: "Self-host", path: "/self-host" }]}
+  updated={PAGE_UPDATED["/self-host"]}
+  headings={toc}
+  jsonLd={jsonLd}
+  cta={false}
+>
+  <p slot="lead">
+    WebfreeForm is a self-hosted form backend you can run entirely on Cloudflare. It is open source under {SITE.license}:
+    deploy it to your own account, send from your own domain and keep every submission in your own database.
+  </p>
+  <div slot="header" class="mt-6 flex flex-wrap gap-3">
+    <Button variant="primary" href={docs.selfHost}>Read the self-host guide</Button>
+    {SITE.githubPublic && <Button href={SITE.github}><Icon name="github" />View on GitHub</Button>}
+  </div>
+
+  <h2 id="deploy-steps">Deploy The Form Backend, Step By Step</h2>
+  <p>
+    These are the five steps from a Cloudflare account to your first form, with the main commands. The
+    {" "}<a href={docs.selfHost}>self-hosting guide</a> has the full detail.
+  </p>
+  <p>Before you start, you need:</p>
+  <ul>
+    <li><strong>A Cloudflare account</strong> on the Workers Paid plan.</li>
+    <li><strong>A domain on Cloudflare</strong> with Email Sending turned on.</li>
+    <li><strong>Node.js, pnpm and Git.</strong> Node.js on the current LTS, to build and deploy.</li>
+  </ul>
+  <p>
+    The one-click Deploy to Cloudflare button is coming soon.
+    {SITE.githubPublic ? " Until then, deploy from the repository." : " The source code will be published on GitHub."}
+  </p>
+
+  <h3>1. Get A Workers Paid Account</h3>
+  <p>Email Sending and Queues need the Cloudflare Workers Paid plan. Upgrade the account you'll deploy to.</p>
+
+  <h3>2. Add Your Sending Domain</h3>
+  <p>
+    Add a domain or a subdomain such as notify.example.com to Cloudflare and turn on Email Sending. Cloudflare sets up
+    SPF, DKIM and DMARC for it.
+  </p>
+
+  <h3>3. Create The Resources And Deploy</h3>
+  <p>Clone the repository, create the D1 database, KV namespace and queue, and deploy the Worker.</p>
+  <div class="not-prose my-6 [&_pre]:rounded-none! [&_pre]:border-0!"><CodeCard code={cloneSnippet} filename="Terminal" lang="bash" /></div>
+
+  <h3>4. Set Your Secret And Run Migrations</h3>
+  <p>Store a long random SECRET_KEY as a Worker secret, then apply the D1 migrations that ship with the code.</p>
+  <div class="not-prose my-6 [&_pre]:rounded-none! [&_pre]:border-0!"><CodeCard code={secretSnippet} filename="Terminal" lang="bash" /></div>
+
+  <h3>5. Sign In And Create A Form</h3>
+  <p>Open your instance, sign in with an email link, verify your address and copy your first access key into a form.</p>
+
+  <h2 id="what-runs-where">What Runs Where</h2>
+  <p>
+    The service uses five Cloudflare products and no other servers. A form on your site posts to one Worker in your own
+    account, which answers the visitor straight away; the queue sends the email, one recipient at a time.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/self-host/self-host-cloudflare-architecture"
+    alt="Self-hosted form backend on Cloudflare: a form posts to a Worker linked to D1, KV, Queues and Email Sending in your account."
+    width={1600}
+    height={900}
+    caption="Everything runs in your own Cloudflare account: one Worker and the four products it uses."
+  />
+  <h3>The Five Products</h3>
+  <ul>
+    <li><strong>Workers</strong> runs the submit endpoint, the dashboard API and a scheduled clean-up job.</li>
+    <li><strong>D1</strong> stores accounts, forms, recipients and submissions.</li>
+    <li><strong>KV</strong> caches form settings so most submissions never touch the database.</li>
+    <li><strong>Queues</strong> holds accepted submissions and sends one email per recipient, with retries.</li>
+    <li><strong>Email Sending</strong> sends notifications from your own authenticated domain.</li>
+  </ul>
+
+  <h2 id="what-it-costs">What It Costs</h2>
+  <p>We charge nothing for self-hosting. You pay Cloudflare directly, on your own account.</p>
+  <KeyFacts
+    title="Your Cloudflare Bill"
+    items={[
+      { label: "Workers Paid plan", value: "about $5 a month" },
+      { label: "Emails included", value: "3,000 a month" },
+      { label: "Further emails", value: "about $0.35 per 1,000" },
+      { label: "WebfreeForm licence fee", value: "$0" },
+    ]}
+  />
+  <Callout title="Where These Numbers Come From">
+    From Cloudflare's published Workers and Email Sending pricing, December 2026. D1, KV and Queues have their own
+    allowances on Workers Paid. Check Cloudflare's current pricing before you deploy.
+  </Callout>
+
+  <h2 id="submission-flow">How A Submission Moves Through Your Instance</h2>
+  <p>
+    Your copy runs the same code as webfreeform.com. When a visitor presses Send on a form that points at your instance,
+    this is the order of events.
+  </p>
+  <h3>Before The Visitor's Answer</h3>
+  <ol>
+    <li><strong>IP check.</strong> The Worker on api.&lt;your domain&gt; receives POST /submit. It hashes the visitor's IP address with your SECRET_KEY and checks the per-IP rate limit. An IP that trips it is blocked for an hour.</li>
+    <li><strong>Key and settings.</strong> It reads the fields, checks that the access key is a UUID, applies the per-key rate limit and loads the form's settings, from KV where possible and from D1 otherwise.</li>
+    <li><strong>Spam and limits.</strong> It checks the allowed domains, drops honeypot hits, checks the monthly limit, verifies the captcha if the form has one, and runs the content filter.</li>
+    <li><strong>Queued, then answered.</strong> It puts the submission on the wff-jobs queue and only then answers the visitor, with a redirect or a JSON reply.</li>
+  </ol>
+  <h3>After, On The Queue</h3>
+  <ol start="5">
+    <li><strong>Stored.</strong> The queue consumer stores the submission in D1 and creates one email job for each verified recipient.</li>
+    <li><strong>Sent.</strong> Each email job checks the recipient again in D1, then sends through Email Sending. A failed send is retried with a growing delay of up to ten minutes; after five retries the job moves to wff-jobs-dlq.</li>
+  </ol>
+  <p>
+    Spam is stored in the Spam folder and never emailed, and it doesn't count towards the monthly limit. Because the
+    submission is on the queue before the visitor sees a reply, a slow email provider never holds up the form.
+  </p>
+
+  <h2 id="cloudflare-d1">Cloudflare D1 Holds Your Submissions</h2>
+  <p>
+    D1 is Cloudflare's SQL database. On your instance it stores users, forms, recipients and every submission, and the
+    schema comes from the <code>migrations/</code> folder in the repository.
+  </p>
+  <h3>What You Control</h3>
+  <ul>
+    <li><strong>Your own SQL database.</strong> Query it yourself with Cloudflare's tools, or export it whenever you like.</li>
+    <li><strong>Location hint or EU jurisdiction.</strong> Set it when you create the database, for example if your data has to stay in the EU. It can't be changed later.</li>
+    <li><strong>Clean-up every five minutes.</strong> A job deletes submissions whose retention period has ended, along with old sign-in tokens.</li>
+  </ul>
+  <h3>The Free Row Of The Plans Table</h3>
+  <p>New accounts get these limits.</p>
+  <KeyFacts
+    items={[
+      { label: "Submissions", value: "500 a month" },
+      { label: "Recipients", value: "2 per form" },
+      { label: "Retention", value: "30 days" },
+      { label: "Spam retention", value: "7 days" },
+    ]}
+  />
+  <p>
+    Edit the <code>free</code> row of the <code>plans</code> table to change the limits. <code>NULL</code> in
+    {" "}<code>monthly_submissions</code> means unlimited.
+  </p>
+
+  <h2 id="configuration">Configuration And Secrets</h2>
+  <p>
+    You don't edit the config file. Your domain, From address and resource IDs come from environment variables at build
+    time.
+  </p>
+  <div class="not-prose my-6 [&_pre]:rounded-none! [&_pre]:border-0!"><CodeCard code={envSnippet} filename="Terminal" lang="bash" /></div>
+  <h3>Worth Knowing</h3>
+  <ul>
+    <li><strong>Three hostnames, one Worker.</strong> The site, api. for the submit endpoint and app. for the dashboard.</li>
+    <li><strong>One required secret.</strong> SECRET_KEY encrypts stored captcha secrets with AES-256-GCM, makes the keyed hash of each IP address and signs unsubscribe links.</li>
+    <li><strong>Keep a copy somewhere safe.</strong> If you lose it, stored captcha secrets can't be decrypted. Changing it signs everyone out and stops old unsubscribe links from working.</li>
+  </ul>
+
+  <h2 id="sending-domain">Sending From Your Own Domain</h2>
+  <p>
+    <a href="/deliverability">How SPF, DKIM and DMARC work together</a> explains the records in plain words. This is
+    what they mean for your instance.
+  </p>
+  <h3>The From Address And Its Records</h3>
+  <p>
+    Notifications leave from <code>notifications@notify.&lt;your domain&gt;</code> unless you set
+    {" "}<code>WFF_MAIL_FROM</code>. When you onboard that domain to Email Sending, Cloudflare adds the SPF and DKIM records,
+    and a DMARC record if the domain doesn't have one yet.
+  </p>
+  <h3>If Your Domain Already Sends Mail</h3>
+  <p>
+    If a workspace mailbox or a newsletter tool already sends as your domain, add your own DMARC record first with
+    {" "}<code>p=none</code> and tighten it once the reports look clean. A subdomain such as <code>notify.</code> keeps form
+    mail apart from your everyday mail.
+  </p>
+
+  <h2 id="local-development">Try It Locally First</h2>
+  <p>
+    Run <code>pnpm install</code> and <code>pnpm dev</code> to get the whole service on your machine, with a demo form set
+    up for you.
+  </p>
+  <div class="not-prose my-6 [&_pre]:rounded-none! [&_pre]:border-0!"><CodeCard code={localSnippet} filename="Terminal" lang="bash" /></div>
+  <p>While it runs on your machine:</p>
+  <ul>
+    <li><strong>No email is sent.</strong> Messages are written to a local outbox at /dev/inbox instead.</li>
+    <li><strong>You can't lock yourself out.</strong> Rate limits are higher and an IP block lasts one minute while you test.</li>
+    <li><strong><a href="/demo">A demo form is ready.</a></strong> The live demo page works against it, so you can see the JSON reply and the email side by side before you deploy anything.</li>
+  </ul>
+
+  <h2 id="updating-and-backups">Updating And Backing Up Your Instance</h2>
+  <p>
+    To update, pull the latest code, run <code>pnpm install</code>, apply any new migrations and deploy again. The
+    {" "}<a href="/changelog">changelog</a> lists what changed in each release and will flag any migration that needs
+    attention.
+  </p>
+  <p>Backups and deletion work like this:</p>
+  <ul>
+    <li><strong>D1 Time Travel.</strong> Restores the database to an earlier point. Check Cloudflare's D1 documentation for the current restore window on your plan.</li>
+    <li><strong>Export to a file.</strong> Your data lives in D1, so you can export the database to a file with Cloudflare's tools.</li>
+    <li><strong>Retention is final.</strong> Submissions past their retention period are deleted for good, so set retention to match what you actually need to keep.</li>
+  </ul>
+
+  <h2 id="licence">The Licence</h2>
+  <p>The code is published under {SITE.license}. You can run it, read it and change it.</p>
+  <h3>Sharing A Modified Copy</h3>
+  <p>
+    If you let other people use a modified copy over a network, you have to offer them the source of your changes under
+    the same licence. <a href={SITE.licenseUrl}>Read the {SITE.license} text</a>.
+  </p>
+  <h3>Search Engines And Your Copy</h3>
+  <p>
+    A self-hosted build includes the public pages, but marks them noindex unless you set
+    {" "}<code>WFF_SITE_INDEXABLE=true</code>. Your instance won't compete with this site in search results by accident.
+  </p>
+
+  <h2 id="hosted-or-self-hosted">Hosted Or Self-Hosted?</h2>
+  <p>
+    Both run the same code and accept the same form fields, so you can move a form from one to the other by changing its
+    action URL. Pick hosted for less to look after, and self-hosted when you want the database and the sending domain in
+    your own account.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/self-host/self-host-hosted-vs-self-hosted"
+    alt="Hosted and self-hosted WebfreeForm run the same form backend code and fields, so a form moves by changing its action URL."
+    width={1600}
+    height={900}
+    caption="Same code and the same form fields, so moving a form means changing its action URL."
+  />
+  <h3>Choose Hosted If</h3>
+  <ul>
+    <li>You'd rather not run a sending domain</li>
+    <li>500 submissions a month is enough, or you'll upgrade later</li>
+    <li>You want updates without redeploying</li>
+  </ul>
+  <h3>Choose Self-Hosted If</h3>
+  <ul>
+    <li>You want submissions in a database you own</li>
+    <li>You want emails sent from your own domain</li>
+    <li>You already pay for Workers and want no extra bill</li>
+  </ul>
+  <p>Comparing other services? See <a href="/alternatives">form backend alternatives</a>.</p>
+
+  <ProseFaq id="self-host-faq" title="Self-Hosting Questions" items={faq} />
+
+  <CtaBand slot="after" primary="selfhost" />
+</ReadingPage>

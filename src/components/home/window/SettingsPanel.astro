@@ -1,0 +1,47 @@
+---
+/** Settings tab: redirect, allowed domains, captcha and honeypot, in the dashboard's settings-row look. */
+import WindowChrome from "./WindowChrome.astro";
+interface Props { class?: string }
+const { class: className = "" } = Astro.props;
+const captchas = ["None", "Turnstile", "hCaptcha", "reCAPTCHA v3"];
+---
+<WindowChrome page="Settings" label="Illustration of a form's settings: a redirect page, two allowed domains, Turnstile captcha and the honeypot switched on" class={className}>
+  <div class="flex-1 divide-y divide-white/[0.06] px-5">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-2 py-4 @xl:grid-cols-[11rem_minmax(0,1fr)] @xl:items-center @xl:gap-6">
+      <div>
+        <p class="text-[13px] leading-5 font-[510] text-mist">Redirect after submit</p>
+        <p class="t-meta text-ash @max-xl:hidden">Your thank-you page</p>
+      </div>
+      <p class="flex h-9 items-center truncate rounded-[6px] @xl:max-w-[420px] border border-white/[0.08] bg-white/[0.02] px-3 text-[13px] text-bone">https://example.com/thanks</p>
+    </div>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-2 py-4 @xl:grid-cols-[11rem_minmax(0,1fr)] @xl:items-center @xl:gap-6">
+      <div>
+        <p class="text-[13px] leading-5 font-[510] text-mist">Allowed domains</p>
+        <p class="t-meta text-ash @max-xl:hidden">Localhost always works</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="inline-flex h-7 items-center rounded-[6px] bg-white/[0.06] px-2.5 font-mono text-[12.5px] text-bone">example.com</span>
+        <span class="inline-flex h-7 items-center rounded-[6px] bg-white/[0.06] px-2.5 font-mono text-[12.5px] text-bone">*.example.com</span>
+        <span class="inline-flex h-7 items-center rounded-[6px] px-2 text-[13px] text-fog">+ Add</span>
+      </div>
+    </div>
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-2 py-4 @xl:grid-cols-[11rem_minmax(0,1fr)] @xl:items-center @xl:gap-6">
+      <div>
+        <p class="text-[13px] leading-5 font-[510] text-mist">Captcha</p>
+        <p class="t-meta text-ash @max-xl:hidden">With your own keys</p>
+      </div>
+      <div class="flex flex-wrap gap-1 rounded-[8px] bg-white/[0.03] p-1 @xl:w-fit">
+        {captchas.map((c) => (
+          <span class:list={["inline-flex h-7 items-center rounded-[6px] px-2.5 text-[13px]", c === "Turnstile" ? "bg-white/[0.08] font-[510] text-paper" : "text-fog"]}>{c}</span>
+        ))}
+      </div>
+    </div>
+    <div class="hidden items-center justify-between gap-6 py-4 @xl:flex">
+      <div>
+        <p class="text-[13px] leading-5 font-[510] text-mist">Honeypot</p>
+        <p class="t-meta text-ash @max-xl:hidden">Hidden botcheck field</p>
+      </div>
+      <span class="flex h-5 w-9 items-center rounded-full bg-soft-lime/80 p-0.5"><span class="ml-auto size-4 rounded-full bg-void"></span></span>
+    </div>
+  </div>
+</WindowChrome>

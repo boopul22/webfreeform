@@ -1,0 +1,25 @@
+---
+/**
+ * A short "at a glance" card inside a ReadingPage article: a few label → value rows, for numbers and limits a
+ * reader wants to scan (retention periods, limits, prices). Use it once or twice per page, not for every list.
+ * Values are trusted static strings and may hold inline <a> or <code>.
+ *
+ *   <KeyFacts title="How Long We Keep It" items={[{ label: "Free plan", value: "30 days" }]} />
+ */
+interface Props {
+  title?: string;
+  items: { label: string; value: string }[];
+}
+const { title, items } = Astro.props;
+---
+<div class="not-prose my-7 overflow-hidden rounded-[12px] border border-white/[0.08] bg-carbon">
+  {title && <p class="border-b border-white/[0.06] bg-white/[0.03] px-4 py-2.5 text-[13px] leading-[18px] font-[590] tracking-[0.01em] text-soft-lime">{title}</p>}
+  <dl class="divide-y divide-white/[0.06]">
+    {items.map((it) => (
+      <div class="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,200px)_minmax(0,1fr)] sm:gap-6">
+        <dt class="text-[15px] leading-6 font-[510] text-paper">{it.label}</dt>
+        <dd class="text-[15px] leading-6 text-mist [&_a]:text-lime [&_a]:underline [&_a]:decoration-lime/35 [&_a]:underline-offset-4 [&_code]:font-mono [&_code]:text-[13px] [&_code]:text-soft-amber" set:html={it.value} />
+      </div>
+    ))}
+  </dl>
+</div>

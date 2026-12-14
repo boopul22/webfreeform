@@ -1,0 +1,12 @@
+packages:
+  - "."
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+  workerd: true
+  sharp: true
+minimumReleaseAgeExclude:
+  - "@astrojs/cloudflare@15.0.0"
+  - "@astrojs/vite-plugin-astro@0.1.6"
+  - astro@7.5.1
+  - hono@4.13.26

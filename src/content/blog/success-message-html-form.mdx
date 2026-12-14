@@ -1,0 +1,293 @@
+---
+title: "How To Show A Success Message In HTML After A Form Submits"
+description: "Show a success message in HTML after a form submits: copy-paste markup, an accessible live region, a thank-you page option and message examples."
+seoTitle: "Success Message In HTML After A Form Submits | WebfreeForm"
+pubDate: 2026-12-13
+author: "The WebfreeForm Team"
+tags: ["Guides", "JavaScript", "Static Sites"]
+featured: true
+cover: /images/blog/success-message-html-form/success-message-html-form-cover
+coverAlt: "A contact form turning into a card reading Thanks! Message sent, a success message in HTML after a form submits."
+---
+
+A success message in HTML tells the visitor their form went through. Without one, a contact form that goes quiet after Send leaves people guessing: some press the button again and you get the same message twice, and some give up and never write back. This guide covers both ways to confirm a submission on a static site, the markup and CSS for the message, the fetch code that drives it, error handling, accessibility and some wording you can adapt.
+
+## What A Success Message In HTML Needs To Do
+
+A good confirmation answers what the visitor wonders the moment they press Send. Say plainly that the message was received. Set an expectation you can keep, such as "We reply within two working days from hello@example.com", which also tells them which address to look out for in their inbox. If it helps, offer a next step: a link back to the home page, a help article or your pricing.
+
+Keep it honest. With WebfreeForm, "submitted" means the submission is safely queued, and the notification email is sent a moment later ([JavaScript form submit](/docs/forms/javascript#success-response)). "Thanks, we've got your message" is accurate. "We've read your message" is not.
+
+## Two Ways To Show A Success Message After A Form Submits
+
+You can send the visitor to a thank-you page, or keep them on the form and show a message next to it. Both work with the same form and the same endpoint.
+
+<Figure src="/images/blog/success-message-html-form/thank-you-page-vs-inline-success-message" alt="One form submit splitting into two paths: a separate thank-you page or an inline success message under the form." width={1600} height={900} caption="Both confirmations start from the same form and the same endpoint." />
+
+### A Thank-You Page With No JavaScript
+
+A plain HTML form posts to `https://api.webfreeform.com/submit`. When the submission is accepted, the server answers with `303 See Other` and the browser loads your thank-you page with a GET request. Because of the 303, pressing refresh on the thank-you page reloads that page and doesn't send the form again ([redirect after form submit](/docs/forms/redirects)).
+
+```html
+<form action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="hidden" name="redirect" value="https://example.com/thanks" />
+
+  <label for="email">Email</label>
+  <input id="email" type="email" name="email" required />
+
+  <label for="message">Message</label>
+  <textarea id="message" name="message" required></textarea>
+
+  <button type="submit">Send</button>
+</form>
+```
+
+The destination is picked in this order:
+
+1. The `redirect` field, if it holds an absolute http or https URL on the same site as the form.
+2. The form's saved **Redirect after submit** setting.
+3. WebfreeForm's default thank-you page, which confirms the message was sent.
+
+A relative value such as `/thanks`, or a different host (`www.example.com` when the form is on `example.com`), is silently ignored and the next option applies. The saved setting can point to any domain, because only you can change it. The `redirect` field is reserved, so it never appears in your email or dashboard.
+
+Your thank-you page is an ordinary page on your site. Add `<meta name="robots" content="noindex">` so nobody lands on it from a search. A visit to it only happens after a successful submission, which makes it a clean analytics goal. If you pass context in the query string, such as `?from=quote`, keep personal data out of it.
+
+### An Inline Message With fetch
+
+With JavaScript, you stop the browser's normal post, send the fields with fetch and write the result into the page, so the visitor keeps their place and their typed text.
+
+| You want | Pick |
+|---|---|
+| A confirmation that works with JavaScript off | Thank-you page |
+| A conversion goal in your analytics | Thank-you page |
+| A thank-you page on another domain | Thank-you page, with the saved setting |
+| The visitor to stay on the page | Inline message |
+| To keep the typed text after an error | Inline message |
+| The visitor's name in the message | Inline message |
+
+You can have both: the example below posts the normal way if its script fails to load, so the thank-you page becomes the fallback.
+
+## The Success Message HTML And CSS
+
+The message lives in a paragraph inside the form, empty and present from the first page load:
+
+```html
+<p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+```
+
+A small alert style with no framework, using a coloured border, background and CSS icon:
+
+```css
+.form-status:empty {
+  display: none;
+}
+
+.form-status {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #c9ccd1;
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: #f6f7f9;
+  color: #1f2328;
+  font-weight: 600;
+}
+
+.form-status--success {
+  border-color: #1a7f37;
+  background: #eaf7ee;
+}
+
+.form-status--success::before {
+  content: "✓";
+  color: #1a7f37;
+}
+
+.form-status--error {
+  border-color: #c62828;
+  background: #fdecec;
+}
+
+.form-status--error::before {
+  content: "!";
+  color: #c62828;
+}
+```
+
+Colour alone isn't enough, since some visitors can't tell green from red and screen readers don't announce colour. Start a success message with "Sent" or "Thanks" and an error with "Not sent" so the text makes sense with every style removed.
+
+## Wiring The Message To A Real Form Submission
+
+The script below is based on the complete example in the [JavaScript form submit guide](/docs/forms/javascript). It sends FormData, asks for JSON, disables the button while the request is in flight, gives up after 15 seconds and writes every outcome into the status paragraph.
+
+```html
+<form id="contact-form" action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="hidden" name="redirect" value="https://example.com/thanks" />
+
+  <label for="cf-email">Email</label>
+  <input id="cf-email" type="email" name="email" autocomplete="email" required />
+
+  <label for="cf-message">Message</label>
+  <textarea id="cf-message" name="message" required></textarea>
+
+  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+  <button type="submit">Send</button>
+
+  <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
+</form>
+
+<script>
+  const form = document.getElementById("contact-form");
+  const status = document.getElementById("form-status");
+  const button = form.querySelector("button[type=submit]");
+
+  function showStatus(kind, text) {
+    status.className = "form-status" + (kind ? " form-status--" + kind : "");
+    status.textContent = text;
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (button.disabled) return; // already sending
+
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    showStatus("", "Sending...");
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(form),
+        signal: AbortSignal.timeout(15000),
+      });
+
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        result = { success: false, message: "Unexpected answer from the server. Please try again." };
+      }
+
+      if (response.ok && result.success) {
+        form.reset();
+        showStatus("success", "Sent. Thanks, we've got your message and will reply within two working days.");
+      } else if (response.status >= 500) {
+        showStatus("error", "Not sent. Something went wrong on our side. Please try again in a moment.");
+      } else {
+        showStatus("error", "Not sent. " + result.message);
+        console.warn("Form error", response.status, result.message);
+      }
+    } catch (error) {
+      showStatus(
+        "error",
+        error.name === "TimeoutError"
+          ? "Not sent. This is taking too long. Please check your connection and try again."
+          : "Not sent. We could not reach the server. Please check your connection and try again."
+      );
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+    }
+  });
+</script>
+```
+
+The `Accept: application/json` header is what makes the inline message possible. The API answers with JSON when the body is JSON or when this header is present. Without it, a FormData post gets the 303 redirect, fetch follows it, and your code receives an HTML page instead of JSON. Don't set `Content-Type` yourself when you send FormData, because the browser adds the multipart boundary for you. A hand-set header leaves the boundary out and the body can't be read.
+
+<Figure src="/images/blog/success-message-html-form/fetch-accept-header-json-vs-redirect" alt="A fetch request with Accept: application/json gets a JSON reply; without it, a 303 redirect returns an HTML page." width={1600} height={900} caption="The Accept header decides whether your script gets JSON it can read or a redirected HTML page." />
+
+A successful answer has status 200 and looks like this:
+
+```json
+{
+  "success": true,
+  "message": "Form submitted successfully",
+  "data": { "email": "ada@example.com", "message": "Hello!" },
+  "body": {
+    "message": "Form submitted successfully",
+    "data": { "email": "ada@example.com", "message": "Hello!" }
+  }
+}
+```
+
+Check `result.success` and nothing else. The `data` object holds the fields that arrived, minus reserved ones such as the access key, so you could read a name from it to personalise the message. You can send a test submission on the [live demo](/demo) and see the raw response.
+
+The disabled button and the early return stop a double click from sending the message twice, and the `finally` block turns the button back on whatever the outcome.
+
+<Callout title="A Success Response Isn't Proof Of A Person">
+When the honeypot field `botcheck` has a value, or the content filter flags a message, the API still returns the normal success answer, so bots get nothing to learn from. Your visitors never see the difference. It does mean you can't use a success message to count real enquiries; count the submissions in your dashboard instead.
+</Callout>
+
+## Showing Error Messages As Well
+
+Errors always come back in one shape:
+
+```json
+{ "success": false, "message": "Invalid access key. Copy it again from your dashboard." }
+```
+
+Every message is written for the person filling in the form, so you can show `result.message` as it is ([form submission API](/docs/reference/submit-api)). The script does that below 500 and uses a fixed "try again" line for a 500.
+
+A network failure or a timeout throws before any JSON arrives. `AbortSignal.timeout()` aborts with a `TimeoutError` DOMException ([MDN, AbortSignal.timeout()](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static)), which lets you word the two cases differently.
+
+On any error, leave the fields as they are. Someone who typed a long message should be able to fix one thing and press Send again. If your form uses a captcha, reset the widget after each attempt, because a token works only once.
+
+## Making The Success Message Accessible
+
+A screen reader user needs the message announced, which is the job of a live region.
+
+`role="status"` has an implicit `aria-live` value of `polite` ([MDN, ARIA status role](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Roles/status_role)). MDN's live regions guide recommends adding a redundant `aria-live="polite"` for compatibility, which is why the example has both ([MDN, ARIA live regions](https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Guides/Live_regions)). Polite means it waits until the user is idle.
+
+The same guide says assistive technologies generally announce only changes to a live region, and that the most reliable way to register one is to include it in the initial markup. That is why the status paragraph is in the HTML from the start and the script only changes its text. If you create the paragraph at the moment of success, the message may never be read out.
+
+<Figure src="/images/blog/success-message-html-form/live-region-status-announcement" alt="An empty status region present on page load, then filled with a success message by the script, then read aloud." width={1600} height={900} caption="The live region exists from the start, so a screen reader notices when its text changes." />
+
+Focus stays where it is. MDN's guidance for the status role is not to give the status focus when its content updates. If you hide the whole form after success and show a thank-you block in its place, focus would be left on an element that no longer exists. In that case a status region is the wrong tool: move focus to the new block's heading (give it `tabindex="-1"`) so keyboard and screen reader users land on the confirmation.
+
+## Contact Form Success Message Examples
+
+Change the times and addresses to what you can actually keep.
+
+| Form | Success message |
+|---|---|
+| Contact | Thanks, we've got your message. We reply within two working days from hello@example.com. |
+| Quote request | Thanks, your project details have reached us. You'll get a quote by email within three working days. |
+| Support | Your request is with our support team. We usually answer within one working day, so there's no need to send it again. |
+| Callback request | Thanks. We'll call you on the number you gave, between 9am and 5pm on a weekday. |
+| Job enquiry | Thanks for applying. We read every application and will reply to everyone by 31 January, whatever the outcome. |
+| Newsletter | You're on the list. The next issue goes out on the first Monday of the month. |
+
+For errors, say what happened and what to do next: "Not sent. Please check your connection and try again." If the visitor can't fix the problem, give them another way to reach you, such as an email address.
+
+## Common Problems
+
+### The Page Shows JSON Instead Of My Message
+
+The form posted the normal way and the API returned an error. Errors come back as JSON even for a plain HTML post, except the monthly limit, which gets a short HTML page with status 429. Read the `message` in the JSON: it is often a wrong or missing access key. If you meant to submit with fetch, the script didn't run or `event.preventDefault()` wasn't called (check the console). The opposite problem, fetch receiving HTML instead of JSON, means the `Accept: application/json` header is missing.
+
+### The Message Appears But No Email Arrives
+
+If the submission is in the dashboard, look in the Spam tab, because flagged submissions are never emailed, then your junk folder, then whether the recipient is verified under **Linked emails** and picked in the form's **Email notifications** settings. If nothing is in the dashboard at all, the honeypot probably fired: make sure `botcheck` is hidden and empty, and that autofill or an extension isn't ticking it. The [FAQ](/docs/help/faq) and [emails going to spam](/docs/help/emails-in-spam) go through each step.
+
+### The Form Sends Twice
+
+The submit handler ran twice, usually because the button wasn't disabled or the listener was attached twice. Disable the button while a request is in flight, as in the example. Never retry after a successful response, or the message arrives twice.
+
+## Success Message FAQ
+
+### Can I Show A Success Message Without JavaScript?
+
+Yes. Add a `redirect` field with the full URL of your thank-you page, or save one under **Redirect after submit** in the form's settings. With neither, the visitor sees WebfreeForm's default thank-you page, which links back to your page when the browser says where they came from. The [quickstart](/docs/getting-started/quickstart) and the [HTML contact form guide](/docs/forms/html-forms) have complete forms to start from.
+
+### Should I Use alert() For The Message?
+
+It works, but it's a poor fit. MDN describes `window.alert()` as a modal dialog that waits until the user dismisses it, and notes that the browser may not show it at all in some cases, such as when the user switches tabs ([MDN, Window.alert()](https://developer.mozilla.org/en-US/docs/Web/API/Window/alert)). A status paragraph next to the form stays visible and is announced by screen readers.
+
+### How Long Should The Success Message Stay On Screen?
+
+Leave it there. A message that fades after a few seconds can disappear before a slow reader finishes it, or while the visitor is looking at another tab. Clear it when they start a new submission, which the script does by writing "Sending..." into the same paragraph.

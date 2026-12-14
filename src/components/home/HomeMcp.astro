@@ -1,0 +1,82 @@
+---
+/**
+ * MCP server section: what it does, the assistants it works with (text only, no third-party logos), the three
+ * setup steps, and an example terminal. The chat in the terminal is an illustration with example.com data,
+ * labelled as such, not a real transcript.
+ */
+import HomeSection from "./HomeSection.astro";
+import Button from "../ui/Button.astro";
+import Icon from "../marketing/Icon.astro";
+
+interface Props {
+  setupHref: string;
+  docsHref: string;
+}
+const { setupHref, docsHref } = Astro.props;
+const clients = ["Claude Code", "Codex", "OpenCode", "Cursor", "VS Code", "Claude app"];
+const steps = [
+  { t: "Copy the prompt", d: "Pick your assistant in the dashboard." },
+  { t: "Paste it in", d: "The assistant adds the server itself." },
+  { t: "Approve access", d: "Sign in and allow it in your browser." },
+];
+---
+<HomeSection id="mcp" aria-labelledby="mcp-title">
+  <div class="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14">
+    <div>
+      <p class="t-meta font-[590] tracking-[0.08em] text-soft-lime uppercase">MCP server</p>
+      <h2 id="mcp-title" class="home-h2 mt-3 text-balance">Let Your AI Agent <span class="home-mark">Set Up The Form For You</span></h2>
+      <p class="mt-4 text-base leading-[26px] text-fog">
+        Connect Claude Code, Codex, Cursor or another assistant through MCP and ask it to add a contact form. It
+        creates the form, writes the code into your site, locks it to your domain and sends a test. Later it can
+        read and search what people sent. It's on every plan, Free included.
+      </p>
+      <ul class="mt-6 flex flex-wrap gap-2" aria-label="Works with">
+        {clients.map((c) => <li class="rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1 t-meta text-mist">{c}</li>)}
+      </ul>
+      <ol class="mt-8 space-y-4">
+        {steps.map((s, i) => (
+          <li class="flex gap-3">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full bg-soft-lime/[0.08] font-mono text-[13px] font-[590] text-soft-lime" aria-hidden="true">{i + 1}</span>
+            <span>
+              <span class="block t-body font-[590] text-paper">{s.t}</span>
+              <span class="block t-meta text-fog">{s.d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <Button href={setupHref}>
+          Get the setup prompt
+          <Icon name="arrowRight" />
+        </Button>
+        <Button variant="ghost" href={docsHref}>Read the MCP docs</Button>
+      </div>
+    </div>
+
+    <figure class="overflow-hidden rounded-[14px] border border-white/[0.08] bg-[#0b0c0d] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.7)]">
+      <div class="flex h-10 items-center gap-2 border-b border-white/[0.06] px-4" aria-hidden="true">
+        <span class="size-2.5 rounded-full bg-white/[0.12]"></span>
+        <span class="size-2.5 rounded-full bg-white/[0.12]"></span>
+        <span class="size-2.5 rounded-full bg-white/[0.12]"></span>
+        <span class="ml-2 t-meta text-ash">Terminal</span>
+      </div>
+      <div class="space-y-5 p-5 font-mono text-[12.5px] leading-[21px] sm:p-6 sm:text-[13px]">
+        <p class="break-all text-mist"><span class="text-ash select-none">$ </span>claude mcp add --transport http webfreeform https://api.webfreeform.com/mcp</p>
+        <p class="text-ash"># Then approve access in your browser. No API key needed.</p>
+        <div class="rounded-[10px] border border-white/[0.06] bg-white/[0.02] p-4">
+          <p class="text-paper"><span class="text-ash select-none">&gt; </span>Add a contact form to this site and lock it to example.com</p>
+        </div>
+        <div class="space-y-2 text-mist">
+          <p class="text-ash">create_form · get_form_code · update_form</p>
+          <ul class="space-y-1">
+            <li><span class="text-soft-lime">✓</span> Created "Contact (example.com)"</li>
+            <li><span class="text-soft-lime">✓</span> Added src/components/ContactForm.astro</li>
+            <li><span class="text-soft-lime">✓</span> Only example.com can post to it</li>
+            <li><span class="text-soft-lime">✓</span> Test message sent to your inbox</li>
+          </ul>
+        </div>
+      </div>
+      <figcaption class="border-t border-white/[0.06] px-5 py-3 t-meta text-ash sm:px-6">Example conversation with sample data.</figcaption>
+    </figure>
+  </div>
+</HomeSection>

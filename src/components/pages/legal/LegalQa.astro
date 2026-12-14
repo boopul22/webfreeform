@@ -1,0 +1,13 @@
+---
+/**
+ * One question and answer as a plain h3 and its answer, for a legal reading article. The legal pages render their
+ * Q&A with <ProseFaq> (src/components/reading/ProseFaq.astro) so the FAQPage schema matches; use this only for a
+ * one-off question outside an FAQ section.
+ */
+interface Props {
+  q: string;
+}
+const { q } = Astro.props;
+---
+<h3>{q}</h3>
+<slot />

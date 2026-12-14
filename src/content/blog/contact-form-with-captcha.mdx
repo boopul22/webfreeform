@@ -1,0 +1,218 @@
+---
+title: "How To Add A Contact Form With Captcha To Any Static Site"
+description: "Build a contact form with captcha on a static site: add Turnstile, hCaptcha or reCAPTCHA v3, verify the token server-side and handle failed checks."
+seoTitle: "Contact Form With Captcha For Static Sites | WebfreeForm"
+pubDate: 2026-12-13
+author: "The WebfreeForm Team"
+tags: ["Spam Protection", "Guides", "Static Sites"]
+featured: false
+cover: /images/blog/contact-form-with-captcha/contact-form-with-captcha-cover
+coverAlt: "Contact form with captcha checkbox and shield, blocking spam envelopes while one clean message reaches the inbox."
+---
+
+A contact form with captcha asks each visitor to prove they are a person before the message is accepted. Spam reaches every public form sooner or later, and a captcha is one useful layer against it, though usually not the first one to reach for. This guide is for sites with no server of their own (plain HTML, Astro, Hugo, Next.js static exports and the like). It covers Cloudflare Turnstile, Google reCAPTCHA v3 and hCaptcha, how the token gets checked, and what your visitors see when a check fails.
+
+## Why A Contact Form With Captcha Still Needs A Server Check
+
+Each captcha provider gives you two keys. The site key is public and goes in your HTML. The secret key is private and proves to the provider that a verification request comes from you.
+
+When a visitor completes the widget, the provider's script puts a one-time token into a hidden field in your form. That token on its own proves nothing. Someone has to send it, with the secret key, to the provider's verification endpoint and read the answer. Cloudflare's [server-side validation docs](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) say: "The client-side widget alone does not protect your forms." The [hCaptcha docs](https://docs.hcaptcha.com/) say the same about their widget.
+
+<Figure src="/images/blog/contact-form-with-captcha/captcha-token-server-verification-flow" alt="Captcha token flow: the browser sends a token to WebfreeForm, which checks it with the provider before it reaches the inbox." width={1600} height={900} caption="The widget only creates the token; the server-side check with your secret key is what protects the form." />
+
+That check can't run in the browser, because the secret key would then be readable by anyone who opens your page source. On a static site with no backend, the form backend has to do it. With WebfreeForm, the flow described in the [Turnstile setup guide](/docs/features/turnstile) is:
+
+1. Your page loads the provider's script with your public site key.
+2. The widget checks the visitor and puts a one-time token into a hidden field in your form.
+3. The form posts to WebfreeForm with that token alongside the other fields.
+4. WebfreeForm sends the token, your secret key and the visitor's IP address to the provider.
+5. A valid token carries on to the content filter and your inbox. An invalid one is rejected with `400`.
+
+You paste the secret key into the form's **Spam protection** settings. WebfreeForm encrypts it with AES-256-GCM before saving it, and the dashboard never shows it again.
+
+## Before You Add A Captcha, Try A Honeypot
+
+Every new WebfreeForm form has two spam checks switched on by default, and neither adds anything visible to the page.
+
+The honeypot is a hidden field named `botcheck`. People never see it, but many bots fill in every field they find. When `botcheck` arrives with a value, the sender gets a normal success response, and nothing is stored or emailed. The content filter then looks at every submission that gets through: more than three links, or a phrase from a short built-in keyword list, moves the message to the **Spam** tab instead of your inbox.
+
+```html
+<input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+```
+
+On a small site with light spam, these two may be enough. Add a captcha when spam with real-looking text keeps arriving. The [spam protection docs](/docs/features/spam-protection) explain each layer, including allowed domains and rate limits.
+
+## Pick A Captcha Provider
+
+WebfreeForm checks all three providers the same way, so the choice comes down to what your visitors see and whose script you want on your page. Our [hCaptcha vs reCAPTCHA vs Turnstile comparison](/blog/hcaptcha-vs-recaptcha-vs-turnstile) goes through privacy, setup and cost in more detail.
+
+| Provider | What visitors see | Token field |
+|---|---|---|
+| Cloudflare Turnstile | Usually a widget that completes itself | `cf-turnstile-response` |
+| hCaptcha | A checkbox, sometimes an image challenge | `h-captcha-response` |
+| Google reCAPTCHA v3 | Nothing; scoring runs in the background | `g-recaptcha-response` or `recaptcha_response` |
+
+The token field names are reserved, so tokens never show up in your notification email or the dashboard. The [field reference](/docs/forms/reserved-fields#captcha-tokens) lists them all.
+
+## Add Cloudflare Turnstile To An HTML Contact Form
+
+A Cloudflare account on the free plan is enough to create a widget.
+
+1. In the Cloudflare dashboard, open **Turnstile**, add a widget, and list the hostnames your form runs on (add `localhost` if you test locally).
+2. Copy the site key and the secret key.
+3. Add the widget `div` inside your `<form>` and load Cloudflare's script once on the page.
+4. In WebfreeForm, open the form's **Settings**, then **Spam protection**, choose **Cloudflare Turnstile** under **Captcha**, paste the secret key and save.
+
+Here is a complete form with the honeypot kept in place:
+
+```html
+<form action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="hidden" name="subject" value="New message from the website" />
+  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+
+  <label for="name">Name</label>
+  <input id="name" type="text" name="name" required />
+
+  <label for="email">Email</label>
+  <input id="email" type="email" name="email" required />
+
+  <label for="message">Message</label>
+  <textarea id="message" name="message" required></textarea>
+
+  <div class="cf-turnstile" data-sitekey="YOUR_TURNSTILE_SITE_KEY"></div>
+
+  <button type="submit">Send</button>
+</form>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+```
+
+When the widget finishes, it adds a hidden `cf-turnstile-response` input to the form for you. The widget has to sit inside the `<form>` element, or the token won't be sent. The [Turnstile guide](/docs/features/turnstile) has the full walkthrough, including Cloudflare's test keys for automated tests.
+
+## Add Google reCAPTCHA v3 To A Contact Form
+
+reCAPTCHA v3 never shows a checkbox. Google's [reCAPTCHA v3 docs](https://developers.google.com/recaptcha/docs/v3) say it returns a score where "1.0 is very likely a good interaction, 0.0 is very likely a bot". You decide where to draw the line.
+
+Register a site in Google's reCAPTCHA admin console, choose the score-based type (v3), add your domains and copy both keys. Then request a token when the visitor submits:
+
+```html
+<form id="contact" action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="hidden" name="g-recaptcha-response" />
+  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+  <input type="email" name="email" required />
+  <textarea name="message" required></textarea>
+  <button type="submit">Send</button>
+</form>
+<script src="https://www.google.com/recaptcha/api.js?render=YOUR_RECAPTCHA_SITE_KEY"></script>
+<script>
+  const form = document.getElementById("contact");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    grecaptcha.ready(() => {
+      grecaptcha.execute("YOUR_RECAPTCHA_SITE_KEY", { action: "submit" }).then((token) => {
+        form.elements["g-recaptcha-response"].value = token;
+        form.submit();
+      });
+    });
+  });
+</script>
+```
+
+In **Spam protection**, choose **Google reCAPTCHA v3**, paste the secret key and pick a **Minimum score**. You can set it from 0.1 to 0.9, and it starts at 0.5. A score below your minimum gets the same `400` as an invalid token. If real visitors report failed submissions, lower it a step at a time. If spam still gets through, raise it.
+
+<Figure src="/images/blog/contact-form-with-captcha/recaptcha-v3-minimum-score-threshold" alt="A reCAPTCHA v3 score bar from 0.0 bot to 1.0 human, with scores under the 0.5 minimum rejected and the rest accepted." width={1600} height={900} caption="The minimum score is the line you draw; WebfreeForm starts it at 0.5 and you move it from 0.1 to 0.9." />
+
+Ask for the token on submit and never on page load. Google's docs state that "reCAPTCHA tokens expire after two minutes", so a token fetched when the page opened is often stale by the time someone has typed a long message.
+
+## Use hCaptcha Instead
+
+hCaptcha works like Turnstile with different names. Add a site in your hCaptcha account and list your domain in its hostnames. You'll find the site key on the site itself and the secret key in your account settings. Then swap the widget:
+
+```html
+<div class="h-captcha" data-sitekey="YOUR_HCAPTCHA_SITE_KEY"></div>
+<script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+```
+
+In **Spam protection**, choose **hCaptcha** and paste the secret key. The widget adds `h-captcha-response` to the form, plus a `g-recaptcha-response` copy. WebfreeForm treats both as reserved fields, so neither reaches your email.
+
+## Submitting A Captcha Form With JavaScript
+
+A plain HTML post that fails the captcha shows raw JSON in the browser. On a form that matters, submit with `fetch` and show the message on the page instead.
+
+`new FormData(form)` reads every named field, including the token. A token works only once, so reset the widget after every attempt, whether it succeeded or failed:
+
+```html
+<p id="form-status" role="status"></p>
+<script>
+  const form = document.querySelector("form");
+  const status = document.getElementById("form-status");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const res = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(form),
+      });
+      const result = await res.json();
+      status.textContent = result.success ? "Thanks, your message was sent." : result.message;
+      if (result.success) form.reset();
+    } catch {
+      status.textContent = "Network error. Please try again.";
+    } finally {
+      if (window.turnstile) turnstile.reset();
+    }
+  });
+</script>
+```
+
+For hCaptcha, call `hcaptcha.reset()` in the `finally` block. With reCAPTCHA v3 there is no widget to reset; you request a fresh token on each submit instead. If you build a JSON body yourself, copy the token in under its reserved name. The [JavaScript form guide](/docs/forms/javascript) covers JSON bodies and every error response.
+
+## What Happens When The Captcha Check Fails
+
+When a form has a captcha turned on and the token is missing, expired, reused or invalid, WebfreeForm answers with status `400`:
+
+```json
+{ "success": false, "message": "Captcha verification failed. Please complete the captcha and try again." }
+```
+
+The message is written for the visitor, so you can show `result.message` as it is. If the secret saved for the form can't be used, the message is "Captcha is enabled for this form but not set up correctly. Contact the site owner." Pasting the secret key again fixes it.
+
+<Callout title="When the provider is down">
+If the captcha provider doesn't answer within three seconds, or replies with a server error, WebfreeForm accepts the submission and marks it as unverified. An outage at the provider doesn't take your form offline, and the content filter still checks the message.
+</Callout>
+
+WebfreeForm runs its checks in a fixed order: rate limits, the access key, the form itself, allowed domains, the honeypot, your monthly limit, the captcha and then the content filter. A bot that fills the honeypot is dropped before its token is even looked at.
+
+<Figure src="/images/blog/contact-form-with-captcha/captcha-check-order-pipeline" alt="Contact form spam checks in order: honeypot, captcha, content filter, inbox, with a failed captcha returning a 400." width={1600} height={900} caption="A simplified view; rate limits, the access key, allowed domains and your monthly limit are checked as well." />
+
+## Troubleshooting Common Captcha Errors
+
+| Symptom | Likely cause |
+|---|---|
+| Every submission fails with "Captcha verification failed" | The widget is outside the `<form>`, or the site key and secret come from different widgets or providers. |
+| "Captcha is enabled for this form but not set up correctly" | The stored secret can't be used. Paste the secret key again in **Spam protection**. |
+| The widget shows an error instead of loading | The page's hostname isn't in the widget's hostname list with the provider. |
+| The second submission fails | The token was already used. Reset the widget after each attempt. |
+| The captcha fails on only one site | It was solved on a site that isn't one of the form's allowed domains. Add that site to **Allowed domains**. |
+| reCAPTCHA v3 rejects real visitors | The minimum score is too high, or the token was requested on page load and expired. |
+
+## Contact Form Captcha FAQ
+
+### Does A Captcha Stop All Contact Form Spam?
+
+No single check stops every bot. The captcha, the honeypot, the content filter, allowed domains and rate limits each catch things the others miss. Keep the honeypot in every form even after you add a captcha.
+
+### Can I Prevent Contact Form Spam Without A Captcha?
+
+Yes. The `botcheck` honeypot and the content filter are on by default, load no third-party script and send no visitor data to anyone else. Adding your live domains to **Allowed domains** stops your access key being used on other sites. Add a captcha when spam with real-looking text keeps getting through.
+
+### Does Adding A Captcha Cost Anything?
+
+On WebfreeForm's side, no. Turnstile, hCaptcha and reCAPTCHA v3 work on every plan, including Free, with your own keys. See [pricing](/pricing) for what each plan includes.
+
+The providers set their own terms. As of December 2026, Cloudflare lists Turnstile's free plan with up to 20 widgets and unlimited challenges on its [plans page](https://developers.cloudflare.com/turnstile/plans/), Google's [reCAPTCHA tier comparison](https://docs.cloud.google.com/recaptcha/docs/compare-tiers) lists Essentials as free up to 10,000 assessments a calendar month per organisation, and hCaptcha offers a free tier alongside its paid plans on its [Pro page](https://www.hcaptcha.com/pro). Check those pages before you choose, since terms change.
+
+If you're starting from scratch, the [static site contact form guide](/docs/getting-started/static-site-contact-form) gets a working form in place first, and you can add the captcha afterwards.

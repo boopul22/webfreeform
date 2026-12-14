@@ -1,0 +1,18 @@
+---
+/**
+ * Status pill. ONLY for states that need attention (Pending, Paused, Bounced, over limit).
+ * Healthy or planned states use <StatusText> or <ComingSoon> instead.
+ * Mirrors packages/dashboard/src/components/ui/badge.tsx; keep in sync.
+ */
+interface Props {
+  tone?: "neutral" | "warning" | "danger" | "success";
+  dot?: boolean;
+  class?: string;
+}
+const { tone = "neutral", dot = false, class: className } = Astro.props;
+const DOT = { neutral: "bg-fog", warning: "bg-soft-amber", danger: "bg-soft-red", success: "bg-soft-lime-dim" } as const;
+---
+<span class:list={[`badge-${tone}`, className]}>
+  {dot && <span class:list={["dot", DOT[tone]]} aria-hidden="true" />}
+  <slot />
+</span>

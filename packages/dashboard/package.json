@@ -1,0 +1,39 @@
+{
+  "name": "@webfreeform/dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview --host"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@tanstack/react-query": "5.108.7",
+    "better-auth": "1.7.30",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "hono": "4.13.26",
+    "lucide-react": "1.89.0",
+    "radix-ui": "1.8.4",
+    "react": "19.1.10",
+    "react-dom": "19.1.10",
+    "react-router": "8.5.4",
+    "sonner": "2.0.8",
+    "tailwind-merge": "3.7.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/typography": "0.5.20",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "8.4.2"
+  }
+}

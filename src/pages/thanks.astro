@@ -1,0 +1,63 @@
+---
+/**
+ * Default success page after an HTML form post (submit.ts redirects here when no redirect is set).
+ * Reads an optional ?form= label. It is untrusted input: we keep only plain characters, cap the
+ * length, and Astro escapes it on output. Rendered on request because it reads the query string.
+ */
+import Marketing from "../layouts/Marketing.astro";
+import Icon from "../components/marketing/Icon.astro";
+
+const raw = Astro.url.searchParams.get("form") ?? "";
+const formName = raw
+  .normalize("NFKC")
+  .replace(/[^\p{L}\p{N} _.,'&()-]/gu, "")
+  .replace(/\s+/g, " ")
+  .trim()
+  .slice(0, 60);
+
+// Send visitors back where they came from, but only to a real http(s) page.
+const referer = Astro.request.headers.get("referer");
+let backHref: string | null = null;
+if (referer) {
+  try {
+    const u = new URL(referer);
+    if ((u.protocol === "https:" || u.protocol === "http:") && u.pathname !== "/thanks") backHref = u.toString();
+  } catch {
+    backHref = null;
+  }
+}
+---
+<Marketing title="Thanks, Your Message Was Sent | WebfreeForm" description="Your form submission was received." index={false}>
+  <section class="container-page flex min-h-[60vh] items-center justify-center py-20">
+    <div class="card w-full max-w-lg p-8 text-center sm:p-10">
+      <span class="mx-auto grid size-11 place-items-center rounded-[10px] bg-soft-lime/[0.08] text-soft-lime">
+        <Icon name="check" class="size-5" strokeWidth={2.25} />
+      </span>
+      <h1 class="h-page mt-6">Thank <span class="home-mark">You</span></h1>
+      <p class="lead mt-4">
+        {formName ? (
+          <>Your submission to <strong class="font-[510] text-paper">{formName}</strong> was received.</>
+        ) : (
+          <>Your submission was received.</>
+        )}
+        {" "}The site owner will get back to you if a reply is needed.
+      </p>
+      <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        {backHref ? (
+          <a href={backHref} class="btn-primary btn-lg" rel="noopener noreferrer">Back to the site</a>
+        ) : (
+          <button type="button" class="btn-primary btn-lg" data-go-back>Go back</button>
+        )}
+      </div>
+      <p class="mt-8 t-meta text-fog">
+        This form is powered by <a href="/" class="link">WebfreeForm</a>, a free,
+        open-source form backend. Is this form being misused?
+        {" "}<a href="/report" class="link">Report abuse</a>.
+      </p>
+    </div>
+  </section>
+</Marketing>
+
+<script>
+  document.querySelector("[data-go-back]")?.addEventListener("click", () => history.back());
+</script>

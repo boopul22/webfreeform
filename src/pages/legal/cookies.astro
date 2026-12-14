@@ -1,0 +1,242 @@
+---
+import LegalPage from "../../components/marketing/LegalPage.astro";
+import LegalSection from "../../components/pages/legal/LegalSection.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import Table from "../../components/blog/Table.astro";
+import Figure from "../../components/site/Figure.astro";
+const gaOn = /^(G|GTM)-[A-Z0-9]{4,20}$/.test((import.meta.env.PUBLIC_GA_ID ?? "").trim());
+export const prerender = true;
+
+const s = {
+  "dashboard": "Cookies We Set On The Dashboard",
+  "settings": "What The Cookie Settings Mean",
+  "analytics": "Analytics Cookies On This Website",
+  "storage": "Browser Storage In The Dashboard",
+  "forms": "Cookies On Contact Forms Built With WebfreeForm",
+  "third-parties": "Third Parties",
+  "example": "Worked Example: Which Cookies You Get",
+  "cookies-faq": "Cookie Questions And Answers",
+};
+const toc = Object.entries(s).map(([slug, text]) => ({ slug, text }));
+
+const faq = [
+  {
+    q: "Why Do You Ask About Cookies?",
+    a: `Google Analytics cookies are optional, so we ask before setting them. The sign-in cookies on the dashboard are needed for a service you asked to use, so the dashboard doesn't ask.`,
+  },
+  {
+    q: "What Happens If I Block Cookies?",
+    a: `You can still read the website and submit forms. You won't be able to stay signed in to the dashboard, because the session cookie is what keeps you signed in.`,
+  },
+  {
+    q: "Do You Use Cookies To Follow Me Around The Web?",
+    a: `No. Sign-in cookies belong to app.webfreeform.com alone. Google Analytics cookies are set only if you accept them, only on webfreeform.com, and with Google signals and advertising features turned off. We set no advertising cookies.`,
+  },
+  {
+    q: "Does The Session Cookie Contain My Email Address?",
+    a: `No. It holds a random session token, signed by our server. Your account details stay in our database and are looked up from the session record when you use the dashboard.`,
+  },
+  {
+    q: "How Long Until I Have To Sign In Again?",
+    a: `The session cookie lasts 30 days from when it was last renewed, and it renews at most once a day while you use the dashboard. If you open the dashboard at least once a month, you normally stay signed in. If you stay away for more than 30 days, you sign in again with a new email link or with Google.`,
+  },
+  {
+    q: "What If I Sign In On Several Devices?",
+    a: `Each browser you sign in on gets its own session cookie and its own session record. Signing out on one device ends only that session. Deleting your account signs you out on every device at once.`,
+  },
+  {
+    q: "Do Notification Emails Track Me?",
+    a: `No. Notification emails contain no tracking pixels and no click tracking, so we can't tell whether or when you opened one. The unsubscribe link in each email works without signing in and doesn't need a cookie.`,
+  },
+  {
+    q: "How Do I Remove These Cookies?",
+    a: `For sign-in cookies, sign out of the dashboard or clear the site data for app.webfreeform.com in your browser settings; you will need to sign in again next time. For analytics cookies, press Reject under "Cookie settings" at the bottom of any page, or clear the site data for webfreeform.com.`,
+  },
+  {
+    q: "Does My Own Site Need To Mention WebfreeForm In Its Cookie Notice?",
+    a: `Not for the form itself, because the form sets no cookies of ours. If you add a captcha, mention the captcha provider. What your site collects through the form is covered in our <a href="/legal/privacy">privacy policy</a> and the <a href="/docs/help/security-privacy">form data handling reference</a>.`,
+  },
+];
+---
+<LegalPage
+  title="WebfreeForm Cookie Policy"
+  slug="cookies"
+  updated="2026-12-13"
+  headings={toc}
+  faq={faq}
+  description="The WebfreeForm cookie policy: sign-in cookies on the dashboard, Google Analytics cookies only if you accept them, and no advertising cookies."
+>
+  <p slot="lead">
+    The WebfreeForm cookie policy is short because we use very few cookies. This page lists each one, explains in plain
+    words what it does, walks through which cookies you get on a typical visit, and answers the questions people ask
+    about cookies and contact forms.
+  </p>
+  <p slot="intro">
+    The dashboard at app.webfreeform.com sets cookies to sign you in. This website sets Google Analytics cookies only
+    if you press Accept in the cookie banner, and none if you press Reject. The submit endpoint and forms built with
+    WebfreeForm set none, and we use no advertising cookies.
+  </p>
+  <Fragment slot="plain"><strong>In plain words:</strong> filling in a form built on WebfreeForm gives you no cookies from us. Reading this website
+    gives you none unless you say yes to analytics. Signing in to manage your forms sets a sign-in cookie.</Fragment>
+
+  <LegalSection title={s["dashboard"]} id="dashboard">
+    <Table>
+      <thead>
+        <tr><th>Name</th><th>Purpose</th><th>Set when</th><th>Duration</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>__Secure-wff_session</code></td>
+          <td>Keeps you signed in to the dashboard. It holds a random session token, signed by our server, that matches a session record in our database.</td>
+          <td>When you sign in with an email link or with Google</td>
+          <td>Until you sign out, or 30 days after it was last renewed. It renews at most once a day while you use the dashboard.</td>
+        </tr>
+        <tr>
+          <td><code>__Secure-better-auth.state</code></td>
+          <td>Protects Google sign-in against forged requests. It holds a random value that is checked when Google sends you back.</td>
+          <td>When you start "Sign in with Google"</td>
+          <td>5 minutes</td>
+        </tr>
+      </tbody>
+    </Table>
+    <p>
+      Both cookies are <code>HttpOnly</code> (page scripts can't read them), <code>Secure</code> (sent only over HTTPS) and{" "}
+      <code>SameSite=Lax</code> (not sent with most cross-site requests). They are strictly necessary for a service you
+      asked for, so we don't show a consent banner.
+    </p>
+    <p>
+      Both cookies belong to app.webfreeform.com alone. They are not set for the wider webfreeform.com domain, so your
+      browser doesn't send them when you read this website or the docs.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> one cookie remembers that you are signed in, and a second one lives for five minutes while
+    Google sign-in finishes. Scripts on the page can't read either of them, and they only travel over HTTPS.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["settings"]} id="settings">
+    <p>
+      The table above uses a few technical terms. This is what each one does for you:
+    </p>
+    <ul>
+      <li>
+        <code>__Secure-</code> at the start of a name tells your browser to accept the cookie only from an HTTPS page and
+        only if it is marked <code>Secure</code>. A page on plain HTTP can't plant or overwrite it.
+      </li>
+      <li><code>HttpOnly</code> hides the cookie from JavaScript, so a script injected into a page can't copy your session.</li>
+      <li><code>Secure</code> means the browser sends the cookie over encrypted connections only.</li>
+      <li>
+        <code>SameSite=Lax</code> means another website can't make your browser send the cookie along with a hidden form
+        post or background request. Following a normal link to the dashboard still works.
+      </li>
+    </ul>
+    <p>
+      The session cookie holds a random token and our server's signature, not your email address or any other detail
+      about you. The token only means something when it matches a session record in our database, and that record is
+      deleted when you sign out.
+    </p>
+  </LegalSection>
+
+  <LegalSection title={s["analytics"]} id="analytics">
+    <p>
+      When you first visit webfreeform.com, a small banner asks whether we may use Google Analytics. Reject and Accept
+      are the same size and in the same place. Until you press Accept, no Google script loads and no analytics cookie is
+      set. If you accept, Google Analytics sets these cookies on webfreeform.com:
+    </p>
+    <Table>
+      <thead>
+        <tr><th>Name</th><th>Purpose</th><th>Set when</th><th>Duration</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>_ga</code></td>
+          <td>Holds a random ID so Google Analytics can tell one visitor's pages apart from another's and count returning visits.</td>
+          <td>After you press Accept</td>
+          <td>Up to 13 months</td>
+        </tr>
+        <tr>
+          <td><code>_ga_&lt;ID&gt;</code></td>
+          <td>Keeps track of your current visit, such as when it started and how many pages it has had. The ending is our Google Analytics ID.</td>
+          <td>After you press Accept</td>
+          <td>Up to 13 months</td>
+        </tr>
+      </tbody>
+    </Table>
+    <p>
+      The data goes to Google, which keeps it for 2 months. We have turned off Google signals and advertising features,
+      so it isn't used to show you ads. You can change your mind at any time with "Cookie settings" at the bottom of every
+      page. If you withdraw consent, we stop loading Google Analytics and delete its cookies from this site.
+    </p>
+    {gaOn && (
+      <div class="not-prose my-6 flex flex-wrap gap-3"><button type="button" data-consent-open class="btn-secondary btn-sm">Change cookie settings</button></div>
+    )}
+    <p>
+      We also count visits with Cloudflare Web Analytics. It sets no cookies and stores nothing on your device, so it
+      doesn't need your consent and runs for everyone.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> analytics cookies are your choice. Say no and Google never loads. Say yes and two cookies
+    help us count visits for up to 13 months, with nothing used for ads.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["storage"]} id="storage">
+    <p>
+      The dashboard remembers a few display choices in your browser's local storage, such as whether the sidebar is
+      collapsed and which columns you hide in a form's submissions table. These stay on your device and are never sent to
+      us.
+    </p>
+    <p>
+      This website stores your answer to the cookie banner in local storage under <code>wff.consent</code>, so we don't
+      ask again on every page. It holds only your choice and the date, and it is never sent to us.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> the dashboard remembers how you like your tables laid out, on your own device. Clearing your
+    browser's site data resets those choices and nothing else.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["forms"]} id="forms">
+    <p>
+      Submitting a form that uses WebfreeForm sets no cookies. The submit endpoint does not read or write cookies.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> if you add a WebfreeForm contact form to your site, it doesn't add any cookies of ours. You don't
+    need to list us in your own cookie banner for the form itself.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["third-parties"]} id="third-parties">
+    <p>
+      On this website, Google Analytics loads only after you accept it, and Cloudflare Web Analytics loads for everyone
+      without cookies. We load no advertising scripts. If a website owner turns on a captcha (Cloudflare Turnstile,
+      hCaptcha or Google reCAPTCHA), the owner's page loads that provider's widget, which may set its own cookies under
+      the provider's policy.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> a captcha is the one thing on a form that might set cookies, and those belong to the captcha
+    company. Check their policy if your site has a cookie banner.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["example"]} id="example">
+    <p>
+      Which cookies you get depends on where you are: this website, a form that uses WebfreeForm, or the dashboard.
+      Only the dashboard sets one, and only once you sign in.
+    </p>
+    <ul>
+      <li><strong>Reading the docs or pricing page:</strong> none if you press Reject. If you press Accept, <code>_ga</code> and <code>_ga_&lt;ID&gt;</code> from Google Analytics.</li>
+      <li><strong>Sending a message through a contact form that uses WebfreeForm:</strong> none from us. If that form shows a captcha, the captcha provider may set its own.</li>
+      <li>
+        <strong>Signing in to the dashboard with an email link:</strong> <code>__Secure-wff_session</code>, set when you
+        open the link. It stays for 30 days after it was last renewed, or until you sign out.
+      </li>
+      <li>
+        <strong>Signing in with Google:</strong> <code>__Secure-better-auth.state</code> for up to 5 minutes while you are
+        on Google's page, then <code>__Secure-wff_session</code> once you are back.
+      </li>
+      <li><strong>Signing out:</strong> we delete the session record in our database and tell your browser to remove the cookie.</li>
+    </ul>
+    <Figure
+      slot="side"
+      src="/images/legal/cookies/cookie-policy-where-cookies-are-set"
+      alt="WebfreeForm cookie policy at a glance: by default no cookies on the website or form submit, one sign-in cookie on the dashboard"
+      width={1600}
+      height={900}
+      sizes="(min-width: 768px) 720px, 100vw"
+      caption="Without analytics consent, cookies appear only on the dashboard at app.webfreeform.com, to keep you signed in."
+    />
+  </LegalSection>
+
+  <ProseFaq id="cookies-faq" title={s["cookies-faq"]} items={faq} />
+</LegalPage>

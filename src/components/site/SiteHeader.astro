@@ -1,0 +1,192 @@
+---
+/**
+ * Site header, laid out like the owner's reference (seline.com), in our colours:
+ * 52px, transparent until the page scrolls (then a hairline appears). Logo on the left; on the right
+ * Pricing · About us · Resources ▾ · divider · Log in · lime pill CTA. The Resources menu has a small
+ * uppercase label and rows with an icon, a title and a one-line note; it opens instantly (hover, click or
+ * keyboard) and closes on Esc, outside click or focus leaving. Phones: the mark, Pricing, Docs, Log in and a
+ * shorter pill ("Get a key"), with no hamburger, as in the reference. About and Resources show from md up.
+ */
+import Logo from "./Logo.astro";
+import Icon from "../marketing/Icon.astro";
+import { appUrl, LOGIN_PATH, primaryNav, resourcesNav, SIGNUP_CTA, SIGNUP_PATH } from "../../data/site";
+
+interface Props {
+  /** Use the 1280 docs container so the logo sits on the docs sidebar edge. */
+  wide?: boolean;
+  /** CTA style. The reference uses a filled pill. */
+  ctaVariant?: "primary" | "secondary";
+}
+const { wide = false, ctaVariant = "primary" } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const loginHref = appUrl(LOGIN_PATH, Astro.url);
+const signupHref = appUrl(SIGNUP_PATH, Astro.url);
+const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+const resourcesActive = resourcesNav.some((l) => isActive(l.href));
+const container = wide ? "container-wide" : "container-page";
+---
+<header class="site-header sticky top-0 z-40 pt-[env(safe-area-inset-top)]" data-site-header>
+  <a
+    href="#main"
+    class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[6px] focus:bg-paper focus:px-3 focus:py-2 focus:text-sm focus:font-[510] focus:text-void"
+  >
+    Skip to content
+  </a>
+  <div class:list={[container, "flex h-[52px] items-center justify-between gap-3"]}>
+    <Logo markOnlyOnPhone />
+
+    <nav aria-label="Main" class="flex min-w-0 items-center">
+      <ul class="flex items-center">
+        {primaryNav.map((link, i) => (
+          <li class:list={[i > 0 && "max-md:hidden"]}>
+            <a href={link.href} aria-current={isActive(link.href) ? "page" : undefined} class:list={["nav-item", isActive(link.href) && "text-paper"]}>
+              {link.label}
+            </a>
+          </li>
+        ))}
+        <li class="md:hidden">
+          <a href="/docs" aria-current={isActive("/docs") ? "page" : undefined} class:list={["nav-item", isActive("/docs") && "text-paper"]}>Docs</a>
+        </li>
+        <li class="relative max-md:hidden" data-res>
+          <button
+            type="button"
+            class:list={["nav-item gap-1", resourcesActive && "text-paper"]}
+            aria-expanded="false"
+            aria-controls="nav-resources"
+            data-res-toggle
+          >
+            Resources
+            <Icon name="chevronDown" class="res-chevron size-3.5" />
+          </button>
+          <div id="nav-resources" class="absolute top-full left-1/2 z-50 hidden -translate-x-1/2 pt-2" data-res-panel>
+            <div class="w-[320px] rounded-[14px] border border-white/[0.08] bg-obsidian p-2 shadow-[0_16px_40px_rgb(0_0_0/0.55)]">
+              <p class="px-2 pt-1 pb-1.5 text-xs font-[510] tracking-[0.06em] text-ash uppercase">Resources</p>
+              <ul>
+                {resourcesNav.map((l) => (
+                  <li>
+                    <a
+                      href={l.href}
+                      aria-current={isActive(l.href) ? "page" : undefined}
+                      class="flex gap-3 rounded-[8px] px-2 py-2 hover:bg-white/[0.05] focus-visible:bg-white/[0.05]"
+                    >
+                      <Icon name={l.icon} class="mt-0.5 size-4 shrink-0 text-fog" />
+                      <span class="min-w-0">
+                        <span class="block text-sm leading-5 text-paper">{l.label}</span>
+                        <span class="block t-meta text-fog">{l.note}</span>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <span class="mx-2 h-5 w-px bg-white/[0.12] max-md:hidden" aria-hidden="true"></span>
+      <a href={loginHref} class="nav-item">Log in</a>
+      <a
+        href={signupHref}
+        class:list={[
+          ctaVariant === "primary" ? "btn-primary" : "btn-secondary",
+          "ml-1 h-9 shrink-0 rounded-full px-3 text-[14px] max-[380px]:text-[13px] max-[380px]:px-2.5",
+        ]}
+        data-slot="button"
+      >
+        <span class="sm:hidden">Get a key</span><span class="max-sm:hidden">{SIGNUP_CTA}</span>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  /* No hard edge under the bar (owner, 13 Dec 2026: the cut-off line felt harsh while scrolling). Once the page has
+     scrolled, a 28px fade below the bar lets content dissolve into it instead of being sliced off. */
+  .site-header { background-color: var(--color-void); }
+  .site-header::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 28px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--color-void), rgb(8 9 10 / 0.6) 45%, rgb(8 9 10 / 0));
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+  .site-header[data-scrolled]::after { opacity: 1; }
+  .nav-item {
+    display: inline-flex;
+    height: 2.25rem;
+    align-items: center;
+    border-radius: 9999px;
+    padding-inline: 0.75rem;
+    font-size: 14px;
+    color: var(--color-fog);
+    white-space: nowrap;
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .nav-item:hover { color: var(--color-paper); }
+  }
+  @media (max-width: 380px) {
+    .nav-item { padding-inline: 0.5rem; }
+  }
+  /* Open menu: the trigger becomes a soft pill and the chevron flips, as in the reference. */
+  [data-res-toggle][aria-expanded="true"] { background-color: rgb(255 255 255 / 0.06); color: var(--color-paper); }
+  [data-res-toggle][aria-expanded="true"] :global(.res-chevron) { transform: rotate(180deg); }
+</style>
+
+<script>
+  // The soft fade under the bar shows only once the page has scrolled.
+  const header = document.querySelector<HTMLElement>("[data-site-header]");
+  const onScroll = () => header?.toggleAttribute("data-scrolled", window.scrollY > 4);
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  // Resources menu: instant, like every menu in the product.
+  const res = document.querySelector<HTMLElement>("[data-res]");
+  const resBtn = res?.querySelector<HTMLButtonElement>("[data-res-toggle]");
+  const resPanel = res?.querySelector<HTMLElement>("[data-res-panel]");
+  if (res && resBtn && resPanel) {
+    let hoverTimer = 0;
+    let hoverOpenedAt = 0;
+    const setRes = (open: boolean) => {
+      resBtn.setAttribute("aria-expanded", String(open));
+      resPanel.classList.toggle("hidden", !open);
+    };
+    // A mouse click right after hover-open keeps it open (otherwise hover opens it and the click shuts it).
+    resBtn.addEventListener("click", () => {
+      const open = resBtn.getAttribute("aria-expanded") === "true";
+      setRes(!open || Date.now() - hoverOpenedAt < 400);
+    });
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    res.addEventListener("pointerenter", (e) => {
+      if (fine.matches && e.pointerType === "mouse") {
+        clearTimeout(hoverTimer);
+        if (resBtn.getAttribute("aria-expanded") !== "true") hoverOpenedAt = Date.now();
+        setRes(true);
+      }
+    });
+    res.addEventListener("pointerleave", (e) => {
+      if (fine.matches && e.pointerType === "mouse") hoverTimer = window.setTimeout(() => setRes(false), 120);
+    });
+    res.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { setRes(false); resBtn.focus(); }
+    });
+    res.addEventListener("focusout", (e) => {
+      if (!res.contains(e.relatedTarget as Node)) setRes(false);
+    });
+    document.addEventListener("click", (e) => {
+      if (!res.contains(e.target as Node)) setRes(false);
+    });
+  }
+
+  // Skip link: focus <main> even if the layout has not given it id="main".
+  document.querySelector<HTMLAnchorElement>('a[href="#main"]')?.addEventListener("click", (e) => {
+    const main = document.getElementById("main") ?? document.querySelector("main");
+    if (!main) return;
+    e.preventDefault();
+    main.setAttribute("tabindex", "-1");
+    main.focus();
+    main.scrollIntoView();
+  });
+</script>

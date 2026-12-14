@@ -1,0 +1,333 @@
+---
+/**
+ * Contact page. Uses our own form backend (dogfooding): posts to /submit.
+ * Dev: the demo access key from src/server/dev.ts. Production: see TODO below.
+ */
+import { env } from "cloudflare:workers";
+import ReadingPage from "../layouts/ReadingPage.astro";
+import FormEnhancer from "../components/marketing/FormEnhancer.astro";
+import Icon from "../components/marketing/Icon.astro";
+import CodeCard from "../components/marketing/CodeCard.astro";
+import Figure from "../components/site/Figure.astro";
+import Callout from "../components/blog/Callout.astro";
+import ProseFaq from "../components/reading/ProseFaq.astro";
+import { DEMO_ACCESS_KEY, seedDemo } from "../server/dev";
+import { SITE } from "../data/site";
+import { faqPageLd, pageLd } from "../lib/seo";
+
+const dev = env.ENVIRONMENT === "development";
+if (dev) await seedDemo(env).catch((e) => console.error("seedDemo failed", e));
+
+// Access key of the "WebfreeForm website contact" form (owner's account, allowed domain webfreeform.com). Public by design.
+const PRODUCTION_CONTACT_KEY: string | null = "d2140f5c-b7cc-4a99-ad41-a1266b6a20fb";
+const accessKey = dev ? DEMO_ACCESS_KEY : PRODUCTION_CONTACT_KEY;
+
+const topics = [
+  { value: "general", label: "General question" },
+  { value: "pro", label: "Pro plan, when it opens" },
+  { value: "agency", label: "Agency plan, when it opens" },
+  { value: "self-host", label: "Self-hosting help" },
+  { value: "privacy", label: "Privacy or data request" },
+  { value: "correction", label: "Correction to a comparison page" },
+  { value: "security", label: "Security issue" },
+  { value: "other", label: "Something else" },
+];
+const requested = Astro.url.searchParams.get("topic");
+const selectedTopic = topics.some((t) => t.value === requested) ? requested : "general";
+const thanksUrl = new URL("/thanks?form=WebfreeForm contact", Astro.url).toString();
+
+const topicHelp: { label: string; body: string }[] = [
+  { label: "General question", body: "How a feature works, whether WebfreeForm fits your site, or anything the docs don't answer." },
+  { label: "Pro plan, when it opens", body: "Pro ($15 a month or $149 a year) opens soon. Tell us roughly how many submissions a month you expect, and we'll email you once when it opens." },
+  { label: "Agency plan, when it opens", body: "Agency ($39 a month or $399 a year) opens soon too. Say how many client sites you look after and how you'd like to manage their forms." },
+  { label: "Self-hosting help", body: "Problems deploying or running your own copy on Cloudflare." },
+  { label: "Privacy or data request", body: "Ask what we hold about you, or ask us to correct or delete it." },
+  { label: "Correction to a comparison page", body: "Something on a comparison or alternatives page is out of date or wrong. A link to the source helps us fix it quickly." },
+  { label: "Security issue", body: "A vulnerability in WebfreeForm itself. Please report it here, not in public." },
+  { label: "Something else", body: "Anything that doesn't fit above." },
+];
+
+const brokenForm = [
+  { t: "The page:", d: "The address of the page the form is on." },
+  { t: "The form:", d: "Its name as it appears in your dashboard." },
+  { t: "The error:", d: "The exact message, or the HTTP status if you post with JavaScript." },
+  { t: "The time:", d: "Roughly when it happened, with your time zone." },
+  { t: "The dashboard:", d: "Whether the submission shows up there, and in which folder." },
+];
+
+const afterSend = [
+  { t: "Your browser posts the form.", d: "With JavaScript on, it sends the fields as JSON and shows the reply under the button. Without JavaScript, it posts the form normally and you land on our thank-you page." },
+  { t: "The same checks as any form run.", d: "Rate limits, the honeypot, the allowed-domain check for webfreeform.com and the content filter. Your message gets no special treatment." },
+  { t: "It is queued and stored.", d: "The submission is on the queue before you see the success message, so it isn't lost if email is slow." },
+  { t: "One email goes to our team inbox.", d: "It comes from our notification address, and its Reply-To is the email you typed, so our answer goes straight to you." },
+];
+
+const faq = [
+  {
+    q: "Will I Get A Confirmation Email?",
+    a: "No. The success message under the button, or our thank-you page, is the confirmation. Our reply comes from a person, by email.",
+  },
+  {
+    q: "How Quickly Do You Reply?",
+    a: "We're a small team and don't promise a response time. Security reports and privacy requests are read first. If a reply doesn't arrive, check your spam folder for it before writing again.",
+  },
+  {
+    q: "What Do You Store When I Send A Message?",
+    a: `The fields you filled in, the time, the page it came from, your browser's user agent, the country Cloudflare reports and a keyed hash of your IP address. We never store the raw IP address. The connection is HTTPS only, and the <a href="/legal/privacy">privacy policy</a> has the legal detail.`,
+  },
+  {
+    q: "The Form Showed An Error. What Now?",
+    a: `The message under the button comes straight from the submit API. "Too many requests" means a lot of messages came from your network in a short time; wait a while and try again. For a security matter that can't wait, email <a href="mailto:security@webfreeform.com">security@webfreeform.com</a> instead.`,
+  },
+];
+
+const toc = [
+  { slug: "send-a-message", text: "Send Us A Message" },
+  { slug: "other-ways", text: "Other Ways To Reach Us" },
+  { slug: "which-topic", text: "Which Topic To Choose" },
+  { slug: "what-to-include", text: "What To Include In Your Message" },
+  { slug: "after-send", text: "What Happens After You Press Send" },
+  { slug: "security-issue", text: "Reporting A Security Issue" },
+  { slug: "contact-form-example", text: "A Contact Form Example You Can Copy" },
+  { slug: "contact-faq", text: "Questions About Contacting Us" },
+];
+
+const description =
+  "Contact WebfreeForm for help, paid plan updates, self-hosting or security reports. The form here is also a working contact form example you can copy.";
+
+const exampleSnippet = `<form action="${SITE.endpoint}" method="POST">
+  <!-- Which form this is. Public by design. -->
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY">
+  <!-- Optional: subject line and sender name for the email -->
+  <input type="hidden" name="subject" value="New message from example.com/contact">
+  <input type="hidden" name="from_name" value="Example.com contact form">
+  <!-- Optional: where to send the visitor afterwards -->
+  <input type="hidden" name="redirect" value="https://example.com/thanks">
+  <!-- Honeypot: people never see it, bots tick it -->
+  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off">
+
+  <label for="name">Your name</label>
+  <input id="name" name="name" required>
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" required>
+  <label for="topic">Topic</label>
+  <select id="topic" name="topic">
+    <option value="general">General question</option>
+    <option value="security">Security issue</option>
+  </select>
+  <label for="message">Message</label>
+  <textarea id="message" name="message" required></textarea>
+  <button type="submit">Send message</button>
+</form>`;
+---
+<ReadingPage
+  title="Contact WebfreeForm: Support, Self-Hosting And Security"
+  description={description}
+  h1="Contact WebfreeForm"
+  eyebrow="Contact"
+  crumbs={[{ name: "Contact", path: "/contact" }]}
+  headings={toc}
+  cta={false}
+  jsonLd={[...pageLd({ title: "Contact WebfreeForm", crumb: "Contact", path: "/contact", type: "ContactPage" }), faqPageLd(faq)]}
+>
+  <p slot="lead">
+    Contact WebfreeForm with the form below. It runs on WebfreeForm itself, and messages go to our team's verified inbox.
+  </p>
+
+  <h2 id="send-a-message">Send Us A Message</h2>
+  <div class="not-prose card my-6 p-6 sm:p-8">
+    {!accessKey && (
+      <div role="note" class="note mb-6 flex gap-3 t-body">
+        <Icon name="info" class="mt-0.5 size-4 shrink-0 text-soft-amber" />
+        {SITE.githubPublic ? (
+          <p>
+            The contact form isn't open yet. Until it is, reach us through
+            {" "}<a href={`${SITE.github}/issues`} class="link" rel="noopener">GitHub issues</a>.
+          </p>
+        ) : (
+          <p>The contact form isn't open yet. Please check back soon.</p>
+        )}
+      </div>
+    )}
+    <form action="/submit" method="POST" class="relative space-y-5" data-wff-ajax data-success-message="Thanks. Your message is on its way, and we'll reply by email.">
+      <input type="hidden" name="access_key" value={accessKey ?? ""} />
+      <input type="hidden" name="from_name" value="WebfreeForm contact form" />
+      <input type="hidden" name="subject" value="New message from webfreeform.com/contact" />
+      <input type="hidden" name="redirect" value={thanksUrl} />
+      <div class="sr-trap" aria-hidden="true">
+        <label for="c-botcheck">Leave this box unchecked</label>
+        <input type="checkbox" id="c-botcheck" name="botcheck" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <fieldset disabled={!accessKey} class="space-y-5 disabled:opacity-60">
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="c-name" class="label">Your name</label>
+            <input id="c-name" name="name" class="input" autocomplete="name" required maxlength="120" />
+          </div>
+          <div>
+            <label for="c-email" class="label">Email</label>
+            <input id="c-email" name="email" type="email" class="input" autocomplete="email" required />
+          </div>
+        </div>
+        <div>
+          <label for="c-topic" class="label">Topic</label>
+          <select id="c-topic" name="topic" class="input">
+            {topics.map((t) => <option value={t.value} selected={t.value === selectedTopic}>{t.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label for="c-message" class="label">Message</label>
+          <textarea id="c-message" name="message" rows="6" class="input h-auto! py-2 leading-6" required maxlength="5000"></textarea>
+          <p class="hint">Don't send passwords, or the access key of a form you want to keep private.</p>
+        </div>
+        <button type="submit" class="btn-primary btn-lg w-full sm:w-auto">Send message</button>
+      </fieldset>
+      <p data-form-status aria-live="polite" class="hidden"></p>
+    </form>
+  </div>
+
+  <h2 id="other-ways">Other Ways To Reach Us</h2>
+  <ul>
+    {SITE.githubPublic && (
+      <li>
+        <strong>Bugs and feature requests.</strong> Open an issue on GitHub, where everyone can follow the discussion.
+        {" "}<a href={`${SITE.github}/issues`} rel="noopener">Go to GitHub issues</a>
+      </li>
+    )}
+    <li>
+      <strong>Report abuse.</strong> A form using WebfreeForm for spam, phishing or harassment? The report form sends it
+      straight to review. <a href="/report">Report a form</a>
+    </li>
+    <li>
+      <strong>Privacy and security.</strong> Pick "Privacy or data request" or "Security issue" as the topic. Our
+      {" "}<a href="/legal/privacy">privacy policy</a> explains what we keep and for how long.
+    </li>
+  </ul>
+  <Callout title="Security Matters That Can't Wait">
+    <p>
+      Email <a href="mailto:security@webfreeform.com">security@webfreeform.com</a> instead of using the form.
+      {" "}<a href="#security-issue">What to include in a report</a>
+    </p>
+  </Callout>
+
+  <h2 id="which-topic">Which Topic To Choose</h2>
+  <p>
+    The topic arrives as a field in our email, so it helps us pass your message to the right person. Links on other
+    pages can pick it for you: <a href="/contact?topic=self-host">this link</a> opens the form with Self-hosting help
+    already selected.
+  </p>
+  <h3>Questions And Plans</h3>
+  <ul>
+    {topicHelp.slice(0, 4).map((t) => <li><strong>{t.label}.</strong> {t.body}</li>)}
+  </ul>
+  <h3>Data, Corrections And Security</h3>
+  <ul>
+    {topicHelp.slice(4).map((t) => <li><strong>{t.label}.</strong> {t.body}</li>)}
+  </ul>
+
+  <h2 id="what-to-include">What To Include In Your Message</h2>
+  <p>A short message with the right details saves a round of questions. Messages can be up to 5,000 characters.</p>
+  <h3>For A Form That Isn't Working</h3>
+  <ul>
+    {brokenForm.map((r) => <li><strong>{r.t}</strong> {r.d}</li>)}
+  </ul>
+  <h3>Self-Hosting And Corrections</h3>
+  <p>
+    For self-hosting, add your Cloudflare plan, the release you're on and the error from the deploy or the Worker logs.
+    For a correction, link the page and the source that shows the right fact.
+  </p>
+  <h3>Two Things That Trip Our Spam Filter</h3>
+  <p>
+    A message with more than three links goes to our Spam folder instead of the inbox, so paste one or two and describe
+    the rest. The usual spam phrases do the same, so a question about an SEO services form may need different wording.
+  </p>
+
+  <h2 id="after-send">What Happens After You Press Send</h2>
+  <p>
+    This page runs on WebfreeForm, so your message takes the same path as a submission from any other form. We reply
+    by email, to the address you typed.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/contact/contact-form-what-happens-after-send"
+    alt="What happens after you contact WebfreeForm: the contact form passes spam checks and a queue, then reaches the team inbox"
+    width={1600}
+    height={900}
+    caption="Contact form, spam checks, queue, team inbox: the same path as any WebfreeForm submission."
+  />
+  <p>It takes four steps:</p>
+  <ol>
+    {afterSend.map((r) => <li><strong>{r.t}</strong> {r.d}</li>)}
+  </ol>
+  <p>
+    If the content filter flags your message, it is stored in our Spam folder instead of being emailed, which is why
+    the link limit above matters. Like any submission, your message is deleted automatically when the form's retention
+    period ends. <a href="/security">Security and privacy</a> lists what is stored with it.
+  </p>
+
+  <h2 id="security-issue">Reporting A Security Issue</h2>
+  <p>
+    Choose Security issue as the topic, or email <a href="mailto:security@webfreeform.com">security@webfreeform.com</a>.
+    Our <a href="/security">security page</a> explains the protections already in place.
+  </p>
+  <h3>What To Send</h3>
+  <ul>
+    <li><strong>The problem.</strong> Describe the affected host, the steps to reproduce it and what you expected to happen.</li>
+    <li><strong>Extras that help.</strong> Your browser and version, the request and response with any tokens or cookies removed, and a screenshot if the problem is visible.</li>
+    <li><strong>Self-hosted copies.</strong> If you found it on a self-hosted copy, say whether it also happens on webfreeform.com.</li>
+  </ul>
+  <h3>Ground Rules</h3>
+  <ul>
+    <li><strong>Keep it private.</strong> Please keep it private until it's fixed.</li>
+    <li><strong>Test only what you own.</strong> Test only against forms and accounts you own.</li>
+    <li><strong>No bulk traffic.</strong> Don't send bulk traffic to the submit endpoint.</li>
+  </ul>
+  <p>
+    A form that uses WebfreeForm to send spam or phishing is an abuse case. The
+    {" "}<a href="/report">abuse report form</a> sends it straight to review.
+  </p>
+
+  <h2 id="contact-form-example">A Contact Form Example You Can Copy</h2>
+  <p>
+    The form at the top of this page, without our styling. Put in your own access key and it works on any static site
+    with no JavaScript and no server code.
+  </p>
+  <div class="not-prose my-6">
+    <CodeCard code={exampleSnippet} filename="contact.html" class="min-w-0" />
+  </div>
+  <h3>What Each Part Does</h3>
+  <ul>
+    <li>
+      <strong>The hidden <code>access_key</code> field.</strong> It tells WebfreeForm which form the submission belongs
+      to, and so whose inbox gets it. It is meant to be public. Ours only accepts posts from webfreeform.com, because the
+      form has an allowed-domains list.
+    </li>
+    <li>
+      <strong>The honeypot.</strong> The <code>botcheck</code> checkbox is hidden from people and from screen readers.
+      Bots that fill in every field tick it, get a normal success reply, and their submission is dropped without being
+      stored.
+    </li>
+    <li>
+      <strong>The redirect.</strong> After a plain HTML post, the visitor is sent to the <code>redirect</code> address,
+      which has to be on the same site as the form. Leave it out and they see our thank-you page. The
+      {" "}<a href="/docs/forms/redirects">redirects guide</a> covers the rules.
+    </li>
+    <li>
+      <strong>The visible fields.</strong> Every named field appears in the email. The <code>email</code> field also
+      becomes Reply-To, and <code>subject</code> and <code>from_name</code> set the email's subject and sender name. The
+      {" "}<a href="/docs/forms/html-forms">HTML contact form guide</a> and the <a href="/demo">live demo</a> go further.
+    </li>
+  </ul>
+  <h3>Sending It With JavaScript</h3>
+  <p>
+    Our version adds a small script. It sends the same fields as JSON with <code>fetch</code>, and asks for a JSON
+    answer, so the API replies with a success flag and a message instead of a redirect. The page shows that message
+    under the button without reloading. If the script doesn't load, the plain HTML post still works. The
+    {" "}<a href="/docs/forms/javascript">JavaScript form guide</a> has the full code.
+  </p>
+
+  <ProseFaq id="contact-faq" title="Questions About Contacting Us" items={faq} />
+
+  <FormEnhancer />
+</ReadingPage>

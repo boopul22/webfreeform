@@ -1,0 +1,93 @@
+/*
+ * Reading styles shared by blog posts (src/pages/blog/[slug].astro) and the long-form site pages
+ * (src/layouts/ReadingPage.astro): the 720px column + side rail grid, the progress line, .blog-prose typography
+ * and .post-table cards. Moved out of the blog post page so every long page reads the same (owner, 13 Dec 2026).
+ */
+/* Article (720px, about 70 characters) + 48px + side panel (272px) = 1040px, centred inside the page container, so the
+     reading column sits a little in from the nav's edges and slightly left of centre, where the eye lands (owner,
+     13 Dec 2026, after a reference blog). The panel runs from the post's header down, sticky. Below lg: one column. */
+  .post-grid { display: grid; grid-template-columns: minmax(0, 720px); }
+  @media (min-width: 1024px) {
+    .post-grid { max-width: 1040px; margin-inline: auto; grid-template-columns: minmax(0, 720px) minmax(0, 1fr); column-gap: 48px; }
+    .post-grid > aside { justify-self: end; width: 100%; max-width: 272px; }
+  }
+
+  /* The bar is 52px tall (--header-h, 56px, includes breathing room), so the line sits on its bottom edge, above the fade. */
+  .post-progress { position: sticky; top: calc(var(--header-top) - 4px); z-index: 45; height: 2px; margin-bottom: -2px; pointer-events: none; }
+  @supports (animation-timeline: scroll()) {
+    /* Width, not transform: a transform animation gets its own GPU layer, and every positioned element that later
+       overlaps it gets one too. On colour-managed Mac displays those layers can show a slightly different black
+       than the page, seen as hard bands behind the text (owner, 13 Dec 2026). */
+    .post-progress::before {
+      content: ""; position: absolute; inset: 0 auto 0 0; width: 0; background: var(--color-lime);
+      animation: post-progress linear both; animation-timeline: scroll(root);
+    }
+    @keyframes post-progress { to { width: 100%; } }
+  }
+
+  /* Prose: larger body, coloured structure. White h2, soft-lime h3, lime-underlined links, amber inline code. */
+  .blog-prose { font-size: 17px; line-height: 30px; --tw-prose-body: var(--color-mist); }
+  .blog-prose > :first-child { margin-top: 0; }
+  .blog-prose :where(p, ul, ol):not(:where(.not-prose *)) { margin-top: 1.1em; margin-bottom: 1.1em; }
+  .blog-prose :where(h2):not(:where(.not-prose *)) {
+    font-size: 26px; line-height: 34px; margin-top: 2.2em; margin-bottom: 0.6em; color: var(--color-paper);
+    padding-top: 1.1em; border-top: 1px solid rgb(255 255 255 / 0.06);
+  }
+  .blog-prose :where(h3):not(:where(.not-prose *)) { font-size: 19.5px; line-height: 28px; margin-top: 1.8em; margin-bottom: 0.4em; color: var(--color-soft-lime); }
+  .blog-prose :where(h4):not(:where(.not-prose *)) { color: var(--color-soft-amber); }
+  /* FAQ (always the post's last section): each question opens with a lime Q badge and a hairline above it. */
+  .blog-prose h2[id$="faq"] ~ h3 {
+    display: flex; align-items: baseline; gap: 12px;
+    margin-top: 1.6em; padding-top: 1.3em; border-top: 1px solid rgb(255 255 255 / 0.06);
+    color: var(--color-paper); font-size: 18px; line-height: 27px;
+  }
+  .blog-prose h2[id$="faq"] + h3 { border-top: 0; padding-top: 0; }
+  .blog-prose h2[id$="faq"] ~ h3::before {
+    content: "Q"; flex: none; display: grid; place-items: center; translate: 0 -1px;
+    width: 24px; height: 24px; border-radius: 999px; background: rgb(228 242 34 / 0.12);
+    color: var(--color-lime); font-size: 12px; font-weight: 600; line-height: 1;
+  }
+  .blog-prose h2[id$="faq"] ~ :where(p, ul, ol) { padding-left: 36px; }
+  .blog-prose :where(h2, h3) .heading-anchor {
+    margin-left: 0.4em; color: var(--color-smoke); text-decoration: none; font-weight: 400; opacity: 0; transition: opacity 150ms ease, color 150ms ease;
+  }
+  .blog-prose .heading-anchor:focus-visible { opacity: 1; }
+  @media (hover: hover) and (pointer: fine) {
+    .blog-prose :where(h2, h3):hover .heading-anchor { opacity: 1; }
+    .blog-prose .heading-anchor:hover { color: var(--color-lime); }
+  }
+
+  .blog-prose :where(a):not(:where(.not-prose *, .heading-anchor)) {
+    color: var(--color-lime); font-weight: 510; text-decoration-color: rgb(228 242 34 / 0.35);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .blog-prose :where(a):not(:where(.not-prose *, .heading-anchor)):hover { color: var(--color-lime-hover); text-decoration-color: var(--color-lime); }
+  }
+  .blog-prose :where(strong):not(:where(.not-prose *)) { color: var(--color-paper); }
+  .blog-prose :where(:not(pre) > code):not(:where(.not-prose *)) {
+    color: var(--color-soft-amber); background-color: rgb(227 201 149 / 0.08); border: 1px solid rgb(227 201 149 / 0.12); font-size: 14px;
+  }
+  .blog-prose :where(a code) { color: inherit; }
+  .blog-prose :where(ul > li)::marker { color: var(--color-soft-lime-dim); }
+  .blog-prose :where(ol > li)::marker { color: var(--color-soft-lime); font-weight: 590; font-variant-numeric: tabular-nums; }
+  .blog-prose :where(li):not(:where(.not-prose *)) { margin-top: 0.35em; margin-bottom: 0.35em; }
+  .blog-prose :where(blockquote):not(:where(.not-prose *)) { border-left-color: var(--color-soft-lime); color: var(--color-bone); }
+  .blog-prose :where(pre):not(:where(.not-prose *)) { font-size: 13.5px; line-height: 22px; margin-top: 1.4em; margin-bottom: 1.4em; }
+  /* Tables (src/components/blog/Table.astro): a card with a header band; first column reads as the row label. */
+  .post-table {
+    margin-block: 1.6em; overflow-x: auto; overscroll-behavior-x: contain;
+    border: 1px solid rgb(255 255 255 / 0.08); border-radius: 12px; background: var(--color-carbon);
+  }
+  .post-table:focus-visible { outline: 2px solid var(--color-soft-lime); outline-offset: 2px; }
+  /* .prose-wff .post-table beats the .prose-wff table rules in global.css (block, nowrap), which load after this file. */
+  .post-table table, .prose-wff .post-table table { display: table; white-space: normal; overflow: visible; width: 100%; min-width: 520px; border-collapse: collapse; font-size: 15px; line-height: 23px; text-align: left; }
+  .post-table thead th {
+    padding: 11px 16px; background: rgb(255 255 255 / 0.03); border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    font-size: 13px; line-height: 18px; font-weight: 590; letter-spacing: 0.01em; color: var(--color-soft-lime); white-space: nowrap;
+  }
+  .post-table tbody td { padding: 12px 16px; vertical-align: top; color: var(--color-mist); border-top: 1px solid rgb(255 255 255 / 0.06); }
+  .post-table tbody tr:first-child td { border-top: 0; }
+  .post-table tbody td:first-child { color: var(--color-paper); font-weight: 510; white-space: nowrap; }
+  .post-table code { font-family: var(--font-mono); font-size: 13px; color: var(--color-soft-amber); background: rgb(227 201 149 / 0.08); border-radius: 4px; padding: 0.1em 0.35em; }
+  .post-table a { color: var(--color-lime); text-decoration: underline; text-decoration-color: rgb(228 242 34 / 0.35); text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .blog-prose .heading-anchor { transition: none; } }

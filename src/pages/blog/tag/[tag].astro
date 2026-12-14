@@ -1,0 +1,36 @@
+---
+/** /blog/tag/<tag>: every published post with that tag, newest first. */
+import Marketing from "../../../layouts/Marketing.astro";
+import PageHero from "../../../components/marketing/PageHero.astro";
+import Section from "../../../components/ui/Section.astro";
+import CtaBand from "../../../components/marketing/CtaBand.astro";
+import PostCard from "../../../components/blog/PostCard.astro";
+import { BLOG_TAG_MIN_POSTS, getPosts, tagIndex, type Post } from "../../../lib/blog";
+import { breadcrumbLd, webPageLd } from "../../../lib/seo";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  return tagIndex(await getPosts()).map((t) => ({ params: { tag: t.slug }, props: { tag: t.tag, posts: t.posts } }));
+}
+
+const { tag, posts } = Astro.props as { tag: string; posts: Post[] };
+const path = `/blog/tag/${Astro.params.tag}`;
+const n = posts.length;
+---
+<Marketing
+  index={n >= BLOG_TAG_MIN_POSTS}
+  title={`${tag} Articles | WebfreeForm Blog`}
+  description={`${n} ${n === 1 ? "post" : "posts"} from the WebfreeForm blog about ${tag.toLowerCase()}: practical guides for contact forms on static websites.`}
+  jsonLd={[webPageLd({ title: `${tag} Articles`, path, type: "CollectionPage" }), breadcrumbLd([{ name: "Blog", path: "/blog" }, { name: tag, path }])]}
+>
+  <PageHero eyebrow="Blog" title={`Posts About ${tag}`} mark={tag} lead={`${n} ${n === 1 ? "post" : "posts"}, newest first. The full list is on the blog's front page.`}>
+    <a href="/blog" class="btn-ghost btn-sm">← All posts</a>
+  </PageHero>
+  <Section space="md" aria-label={`Posts about ${tag}`}>
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {posts.map((p) => <li class="flex"><PostCard post={p} headingAs="h2" /></li>)}
+    </ul>
+  </Section>
+  <CtaBand />
+</Marketing>

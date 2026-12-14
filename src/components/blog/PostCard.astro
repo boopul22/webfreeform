@@ -1,0 +1,35 @@
+---
+/**
+ * One post in a grid: cover on top, then the tag, the title (the link, stretched over the card), a three-line
+ * summary and the byline pinned to the bottom so cards in a row line up.
+ */
+import type { Post } from "../../lib/blog";
+import { postHref, tagHref } from "../../lib/blog";
+import PostCover from "./PostCover.astro";
+import PostMeta from "./PostMeta.astro";
+
+interface Props {
+  post: Post;
+  /** Heading level of the title. h3 under a section h2 (default), h2 directly under the page h1. */
+  headingAs?: "h2" | "h3";
+}
+const { post, headingAs: H = "h3" } = Astro.props;
+const d = post.data;
+---
+<article class="post-card group relative flex w-full flex-col overflow-hidden rounded-[16px] border border-white/[0.07] bg-carbon transition-[border-color,translate] duration-300 ease-out hover:-translate-y-0.5 hover:border-white/[0.14]">
+  <PostCover post={post} class="border-b border-white/[0.06]" />
+  <div class="flex flex-1 flex-col p-5 sm:p-6">
+    {d.tags[0] && (
+      <a href={tagHref(d.tags[0])} class="relative z-10 w-fit rounded-full bg-soft-lime/[0.08] px-2.5 py-0.5 text-[12px] font-[510] text-soft-lime hover:bg-soft-lime/[0.14]">{d.tags[0]}</a>
+    )}
+    <H class="mt-3 text-[18px] leading-[26px] font-[590] tracking-[-0.012em] text-paper text-balance">
+      <a href={postHref(post)} class="after:absolute after:inset-0 group-hover:text-lime">{d.title}</a>
+    </H>
+    <p class="mt-2 line-clamp-3 text-[14.5px] leading-[23px] text-fog">{d.description}</p>
+    <PostMeta post={post} class="mt-auto pt-5" />
+  </div>
+</article>
+
+<style>
+  @media (prefers-reduced-motion: reduce) { .post-card { transition: border-color 300ms ease-out; } .post-card:hover { translate: none; } }
+</style>

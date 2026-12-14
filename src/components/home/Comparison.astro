@@ -1,0 +1,97 @@
+---
+/**
+ * Comparison, after the "comparison-3" plan table layout, rebuilt in Astro on our tokens (no React needed: it's
+ * static). One bordered table:
+ *   header   service name, its free monthly submissions as the big figure; our column tinted lime with a label tab
+ *   groups   Free Plan, Ownership, Developer Features: a tinted section row, then feature rows
+ *   cells    ✓ (filled square), ✗ (muted square), short text, or – when the service's docs don't say
+ *   footer   one action per column: get a key for us, the full comparison page for the others
+ * Facts come from src/components/pages/compare/data.ts (sourced and dated); the short cell text is our reading
+ * of those values, and the full value is read out to screen readers in each cell.
+ */
+import HomeSection from "./HomeSection.astro";
+import ComparisonTable, { type CellObj } from "../marketing/ComparisonTable.astro";
+import { CRITERIA, US, web3forms, formspree, formatDate, type CriterionId } from "../pages/compare/data";
+import { appUrl, SIGNUP_PATH } from "../../data/site";
+
+/** true = included, false = not yet, null = not documented, string = short qualifier. */
+type Cell = boolean | null | string;
+interface Row { id: CriterionId; label?: string; v: [Cell, Cell, Cell] }
+const groups: { title: string; rows: Row[] }[] = [
+  {
+    title: "Free Plan",
+    rows: [
+      { id: "retention", label: "History Kept", v: ["30 days", "30 days", "30 days"] },
+      { id: "captcha", label: "Captcha Choice", v: [true, "hCaptcha", true] },
+      { id: "allowedDomains", label: "Domain Lock", v: [true, "Paid plans", true] },
+    ],
+  },
+  {
+    title: "Ownership",
+    rows: [
+      { id: "openSource", v: [true, null, null] },
+      { id: "selfHost", label: "Self-Host It", v: [true, null, null] },
+    ],
+  },
+  {
+    title: "Developer Features",
+    rows: [
+      { id: "json", label: "JSON Requests", v: [true, true, true] },
+      { id: "uploads", v: [true, "Paid plans", "Paid plans"] },
+      { id: "integrations", label: "Integrations", v: [true, "Paid plans", "Some free"] },
+      { id: "sheets", label: "Google Sheets", v: [true, "Pro plan", "Paid plans"] },
+      { id: "api", label: "API Access", v: [true, "Paid plans", "Paid plans"] },
+    ],
+  },
+];
+// Row labels are subheadings, so every word starts with a capital (owner rule).
+const cap = (t: string) => t.replace(/(^|[\s-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+const label = (r: Row) => r.label ?? cap(CRITERIA.find((c) => c.id === r.id)?.label ?? r.id);
+
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+const cols = [
+  { key: "us", name: "WebfreeForm", short: "Webfree<wbr>Form", free: "500", us: true, detail: (id: CriterionId) => US[id], href: signup, cta: "Get a key" },
+  { key: "w3f", name: web3forms.name, short: "Web3<wbr>Forms", free: "250", us: false, detail: (id: CriterionId) => web3forms.facts[id].value, href: "/compare/web3forms", cta: "Compare" },
+  { key: "fs", name: formspree.name, short: "Form<wbr>spree", free: "50", us: false, detail: (id: CriterionId) => formspree.facts[id].value, href: "/compare/formspree", cta: "Compare" },
+];
+const reviewed = formatDate(web3forms.reviewed);
+const toCell = (v: Cell, sr: string): CellObj => (typeof v === "string" ? { text: v, sr } : { mark: v, sr });
+const tableGroups = groups.map((g) => ({
+  title: g.title,
+  rows: g.rows.map((r) => ({ label: label(r), cells: cols.map((c, i) => toCell(r.v[i], `${c.name}: ${c.detail(r.id)}`)) })),
+}));
+const tableCols = cols.map((c) => ({
+  name: c.name,
+  short: c.short,
+  figure: c.free,
+  figureLabel: "free a month",
+  highlight: c.us,
+  href: c.href,
+  cta: c.cta,
+  ctaLabel: c.us ? undefined : `WebfreeForm vs ${c.name}, full comparison`,
+}));
+---
+<HomeSection id="compare" aria-labelledby="compare-title">
+  <div class="max-w-[640px]">
+    <h2 id="compare-title" class="home-h2">Where WebfreeForm Wins, <span class="home-mark">And Where It Doesn't</span></h2>
+    <p class="mt-3 text-base leading-[26px] text-fog">
+      Our Free plan has every feature, including uploads, integrations and the API, with 500 submissions a month.
+      Paid plans with higher limits are coming soon.
+    </p>
+  </div>
+
+  <div class="mt-12">
+    <ComparisonTable
+      caption="WebfreeForm compared with Web3Forms and Formspree"
+      columns={tableCols}
+      groups={tableGroups}
+      flag="Free & Open Source"
+      footerLink={{ href: "/alternatives", label: "All alternatives", short: "See all" }}
+      labelWidth={35}
+    />
+  </div>
+
+  <p class="mt-3 t-meta text-ash">
+    – means their public docs don't say. Checked {reviewed} against each service's public docs.
+  </p>
+</HomeSection>

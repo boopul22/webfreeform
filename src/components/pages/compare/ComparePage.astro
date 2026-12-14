@@ -1,0 +1,194 @@
+---
+/**
+ * Shared layout for /compare/<slug> (docs/plan/05-website-and-seo.md §4): disclosure, dates, sourced table,
+ * "when to choose them", change log, trademark line. Page-specific content goes in the default slot (shown after
+ * the table and pricing), the "faq" slot (after "Which One To Choose") and the "lead" prop. Pricing tiers come from
+ * competitor.pricing in data.ts. No logos, no competitor branding, no rating schema.
+ *
+ * Layout follows the home page (owner, 13 Dec 2026): every section opens with <SplitHeader> (two-line title left,
+ * short intro right) and lays its content on the same 1.4fr / 1fr or equal columns with <SplitGrid>.
+ *
+ * Headings use the shared page wrapper (src/components/kit/SplitHeader.astro), which keeps the space between
+ * the lead and the lime phrase below lg.
+ */
+import Marketing from "../../../layouts/Marketing.astro";
+import Icon from "../../marketing/Icon.astro";
+import Section from "../../ui/Section.astro";
+import SplitHeader from "../../kit/SplitHeader.astro";
+import SplitGrid from "../../kit/SplitGrid.astro";
+import ListCard from "./ListCard.astro";
+import { breadcrumbLd, webPageLd } from "../../../lib/seo";
+import { formatDate, type Competitor } from "./data";
+import ComparisonTable from "../../marketing/ComparisonTable.astro";
+import { compareGroups, freeFigure } from "./cells";
+import { appUrl, SIGNUP_PATH } from "../../../data/site";
+
+interface Props {
+  competitor: Competitor;
+  /** Must equal competitor.reviewed (the page's REVIEWED constant also feeds the sitemap). */
+  reviewed: string;
+  title: string;
+  description: string;
+  lead: string;
+}
+const { competitor: c, reviewed, title, description, lead } = Astro.props;
+if (reviewed !== c.reviewed) throw new Error(`REVIEWED (${reviewed}) does not match data for ${c.slug} (${c.reviewed})`);
+
+const path = `/compare/${c.slug}`;
+const h1 = `WebfreeForm Vs ${c.name}`;
+// Visible H1 targets "<competitor> alternative"; the breadcrumb and WebPage name keep the shorter h1.
+const heading = `${c.name} Alternative: WebfreeForm Vs ${c.name}`;
+const reviewedLabel = formatDate(reviewed);
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: "Compare", path: "/alternatives" },
+    { name: h1, path },
+  ]),
+  webPageLd({ title: h1, description, path, updated: new Date(`${reviewed}T00:00:00Z`) }),
+];
+---
+<Marketing title={title} description={description} jsonLd={jsonLd}>
+  <article>
+    <header class="container-page">
+      <div class="pt-10 pb-4 sm:pt-14 sm:pb-6">
+        <nav aria-label="Breadcrumb" class="mb-6 t-body text-fog">
+          <ol class="flex flex-wrap items-center gap-1.5">
+            <li><a href="/" class="inline-flex min-h-11 items-center hover:text-paper sm:min-h-0">Home</a></li>
+            <li aria-hidden="true" class="text-ash">/</li>
+            <li><a href="/alternatives" class="inline-flex min-h-11 items-center hover:text-paper sm:min-h-0">Compare</a></li>
+            <li aria-hidden="true" class="text-ash">/</li>
+            <li aria-current="page" class="text-mist">{c.name}</li>
+          </ol>
+        </nav>
+        <!-- 44px from lg so "WebfreeForm Vs <name>" stays on one line in the 1.4fr column for every competitor. -->
+        <SplitHeader as="h1" class="lg:[&_h1]:text-[44px]" title={heading} mark={h1}>
+          <p>{lead}</p>
+          <div slot="actions" class="note flex gap-3 t-body">
+            <span class="icon-line"><Icon name="info" class="size-4 text-fog" /></span>
+            <p>
+              We make WebfreeForm, and we wrote this comparison. We've tried to be fair. Spot an error?
+              {" "}<a href="/contact?topic=correction" class="link">Tell us</a> and we'll correct it.
+              Last reviewed <time datetime={reviewed}>{reviewedLabel}</time>.
+            </p>
+          </div>
+        </SplitHeader>
+      </div>
+    </header>
+
+    <Section aria-labelledby="summary-title">
+      <SplitHeader id="summary-title" title="The Short Version" mark="Version">
+        One paragraph on each service. The table below has the detail, with a public source for every {c.name} row.
+      </SplitHeader>
+      <SplitGrid equal class="mt-10">
+        <div class="card p-5 sm:p-6">
+          <h3 class="t-title">WebfreeForm</h3>
+          <p class="mt-2 t-read text-fog">
+            A new open-source form backend you can use hosted or run on your own Cloudflare account. It emails only
+            addresses that confirmed. The Free plan has every feature, including file uploads, webhooks, Slack, Discord,
+            Google Sheets, an AI spam check and a submissions API.
+          </p>
+        </div>
+        <div slot="aside" class="card p-5 sm:p-6">
+          <h3 class="t-title">{c.name}</h3>
+          <p class="mt-2 t-read text-fog">{c.summary}</p>
+        </div>
+      </SplitGrid>
+    </Section>
+
+    <Section aria-labelledby="table-title">
+      <SplitHeader id="table-title" title={`${c.name} And WebfreeForm Side By Side`} mark="Side By Side">
+        Each {c.name} row links to the public page it comes from, read on {reviewedLabel}. Where a page doesn't say,
+        we write "Not documented".
+      </SplitHeader>
+      <div class="mt-10">
+        <ComparisonTable
+          caption={`Comparison of WebfreeForm and ${c.name}, as of ${reviewedLabel}`}
+          columns={[
+            { name: "WebfreeForm", short: "Webfree<wbr>Form", highlight: true, figure: "500", figureLabel: "free a month", href: signup, cta: "Get a key" },
+            { name: c.name, figure: freeFigure(c.facts.freeTier.value), figureLabel: freeFigure(c.facts.freeTier.value) ? "free a month" : undefined },
+          ]}
+          groups={compareGroups([c])}
+          flag="Free & Open Source"
+          footerLink={{ href: "/alternatives", label: "All alternatives", short: "See all" }}
+          labelWidth={30}
+        />
+      </div>
+      <p class="mt-3 t-meta text-ash">– means their public docs don't say. Each {c.name} cell links to its source, read on {reviewedLabel}.</p>
+    </Section>
+
+    {c.pricing && (
+      <Section aria-labelledby="pricing-title">
+        <SplitHeader id="pricing-title" title={`${c.name} Pricing`} mark="Pricing">
+          Every {c.name} tier as listed on <a href={c.pricing.source} class="link" rel="nofollow noopener">{host(c.pricing.source)}</a>
+          {" "}on {formatDate(c.pricing.read)}, in US dollars. Prices change, so check the source before you buy.
+        </SplitHeader>
+        <p class="mt-6 t-meta text-ash sm:hidden">Swipe the table sideways to see every column.</p>
+        <div class="wff-table-wrap mt-4 sm:mt-10" tabindex="0" role="region" aria-label={`${c.name} pricing table, scrolls sideways`}>
+          <table class="wff-table min-w-[46rem] text-left t-body">
+            <caption class="sr-only">{c.name} plans as of {formatDate(c.pricing.read)}</caption>
+            <thead>
+              <tr class="border-b border-white/[0.06] bg-white/[0.02]">
+                <th scope="col" class="w-[16%] px-5 py-3.5 font-[510] text-fog">Plan</th>
+                <th scope="col" class="w-[20%] px-5 py-3.5 font-[510] text-fog">Price</th>
+                <th scope="col" class="w-[20%] px-5 py-3.5 font-[510] text-fog">Submissions</th>
+                <th scope="col" class="px-5 py-3.5 font-[510] text-fog">Notable limits and features</th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.pricing.tiers.map((t) => (
+                <tr class="border-b border-white/[0.06] align-top last:border-b-0">
+                  <th scope="row" class="px-5 py-4 font-[510] text-paper">{t.name}</th>
+                  <td class="px-5 py-4 text-mist">{t.price}</td>
+                  <td class="px-5 py-4 text-mist">{t.submissions}</td>
+                  <td class="px-5 py-4 text-fog">{t.notes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <SplitGrid class="mt-4">
+          <p class="t-meta text-fog">{c.pricing.note}</p>
+          <p slot="aside" class="t-meta text-fog">
+            WebfreeForm's Free plan has every feature and 500 submissions a month; Pro ($15 a month) and Agency ($39 a month) open soon. See <a href="/pricing" class="link">our pricing</a>.
+          </p>
+        </SplitGrid>
+      </Section>
+    )}
+
+    <slot />
+
+    <Section aria-labelledby="choose-title">
+      <SplitHeader id="choose-title" title="Which One To Choose" mark="To Choose">
+        It comes down to what your form needs today. For more, see <a href="/pricing" class="link">our pricing</a>,
+        {" "}<a href="/self-host" class="link">self-hosting</a> and <a href="/alternatives" class="link">other comparisons</a>.
+      </SplitHeader>
+      <SplitGrid equal class="mt-10">
+        <ListCard label={`Choose ${c.name} If`} items={c.chooseThem} />
+        <ListCard slot="aside" label="Choose WebfreeForm If" items={c.chooseUs} tone="accent" />
+      </SplitGrid>
+    </Section>
+
+    <slot name="faq" />
+
+    <footer class="container-page">
+      <SplitGrid class="py-14 sm:py-16">
+        <div class="t-body text-fog">
+          <h2 class="t-title">Changes To This Page</h2>
+          <ul class="mt-3 space-y-2">
+            {c.changes.map((ch) => (
+              <li><time datetime={ch.date} class="text-mist">{formatDate(ch.date)}</time>: {ch.text}</li>
+            ))}
+          </ul>
+        </div>
+        <p slot="aside" class="t-meta text-fog lg:pt-9">
+          {c.name} is a trademark of its owner. WebfreeForm is not affiliated with, endorsed by or sponsored by
+          {" "}{c.name}. Information about {c.name} comes from its public website and documentation, read on the dates
+          shown.
+        </p>
+      </SplitGrid>
+    </footer>
+  </article>
+</Marketing>

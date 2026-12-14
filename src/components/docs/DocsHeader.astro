@@ -1,0 +1,264 @@
+---
+/**
+ * Docs header, after modern developer docs (Deepgram/Fern style), in our colours:
+ *   Row 1 (56px): logo + "Docs", a wide search field (opens the ⌘K palette; "/" also opens it), Log in, lime pill.
+ *   Row 2 (44px): tabs with icons (Home, Guides, Frameworks, API Reference, Self-Hosting, Help); the active tab has a
+ *   lime underline. Scrolls sideways on phones.
+ * The search palette lives here too: a dialog that fetches /docs/search.json on first open and matches titles,
+ * headings and descriptions. Menus open instantly (no animation), per our motion rules.
+ */
+import Logo from "../site/Logo.astro";
+import Icon from "../marketing/Icon.astro";
+import { DOC_TABS, type DocTab } from "./sections";
+import { docHref, getOrderedDocs } from "./nav";
+import { appUrl, LOGIN_PATH, SIGNUP_CTA, SIGNUP_PATH } from "../../data/site";
+
+interface Props {
+  activeTab: DocTab["id"];
+}
+const { activeTab } = Astro.props;
+const ordered = await getOrderedDocs();
+const tabHref = (t: DocTab) => {
+  if (t.id === "home") return "/docs";
+  const first = ordered.find((d) => t.sections.includes(d.data.section));
+  return first ? docHref(first.id) : "/docs";
+};
+const loginHref = appUrl(LOGIN_PATH, Astro.url);
+const signupHref = appUrl(SIGNUP_PATH, Astro.url);
+---
+<header class="docs-header sticky top-0 z-40 border-b border-white/[0.06] bg-void pt-[env(safe-area-inset-top)]">
+  <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-[6px] focus:bg-paper focus:px-3 focus:py-2 focus:text-sm focus:font-[510] focus:text-void">Skip to content</a>
+  <div class="container-wide flex h-14 items-center gap-3 lg:gap-6">
+    <div class="flex shrink-0 items-center gap-2">
+      <Logo markOnlyOnPhone />
+      <span class="rounded-[5px] bg-white/[0.06] px-1.5 py-0.5 text-xs font-[590] text-mist">Docs</span>
+    </div>
+
+    <button type="button" class="docs-search-btn" data-search-open aria-haspopup="dialog" aria-controls="docs-search">
+      <Icon name="search" class="size-4 shrink-0 text-ash" />
+      <span class="min-w-0 flex-1 truncate text-left max-sm:sr-only">Search the docs</span>
+      <kbd class="docs-kbd">/</kbd>
+    </button>
+
+    <nav aria-label="Account" class="ml-auto flex shrink-0 items-center gap-1">
+      <a href={loginHref} class="hidden h-9 items-center rounded-full px-3 text-sm text-fog hover:text-paper sm:inline-flex">Log in</a>
+      <a href={signupHref} class="btn-primary h-9 rounded-full px-3 text-[13px] sm:text-sm" data-slot="button">
+        <span class="sm:hidden">Get a key</span><span class="max-sm:hidden">{SIGNUP_CTA}</span>
+      </a>
+    </nav>
+  </div>
+
+  <div class="container-wide">
+    <nav aria-label="Docs sections" class="docs-tabs relative -mx-2 -mb-px flex h-11 items-stretch gap-1 overflow-x-auto" data-docs-tabs>
+      <span class="docs-tab-glide" aria-hidden="true" data-glide></span>
+      {DOC_TABS.map((t) => (
+        <a href={tabHref(t)} class="docs-tab" aria-current={t.id === activeTab ? "page" : undefined}>
+          <Icon name={t.icon} class="size-4 shrink-0" />
+          {t.label}
+        </a>
+      ))}
+    </nav>
+    <script is:inline>
+      // Phones: bring the active tab into view at once (no animation) and fade the right edge while more tabs
+      // are hidden off-screen. Inline so it runs before first paint.
+      (() => {
+        const nav = document.currentScript?.previousElementSibling;
+        if (!(nav instanceof HTMLElement)) return;
+        const active = nav.querySelector('[aria-current="page"]');
+        if (active instanceof HTMLElement && nav.scrollWidth > nav.clientWidth) {
+          nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+        }
+        const fade = () => nav.toggleAttribute("data-fade", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+        fade();
+        nav.addEventListener("scroll", fade, { passive: true });
+        addEventListener("resize", fade, { passive: true });
+      })();
+    </script>
+  </div>
+</header>
+
+<!-- Search palette -->
+<div id="docs-search" class="docs-search hidden" role="dialog" aria-modal="true" aria-label="Search the docs" data-search>
+  <div class="docs-search-scrim" data-search-close></div>
+  <div class="docs-search-panel">
+    <div class="flex h-12 items-center gap-3 border-b border-white/[0.06] px-4">
+      <Icon name="search" class="size-4 shrink-0 text-ash" />
+      <input
+        type="search"
+        class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-paper outline-none placeholder:text-ash"
+        placeholder="Search guides, fields, frameworks…"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        enterkeyhint="search"
+        aria-label="Search the docs"
+        aria-controls="docs-search-results"
+        data-search-input
+      />
+      <kbd class="docs-kbd">Esc</kbd>
+    </div>
+    <ul id="docs-search-results" role="listbox" class="max-h-[min(60dvh,440px)] overflow-y-auto overscroll-contain p-2" data-search-results></ul>
+    <p class="border-t border-white/[0.06] px-4 py-2 text-xs text-ash">
+      <kbd class="docs-kbd">↑</kbd> <kbd class="docs-kbd">↓</kbd> to move · <kbd class="docs-kbd">Enter</kbd> to open
+    </p>
+  </div>
+</div>
+
+<style is:global>
+  .docs-search-btn {
+    display: flex; height: 36px; min-width: 0; flex: 1; max-width: 520px; align-items: center; gap: 10px;
+    border-radius: 9999px; border: 1px solid rgb(255 255 255 / 0.08); background: rgb(255 255 255 / 0.03);
+    padding-inline: 12px 6px; font-size: 14px; color: var(--color-ash); transition: border-color 150ms ease, color 150ms ease;
+  }
+  @media (max-width: 639.98px) { .docs-search-btn { flex: 0 0 36px; padding: 0; justify-content: center; } .docs-search-btn .docs-kbd { display: none; } }
+  @media (hover: hover) and (pointer: fine) { .docs-search-btn:hover { border-color: rgb(255 255 255 / 0.16); color: var(--color-fog); } }
+  .docs-kbd {
+    display: inline-grid; min-width: 22px; height: 22px; place-items: center; border-radius: 6px; border: 1px solid rgb(255 255 255 / 0.10);
+    background: rgb(255 255 255 / 0.04); padding-inline: 5px; font-family: var(--font-mono); font-size: 11px; color: var(--color-fog);
+  }
+  .docs-tabs { scrollbar-width: none; }
+  .docs-tabs::-webkit-scrollbar { display: none; }
+  /* Narrow screens: a right-edge fade while tabs remain off-screen (data-fade is set by the inline script). */
+  @media (max-width: 1023.98px) {
+    .docs-tabs[data-fade] { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+  }
+  /* Tabs. Active: white text and icon with a plain 2px underline (owner, 13 Dec 2026: a simple tab, no glow).
+     Hover (fine pointers): a highlight glides from tab to tab instead of each tab flashing on its own. */
+  .docs-tab {
+    position: relative; z-index: 1; display: inline-flex; flex-shrink: 0; align-items: center; gap: 7px; padding-inline: 8px;
+    font-size: 13.5px; font-weight: 510; color: var(--color-fog); white-space: nowrap; transition: color 150ms ease;
+  }
+  .docs-tab svg { transition: color 150ms ease; }
+  @media (hover: hover) and (pointer: fine) { .docs-tab:hover { color: var(--color-paper); } }
+  .docs-tab[aria-current="page"] { color: var(--color-paper); }
+  .docs-tab[aria-current="page"]::after {
+    content: ""; position: absolute; inset: auto 8px -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--color-paper);
+  }
+  .docs-tab-glide {
+    position: absolute; top: 7px; left: 0; height: 30px; width: 0; border-radius: 8px; background: rgb(255 255 255 / 0.05);
+    opacity: 0; pointer-events: none; transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1), width 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+  }
+  .docs-tab-glide.no-slide { transition: opacity 150ms ease; }
+  @media (prefers-reduced-motion: reduce) { .docs-tab-glide { transition: opacity 150ms ease; } }
+  .docs-tab:focus-visible { outline: 2px solid var(--color-soft-lime); outline-offset: -4px; border-radius: 6px; }
+
+  .docs-search input::-webkit-search-cancel-button { display: none; }
+  .docs-search { position: fixed; inset: 0; z-index: 60; }
+  .docs-search-scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.6); }
+  .docs-search-panel {
+    position: relative; margin: max(10vh, 56px) auto 0; width: min(640px, calc(100vw - 24px)); overflow: hidden;
+    border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.10); background: var(--color-obsidian); box-shadow: 0 24px 64px rgb(0 0 0 / 0.6);
+  }
+  .docs-hit { display: flex; flex-direction: column; gap: 2px; border-radius: 8px; padding: 8px 10px; }
+  .docs-hit[aria-selected="true"] { background: rgb(255 255 255 / 0.06); }
+  .docs-hit mark { background: none; color: var(--color-lime); }
+</style>
+
+<script>
+  // Gliding hover highlight behind the docs tabs (mouse and trackpad only).
+  const tabsNav = document.querySelector<HTMLElement>("[data-docs-tabs]");
+  const glide = tabsNav?.querySelector<HTMLElement>("[data-glide]");
+  if (tabsNav && glide && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    let shown = false;
+    tabsNav.querySelectorAll<HTMLElement>(".docs-tab").forEach((tab) =>
+      tab.addEventListener("pointerenter", () => {
+        // First entry jumps into place; after that it slides between tabs.
+        glide.classList.toggle("no-slide", !shown);
+        glide.style.translate = `${tab.offsetLeft}px 0`;
+        glide.style.width = `${tab.offsetWidth}px`;
+        glide.style.opacity = "1";
+        shown = true;
+      }),
+    );
+    tabsNav.addEventListener("pointerleave", () => {
+      glide.style.opacity = "0";
+      shown = false;
+    });
+  }
+</script>
+
+<script>
+  type Rec = { t: string; d: string; s: string; u: string; h: [string, string][] };
+  const root = document.querySelector<HTMLElement>("[data-search]");
+  const input = root?.querySelector<HTMLInputElement>("[data-search-input]");
+  const list = root?.querySelector<HTMLUListElement>("[data-search-results]");
+  if (root && input && list) {
+    let data: Rec[] | null = null;
+    let hits: { href: string; title: string; sub: string; q: string }[] = [];
+    let sel = 0;
+    let lastFocus: HTMLElement | null = null;
+
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const mark = (text: string, q: string) => {
+      if (!q) return esc(text);
+      const i = text.toLowerCase().indexOf(q);
+      return i < 0 ? esc(text) : esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + q.length)) + "</mark>" + esc(text.slice(i + q.length));
+    };
+    const load = async () => {
+      if (data) return;
+      try { data = await (await fetch("/docs/search.json")).json(); } catch { data = []; }
+    };
+    const search = (raw: string) => {
+      const q = raw.trim().toLowerCase();
+      const out: { score: number; href: string; title: string; sub: string; q: string }[] = [];
+      for (const r of data ?? []) {
+        if (!q) { out.push({ score: 0, href: r.u, title: r.t, sub: r.s, q }); continue; }
+        const words = q.split(/\s+/);
+        const hay = `${r.t} ${r.d} ${r.s} ${r.h.map((h) => h[0]).join(" ")}`.toLowerCase();
+        if (!words.every((w) => hay.includes(w))) continue;
+        let score = r.t.toLowerCase().includes(q) ? 10 : 0;
+        if (r.t.toLowerCase().startsWith(q)) score += 5;
+        if (r.d.toLowerCase().includes(q)) score += 2;
+        out.push({ score, href: r.u, title: r.t, sub: r.s, q });
+        for (const [text, slug] of r.h) {
+          if (words.every((w) => text.toLowerCase().includes(w))) out.push({ score: 6 + (text.toLowerCase().startsWith(q) ? 3 : 0), href: `${r.u}#${slug}`, title: text, sub: `${r.s} › ${r.t}`, q });
+        }
+      }
+      out.sort((a, b) => b.score - a.score);
+      hits = out.slice(0, 12);
+      sel = 0;
+      list.innerHTML = hits.length
+        ? hits.map((h, i) => `<li><a role="option" id="docs-hit-${i}" class="docs-hit" href="${h.href}" aria-selected="${i === 0}"><span class="text-sm font-[510] text-paper">${mark(h.title, h.q)}</span><span class="text-xs text-ash">${esc(h.sub)}</span></a></li>`).join("")
+        : `<li class="px-3 py-6 text-center text-sm text-fog">No results for “${esc(raw.trim())}”.</li>`;
+      input.setAttribute("aria-activedescendant", hits.length ? "docs-hit-0" : "");
+    };
+    const move = (d: number) => {
+      if (!hits.length) return;
+      sel = (sel + d + hits.length) % hits.length;
+      list.querySelectorAll<HTMLElement>(".docs-hit").forEach((el, i) => el.setAttribute("aria-selected", String(i === sel)));
+      const cur = document.getElementById(`docs-hit-${sel}`);
+      cur?.scrollIntoView({ block: "nearest" });
+      input.setAttribute("aria-activedescendant", `docs-hit-${sel}`);
+    };
+    const open = async () => {
+      if (!root.classList.contains("hidden")) return;
+      lastFocus = document.activeElement as HTMLElement | null;
+      root.classList.remove("hidden");
+      document.documentElement.style.overflow = "hidden";
+      input.value = "";
+      input.focus();
+      await load();
+      search(input.value);
+    };
+    const close = () => {
+      root.classList.add("hidden");
+      document.documentElement.style.overflow = "";
+      lastFocus?.focus();
+    };
+    document.querySelectorAll("[data-search-open]").forEach((b) => b.addEventListener("click", open));
+    root.querySelectorAll("[data-search-close]").forEach((b) => b.addEventListener("click", close));
+    input.addEventListener("input", () => data && search(input.value));
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
+      else if (e.key === "Enter") { const h = hits[sel]; if (h) { e.preventDefault(); location.href = h.href; close(); } }
+    });
+    document.addEventListener("keydown", (e) => {
+      const t = e.target as HTMLElement;
+      const typing = t.closest("input, textarea, select, [contenteditable='true']");
+      if ((e.key === "k" && (e.metaKey || e.ctrlKey)) || (e.key === "/" && !typing)) { e.preventDefault(); open(); }
+      else if (e.key === "Escape" && !root.classList.contains("hidden")) { e.preventDefault(); close(); }
+    });
+    list.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("a")) close(); });
+  }
+</script>

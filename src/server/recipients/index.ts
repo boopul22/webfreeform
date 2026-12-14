@@ -1,0 +1,193 @@
+import { AppError, bad, normEmail, notFound } from "../app/errors";
+import { invalidateForm } from "../app/forms";
+import { verifyRecipientEmail } from "../email/templates/verifyRecipient";
+import type { LinkedEmail, RecipientTokenInfo } from "../app/types";
+import type { Env } from "../env";
+import { newId, sha256Hex } from "../ids";
+import { sendEmail } from "../mailer";
+import { DAY, MINUTE, looksLikeToken, randomToken } from "../auth/tokens";
+
+const VERIFY_TTL_MS = DAY;
+const RESEND_GAP_MS = 10 * MINUTE;
+const MAX_ADDRESSES = 20; // linked emails per account
+const MAX_INVITES_PER_DAY = 10; // verification emails per account per 24 h
+const MAX_INVITES_PER_TARGET = 3; // other accounts that emailed one target address in 30 days (T04)
+const MAX_OWN_SENDS_PER_TARGET = 5; // emails from one account to one target address in 30 days
+const TARGET_WINDOW_MS = 30 * DAY;
+
+export async function listLinkedEmails(env: Env, owner: { id: string; email: string }): Promise<LinkedEmail[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT a.id, a.email, a.verified_at, a.verification_sent_at, a.unsubscribed_at, a.bounced_at, a.complained_at, a.created_at,
+            (SELECT COUNT(*) FROM form_recipients fr JOIN forms f ON f.id = fr.form_id
+              WHERE fr.address_id = a.id AND f.deleted_at IS NULL) AS form_count
+       FROM recipient_addresses a WHERE a.owner_id = ?1 ORDER BY a.created_at`,
+  )
+    .bind(owner.id)
+    .all<Record<string, any>>();
+  return results.map((r) => ({
+    id: r.id,
+    email: r.email,
+    status: r.bounced_at || r.complained_at ? "bounced" : r.unsubscribed_at ? "unsubscribed" : r.verified_at ? "verified" : "pending",
+    verifiedAt: r.verified_at,
+    verificationSentAt: r.verification_sent_at,
+    createdAt: r.created_at,
+    formCount: r.form_count,
+    isAccountEmail: String(r.email).toLowerCase() === owner.email.toLowerCase(),
+  }));
+}
+
+/**
+ * Send (or re-send) the confirmation email for a linked address. Both limits count the verification_sends
+ * log (migration 0008), which removing an address does not touch, so remove-and-re-add cannot reset them.
+ * Per target address: at most MAX_INVITES_PER_TARGET other accounts in 30 days (so one account cannot lock an
+ * address for everyone), and at most MAX_OWN_SENDS_PER_TARGET sends from this account, resends included.
+ */
+async function sendVerification(env: Env, origin: string, owner: { id: string; email: string }, addressId: string, email: string) {
+  const now = Date.now();
+  const token = randomToken();
+  const tokenId = await sha256Hex(token);
+  const sendId = newId("vs");
+  // The limits are checked inside the log insert: one statement, so concurrent requests from several accounts
+  // cannot all pass a check that each read before any of them wrote (security review 2026-12-13: five
+  // simultaneous accounts got five emails past a cap of three). Everything else in the batch only happens
+  // when that row was written.
+  const [logged] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO verification_sends (id, owner_id, email, created_at)
+       SELECT ?1, ?2, ?3, ?4
+        WHERE (SELECT COUNT(*) FROM verification_sends WHERE owner_id = ?2 AND created_at > ?5) < ?6
+          AND (SELECT COUNT(DISTINCT owner_id) FROM verification_sends WHERE email = ?3 AND created_at > ?7 AND owner_id <> ?2) < ?8
+          AND (SELECT COUNT(*) FROM verification_sends WHERE email = ?3 AND created_at > ?7 AND owner_id = ?2) < ?9`,
+    ).bind(sendId, owner.id, email, now, now - DAY, MAX_INVITES_PER_DAY, now - TARGET_WINDOW_MS, MAX_INVITES_PER_TARGET, MAX_OWN_SENDS_PER_TARGET),
+    // Older pending links for this address stop working.
+    env.DB.prepare(
+      `UPDATE email_tokens SET used_at = ?2 WHERE address_id = ?1 AND purpose = 'verify_recipient' AND used_at IS NULL
+          AND EXISTS (SELECT 1 FROM verification_sends WHERE id = ?3)`,
+    ).bind(addressId, now, sendId),
+    env.DB.prepare(
+      `INSERT INTO email_tokens (id, purpose, email, user_id, address_id, expires_at, created_at)
+       SELECT ?1, 'verify_recipient', ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM verification_sends WHERE id = ?7)`,
+    ).bind(tokenId, email, owner.id, addressId, now + VERIFY_TTL_MS, now, sendId),
+    env.DB.prepare(
+      `UPDATE recipient_addresses SET verification_sent_at = ?3
+        WHERE id = ?1 AND owner_id = ?2 AND EXISTS (SELECT 1 FROM verification_sends WHERE id = ?4)`,
+    ).bind(addressId, owner.id, now, sendId),
+  ]);
+  if (!logged?.meta?.changes) {
+    const daily = await env.DB.prepare(`SELECT COUNT(*) AS n FROM verification_sends WHERE owner_id = ?1 AND created_at > ?2`)
+      .bind(owner.id, now - DAY)
+      .first<{ n: number }>();
+    if ((daily?.n ?? 0) >= MAX_INVITES_PER_DAY) throw new AppError(429, "You have sent many verification emails today. Try again tomorrow.");
+    throw new AppError(429, "This address has received several verification requests recently. Try again later.");
+  }
+  const mail = verifyRecipientEmail({ appName: env.APP_NAME, ownerEmail: owner.email, url: `${origin}/r/${token}`, hours: 24 });
+  const res = await sendEmail(env, { from: { email: env.MAIL_FROM, name: env.APP_NAME }, to: email, ...mail });
+  if (!res.ok) throw new AppError(409, "We could not send the verification email. Check the address and try again.");
+}
+
+export async function addLinkedEmail(env: Env, origin: string, owner: { id: string; email: string }, rawEmail: unknown) {
+  const email = normEmail(rawEmail);
+  const existing = await env.DB.prepare(
+    `SELECT id, verified_at, unsubscribed_at, verification_sent_at FROM recipient_addresses WHERE owner_id = ?1 AND email = ?2`,
+  )
+    .bind(owner.id, email)
+    .first<{ id: string; verified_at: number | null; unsubscribed_at: number | null; verification_sent_at: number | null }>();
+
+  if (existing) {
+    if (existing.verified_at && !existing.unsubscribed_at) throw new AppError(409, "This email is already linked and verified.", "email");
+    if (existing.verification_sent_at && Date.now() - existing.verification_sent_at < RESEND_GAP_MS) {
+      throw new AppError(429, "A verification email was sent a few minutes ago. Check the inbox, or try again in 10 minutes.", "email");
+    }
+    // Re-adding an address that opted out needs a fresh confirmation.
+    await env.DB.prepare(`UPDATE recipient_addresses SET verified_at = NULL WHERE id = ?1 AND owner_id = ?2`).bind(existing.id, owner.id).run();
+    await sendVerification(env, origin, owner, existing.id, email);
+    return { id: existing.id };
+  }
+
+  const count = await env.DB.prepare(`SELECT COUNT(*) AS n FROM recipient_addresses WHERE owner_id = ?1`).bind(owner.id).first<{ n: number }>();
+  if ((count?.n ?? 0) >= MAX_ADDRESSES) throw new AppError(403, `You can link up to ${MAX_ADDRESSES} emails.`, "email");
+
+  const id = newId("adr");
+  await env.DB.prepare(`INSERT INTO recipient_addresses (id, owner_id, email, created_at) VALUES (?1, ?2, ?3, ?4)`)
+    .bind(id, owner.id, email, Date.now())
+    .run();
+  await sendVerification(env, origin, owner, id, email);
+  return { id };
+}
+
+export async function resendVerification(env: Env, origin: string, owner: { id: string; email: string }, addressId: string) {
+  const row = await env.DB.prepare(
+    `SELECT id, email, verified_at, unsubscribed_at, verification_sent_at FROM recipient_addresses WHERE id = ?1 AND owner_id = ?2`,
+  )
+    .bind(addressId, owner.id)
+    .first<{ id: string; email: string; verified_at: number | null; unsubscribed_at: number | null; verification_sent_at: number | null }>();
+  if (!row) throw notFound("Linked email not found.");
+  if (row.verified_at && !row.unsubscribed_at) throw bad("This email is already verified.");
+  if (row.verification_sent_at && Date.now() - row.verification_sent_at < RESEND_GAP_MS) {
+    throw new AppError(429, "You can resend once every 10 minutes.");
+  }
+  await sendVerification(env, origin, owner, row.id, row.email);
+}
+
+/** Remove a linked email: unlink it from every form, retire its tokens, then delete it (FKs are NO ACTION). */
+export async function removeLinkedEmail(env: Env, ownerId: string, addressId: string) {
+  const row = await env.DB.prepare(`SELECT id FROM recipient_addresses WHERE id = ?1 AND owner_id = ?2`).bind(addressId, ownerId).first();
+  if (!row) throw notFound("Linked email not found.");
+  const { results: forms } = await env.DB.prepare(
+    `SELECT f.access_key FROM form_recipients fr JOIN forms f ON f.id = fr.form_id WHERE fr.address_id = ?1 AND f.owner_id = ?2`,
+  )
+    .bind(addressId, ownerId)
+    .all<{ access_key: string }>();
+  await env.DB.batch([
+    env.DB.prepare(
+      `DELETE FROM form_recipients WHERE address_id = (SELECT id FROM recipient_addresses WHERE id = ?1 AND owner_id = ?2)`,
+    ).bind(addressId, ownerId),
+    env.DB.prepare(
+      `DELETE FROM email_tokens WHERE address_id = (SELECT id FROM recipient_addresses WHERE id = ?1 AND owner_id = ?2)`,
+    ).bind(addressId, ownerId),
+    env.DB.prepare(`DELETE FROM recipient_addresses WHERE id = ?1 AND owner_id = ?2`).bind(addressId, ownerId),
+  ]);
+  await Promise.all(forms.map((f) => invalidateForm(env, f.access_key)));
+}
+
+/** Read-only look at a recipient token (GET-safe: never consumes it, so mail scanners can't use it up). */
+export async function peekRecipientToken(env: Env, token: unknown): Promise<RecipientTokenInfo | null> {
+  if (!looksLikeToken(token)) return null;
+  const row = await env.DB.prepare(
+    `SELECT t.email, t.expires_at, t.used_at, u.email AS owner_email, a.verified_at
+       FROM email_tokens t JOIN users u ON u.id = t.user_id JOIN recipient_addresses a ON a.id = t.address_id
+      WHERE t.id = ?1 AND t.purpose = 'verify_recipient'`,
+  )
+    .bind(await sha256Hex(token))
+    .first<{ email: string; expires_at: number; used_at: number | null; owner_email: string; verified_at: number | null }>();
+  if (!row) return null;
+  return {
+    email: row.email,
+    ownerEmail: row.owner_email,
+    state: row.used_at ? (row.verified_at ? "confirmed" : "used") : row.expires_at < Date.now() ? "expired" : "valid",
+  };
+}
+
+/** Confirm a recipient: single use, then refresh every KV snapshot of that owner's forms using it. */
+export async function confirmRecipient(env: Env, token: unknown) {
+  if (!looksLikeToken(token)) throw bad("This link is not valid.");
+  const now = Date.now();
+  const used = await env.DB.prepare(
+    `UPDATE email_tokens SET used_at = ?2
+      WHERE id = ?1 AND purpose = 'verify_recipient' AND used_at IS NULL AND expires_at > ?2
+      RETURNING address_id, user_id, email`,
+  )
+    .bind(await sha256Hex(token), now)
+    .first<{ address_id: string; user_id: string; email: string }>();
+  if (!used) throw new AppError(410, "This link has expired or was already used. Ask the account owner to send a new one.");
+  await env.DB.prepare(
+    `UPDATE recipient_addresses SET verified_at = ?3, unsubscribed_at = NULL WHERE id = ?1 AND owner_id = ?2`,
+  )
+    .bind(used.address_id, used.user_id, now)
+    .run();
+  const { results } = await env.DB.prepare(`SELECT access_key FROM forms WHERE owner_id = ?1 AND deleted_at IS NULL`)
+    .bind(used.user_id)
+    .all<{ access_key: string }>();
+  await Promise.all(results.map((f) => invalidateForm(env, f.access_key)));
+  return { email: used.email };
+}

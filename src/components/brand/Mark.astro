@@ -1,0 +1,25 @@
+---
+/**
+ * The WebfreeForm mark: white envelope with a lime paper plane. Transparent, so it sits on any dark surface.
+ * The source of truth is public/brand/webfreeform-mark.svg; keep the two in step.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className = "h-5 w-auto" } = Astro.props;
+const id = `wff-m-${Math.random().toString(36).slice(2, 8)}`;
+const plane = "M621 264 L330 379 L385 428 L404 505 L458 455 L521 476 Z";
+---
+<svg class={className} viewBox="104 192 526 318" aria-hidden="true" focusable="false">
+  <defs>
+    <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="800">
+      <rect width="800" height="800" fill="#fff" />
+      <path d="M134 204 320 316 514 204" fill="none" stroke="#000" stroke-width="17" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="M170 377H270M170 430H270" stroke="#000" stroke-width="26" stroke-linecap="round" />
+      <path d={plane} stroke="#000" stroke-width="34" stroke-linejoin="round" />
+    </mask>
+  </defs>
+  <rect x="108" y="196" width="437" height="304" rx="50" fill="#fff" mask={`url(#${id})`} />
+  <path d={plane} fill="#e4f222" stroke="#e4f222" stroke-width="8" stroke-linejoin="round" />
+  <path d="M594 291 409 424 410 494Z" fill="#2e7f10" />
+</svg>

@@ -1,0 +1,39 @@
+---
+/**
+ * One content image: an 800/1600 WebP pair made by tools/optimise-image.mjs, in the home-card frame (14px radius,
+ * hairline border) with its caption as a footer strip inside the frame. Placement rules: docs/content/CONTENT-GUIDE.md.
+ * width/height are the 1600 file's size, so the box is reserved before the image loads (no layout shift).
+ * Lazy by default; pass eager only for an image in the first screen.
+ *
+ *   <Figure src="/images/pricing/free-plan-limits" alt="…" width={1600} height={900} caption="…" />
+ *
+ * Markdown docs use the same markup as raw HTML (see docs/content/IMAGES.md).
+ */
+interface Props {
+  /** Path without the size suffix, e.g. /images/docs/quickstart/html-form-to-inbox-flow */
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption?: string;
+  eager?: boolean;
+  /** Rendered width hint for srcset, e.g. "(min-width: 1024px) 640px, 100vw" in a side-by-side layout. */
+  sizes?: string;
+  class?: string;
+}
+const { src, alt, width, height, caption, eager = false, sizes = "(min-width: 768px) 720px, 100vw", class: cls } = Astro.props;
+---
+<figure class:list={["wff-figure", cls]}>
+  <img
+    src={`${src}-1600.webp`}
+    srcset={`${src}-800.webp 800w, ${src}-1600.webp 1600w`}
+    sizes={sizes}
+    alt={alt}
+    width={width}
+    height={height}
+    loading={eager ? "eager" : "lazy"}
+    decoding="async"
+    fetchpriority={eager ? "high" : undefined}
+  />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

@@ -1,0 +1,171 @@
+---
+import LegalPage from "../../components/marketing/LegalPage.astro";
+import LegalSection from "../../components/pages/legal/LegalSection.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import LegalList from "../../components/pages/legal/LegalList.astro";
+import Figure from "../../components/site/Figure.astro";
+export const prerender = true;
+
+const fine = [
+  "A contact form on a portfolio, business or project site that emails you and your colleagues.",
+  "A quote request, booking enquiry or support form that sends to an address your team controls.",
+  "An event registration or waiting-list form, where each sign-up becomes a submission you can export as CSV.",
+  "A feedback or bug report form on a documentation site or app.",
+  "Testing your own form with a handful of submissions while you build it.",
+];
+const notAllowed = [
+  "A copy of a bank or email login page that collects usernames and passwords.",
+  "A script that posts thousands of submissions to make notifications land in someone's inbox.",
+  "Adding a stranger's address as a recipient, or repeatedly sending them confirmation emails they didn't ask for.",
+  "A form whose success page or redirect sends visitors to malware.",
+  "A medical intake form that collects health details without a lawful basis and proper safeguards.",
+  "Creating several accounts to get more than one Free plan allowance, or hammering the endpoint to test our rate limits.",
+];
+
+const s = {
+  "shared-domain": "Why One Shared Sending Domain Changes The Rules",
+  "not-allowed": "You May Not Use WebfreeForm To",
+  "examples": "Examples Of Acceptable And Prohibited Form Use",
+  "recipients": "Recipient Addresses",
+  "abuse": "What We Do About Abuse",
+  "report": "How To Report A Form That Breaks This Acceptable Use Policy",
+  "acceptable-use-faq": "Acceptable Use Questions And Answers",
+};
+const toc = Object.entries(s).map(([slug, text]) => ({ slug, text }));
+
+const faq = [
+  {
+    q: "Can I Add A Client's Email Address As A Recipient?",
+    a: "Yes, if your client has agreed to receive the form's submissions. They will get a confirmation email and must click its link before any notification reaches them. Each form can send to up to 2 verified addresses on the Free plan, 5 on Pro.",
+  },
+  {
+    q: "Can I Use A Form For Newsletter Sign-Ups?",
+    a: "Yes. Each sign-up arrives as a submission that you can read in the dashboard or export as CSV. WebfreeForm doesn't send newsletters for you, so you would import the list into your own mailing tool. Only add people who actually signed up, and keep proof of when they did.",
+  },
+  {
+    q: "Does This Policy Cover A Copy I Host Myself?",
+    a: "This policy is about the hosted service and its shared sending domain. On your own copy you send from your own domain, and keeping it out of spam folders is up to you. The law still applies either way.",
+  },
+  {
+    q: "Can I Load Test The Submit Endpoint?",
+    a: "Not on the hosted service without our permission. Rate limits apply per IP address and per access key, and tripping the per-IP limit blocks that IP for an hour. To test at volume, run your own copy.",
+  },
+  {
+    q: "Will I Be Warned Before A Form Is Paused?",
+    a: `Not always. Our <a href="/legal/terms">terms of service</a> allow us to pause or block a form without notice where that is needed to stop harm, for example a live phishing page. Pausing a form doesn't delete the submissions it has already received; they still expire on the normal schedule.`,
+  },
+  {
+    q: "What Happens If My Form Is Paused By Mistake?",
+    a: `Visitors see "This form is not accepting submissions right now". If you didn't pause it yourself, <a href="/contact">contact us</a> and we will look at it. The <a href="/docs/help/faq">FAQ</a> covers this and other error messages.`,
+  },
+  {
+    q: "Can I Collect Sensitive Information Through A Form?",
+    a: `Only if you have a lawful basis and appropriate safeguards, and never through a deceptive page. Remember that submissions are stored for your plan's retention period and emailed in full to each recipient. The <a href="/legal/privacy">privacy policy</a> explains how that data is handled.`,
+  },
+];
+---
+<LegalPage
+  title="WebfreeForm Acceptable Use Policy"
+  slug="acceptable-use"
+  updated="2026-12-13"
+  headings={toc}
+  faq={faq}
+  description="The WebfreeForm acceptable use policy: what forms may not be used for, examples of allowed and prohibited uses, recipient rules and abuse reports."
+>
+  <p slot="lead">
+    The WebfreeForm acceptable use policy says what you may not do with a hosted form, and why. Most people never come
+    near it: a contact form, a quote request or an event sign-up is exactly what the service is for. Below the formal
+    rules you will find plain-words summaries, examples of allowed and prohibited uses, and answers to common questions.
+  </p>
+  <p slot="intro">
+    All hosted forms send notifications from the same domain and share its sending reputation. One abusive form can
+    stop everyone's email reaching the inbox, so we enforce this policy.
+  </p>
+  <Fragment slot="plain"><strong>In plain words:</strong> every hosted form sends its emails from the same address. If one person uses a form to send
+    junk, mail providers start distrusting that address, and everyone's notifications suffer.</Fragment>
+
+  <LegalSection title={s["shared-domain"]} id="shared-domain">
+    <p>
+      Every notification from the hosted service comes from <code>notifications@notify.webfreeform.com</code>. Mail
+      providers such as Gmail and Outlook keep a reputation for each sending domain, built from how recipients treat its
+      mail. Complaints, bounces and messages that look like phishing all lower it. Once it drops, providers file more of
+      that domain's mail as spam, including perfectly ordinary contact form notifications from other accounts.
+    </p>
+    <p>
+      That is why the service is built so that mail only goes to addresses that confirmed they want it, why every
+      notification has a one-click unsubscribe link, and why we act quickly on abuse. If you need full control over your
+      own sending, you can <a href="/self-host">self-host WebfreeForm</a> with your own domain.
+    </p>
+  </LegalSection>
+
+  <LegalSection title={s["not-allowed"]} id="not-allowed">
+    <ul>
+      <li>Collect passwords, payment card numbers, one-time codes or other credentials through deceptive pages (phishing).</li>
+      <li>Send spam or bulk unsolicited messages, or route mail to people who did not ask for it.</li>
+      <li>Distribute malware or links to malicious sites.</li>
+      <li>Harass, threaten or impersonate anyone.</li>
+      <li>Collect data you have no right to collect, or special-category data such as health information without a lawful basis and appropriate safeguards.</li>
+      <li>Get around plan limits, address confirmation, rate limits or spam controls, or test them without our permission.</li>
+      <li>Do anything illegal where you or your visitors are.</li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> don't use a form to trick people, spam them, attack them or take data you have no right to.
+    Don't try to get around the limits and checks that keep the service working for everyone.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["examples"]} id="examples">
+    <p>
+      Most forms people build are fine: contact forms, sign-ups, quote requests and feedback forms. The ones we don't
+      allow deceive people or send mail nobody asked for, such as a fake login page or a form used to send spam. The
+      lists below give more examples of each.
+    </p>
+    <Figure
+      slot="side"
+      src="/images/legal/acceptable-use/acceptable-use-allowed-vs-prohibited"
+      alt="Acceptable use at a glance: contact and signup forms allowed, phishing and spam not allowed on WebfreeForm"
+      width={1600}
+      height={900}
+      sizes="(min-width: 768px) 720px, 100vw"
+      caption="Ordinary forms are fine. Forms that deceive people or send unwanted mail are not."
+    />
+    <Fragment slot="full">
+      <LegalList title="Fine To Use WebfreeForm For" items={fine} />
+      <LegalList title="Not Allowed" items={notAllowed} />
+    </Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["recipients"]} id="recipients">
+    <p>
+      Every recipient address must be confirmed by its owner before it gets email. Only add addresses you control, or
+      whose owners have agreed to receive your form's submissions. If a recipient unsubscribes, don't try to sign them
+      up again without asking them first.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> only send notifications to yourself, your team, or people who have said yes. When someone
+    unsubscribes, respect it.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["abuse"]} id="abuse">
+    <ul>
+      <li>We review every report sent through the <a href="/report">abuse report form</a>.</li>
+      <li>We may pause a form or account while we investigate, and block it if abuse is confirmed.</li>
+      <li>Automated controls may stop sending to addresses that bounce, and may pause forms with unusual bounce or complaint rates.</li>
+      <li>Where the law requires it, we may report illegal activity to the authorities.</li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> tell us about abuse and we will look at it. While we check, we may pause the form. If the abuse
+    is real, we block it.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["report"]} id="report">
+    <p>
+      Use the <a href="/report">abuse report form</a>. It asks what is happening (spam, phishing, malware, harassment,
+      unwanted notification emails or something else), the page with the form, the access key if you have it, the
+      details and your email address. We use your email address only to follow up on the report.
+    </p>
+    <p>
+      If you are getting notification emails you never signed up for, click the unsubscribe link at the bottom of any of
+      them first. It works without signing in and stops all notifications from that account's forms to your address.
+      Then report it, and paste the email headers if you can.
+    </p>
+  </LegalSection>
+
+  <ProseFaq id="acceptable-use-faq" title={s["acceptable-use-faq"]} items={faq} />
+</LegalPage>

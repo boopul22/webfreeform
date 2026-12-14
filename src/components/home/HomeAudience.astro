@@ -1,0 +1,58 @@
+---
+/**
+ * Who it is for, and when to pick something else. Limits from src/data/plans.ts; status from SITE.status and
+ * the coming-soon rows in the pricing matrix.
+ */
+import HomeSection from "./HomeSection.astro";
+import Icon, { type IconName } from "../marketing/Icon.astro";
+
+const who: { icon: IconName; t: string; d: string }[] = [
+  {
+    icon: "home",
+    t: "Personal Sites And Portfolios",
+    d: "One contact form, a few messages a week. The Free plan covers that many times over, and you never touch a server.",
+  },
+  {
+    icon: "inbox",
+    t: "Small Business Websites",
+    d: "Send enquiries to the shared inbox and the owner at once. Up to 2 confirmed addresses per form on Free, each getting its own copy.",
+  },
+  {
+    icon: "layers",
+    t: "Freelancers Building Client Sites",
+    d: "Unlimited forms on one account, a separate key for each site, and allowed domains so a key can't be reused elsewhere.",
+  },
+  {
+    icon: "code",
+    t: "Developers On Static Hosts",
+    d: "GitHub Pages, Cloudflare Pages, Netlify, Vercel or a plain bucket. If the page can post a form, it works.",
+  },
+];
+---
+<HomeSection id="who" aria-labelledby="who-title">
+  <div class="max-w-[720px]">
+    <h2 id="who-title" class="home-h2 text-balance">A Free Contact Form <span class="home-mark">For Websites Like Yours</span></h2>
+    <p class="mt-4 t-read text-fog">
+      WebfreeForm is for sites that need to receive messages but don't want to run anything to do it. That covers most
+      sites built with a static site generator, a page builder that lets you edit HTML, or a frontend framework without
+      a server of its own.
+    </p>
+  </div>
+  <ul class="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    {who.map((w) => (
+      <li class="card p-5">
+        <Icon name={w.icon} class="size-5 text-soft-lime" />
+        <h3 class="mt-3 t-title">{w.t}</h3>
+        <p class="mt-1 t-body text-fog">{w.d}</p>
+      </li>
+    ))}
+  </ul>
+  <div class="mt-10 max-w-[720px]">
+    <h3 class="home-h3">When To Pick Something Else</h3>
+    <p class="mt-3 t-read text-fog">
+      File uploads, webhooks, Slack, Discord, Google Sheets, an autoresponder and an API are all on the Free plan.
+      Telegram is coming soon, so if you need it today, another service will suit you better for now. We also don't build forms for you: there is no drag-and-drop editor, because the form is your own HTML. The
+      {" "}<a href="/alternatives" class="link">form backend alternatives page</a> compares the main options side by side.
+    </p>
+  </div>
+</HomeSection>

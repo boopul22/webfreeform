@@ -1,0 +1,128 @@
+---
+/**
+ * Abuse report form. Posts to /submit like the contact form. noindex comes from NOINDEX_PATTERN (/report) in
+ * src/lib/seo-config.mjs, since ReadingPage has no index prop. Reading-page layout since 13 Dec 2026.
+ * Dev: demo access key. Production: see TODO below. (A dedicated abuse_reports pipeline
+ * exists in the schema; wiring this form to it is a platform-lane task.)
+ */
+import { env } from "cloudflare:workers";
+import ReadingPage from "../layouts/ReadingPage.astro";
+import FormEnhancer from "../components/marketing/FormEnhancer.astro";
+import Icon from "../components/marketing/Icon.astro";
+import { DEMO_ACCESS_KEY, seedDemo } from "../server/dev";
+import { SITE } from "../data/site";
+
+const dev = env.ENVIRONMENT === "development";
+if (dev) await seedDemo(env).catch((e) => console.error("seedDemo failed", e));
+
+// TODO(owner): create the production "Abuse reports" form (verified abuse inbox) and paste its access key here.
+const PRODUCTION_REPORT_KEY: string | null = null;
+const accessKey = dev ? DEMO_ACCESS_KEY : PRODUCTION_REPORT_KEY;
+const thanksUrl = new URL("/thanks?form=Abuse report", Astro.url).toString();
+
+const reasons = [
+  { value: "spam", label: "Spam sent through a form" },
+  { value: "phishing", label: "Phishing or credential collection" },
+  { value: "malware", label: "Malware or malicious links" },
+  { value: "harassment", label: "Harassment or threats" },
+  { value: "unwanted-email", label: "I get notification emails I never signed up for" },
+  { value: "other", label: "Something else" },
+];
+
+const toc = [
+  { slug: "send-a-report", text: "Send An Abuse Report" },
+  { slug: "what-happens-next", text: "What Happens Next" },
+  { slug: "unwanted-notifications", text: "Getting Notifications You Never Asked For?" },
+];
+---
+<ReadingPage
+  title="Report Abuse | WebfreeForm"
+  description="Report a form that uses WebfreeForm for spam, phishing, malware or harassment, or notification emails you never signed up for."
+  h1="Report Abuse"
+  eyebrow="Trust and safety"
+  crumbs={[{ name: "Report Abuse", path: "/report" }]}
+  headings={toc}
+  cta={false}
+>
+  <p slot="lead">
+    If a form that uses WebfreeForm is sending spam, collecting passwords or doing anything else harmful, tell us here.
+    We review every report and can pause a form or account while we investigate.
+  </p>
+
+  <h2 id="send-a-report">Send An Abuse Report</h2>
+  <div class="not-prose card my-6 p-5 sm:p-8">
+    {!accessKey && (
+      <div role="note" class="note mb-6 flex gap-3 t-body">
+        <Icon name="info" class="mt-0.5 size-4 shrink-0 text-soft-amber" />
+        {SITE.githubPublic ? (
+          <p>
+            The report form isn't open yet. Until it is, open a
+            {" "}<a href={`${SITE.github}/issues`} class="link" rel="noopener">GitHub issue</a>{" "}
+            and leave out any personal data.
+          </p>
+        ) : (
+          <p>The report form isn't open yet. Please check back soon.</p>
+        )}
+      </div>
+    )}
+    <form action="/submit" method="POST" class="relative space-y-5" data-wff-ajax data-success-message="Thanks. We received your report and will review it.">
+      <input type="hidden" name="access_key" value={accessKey ?? ""} />
+      <input type="hidden" name="from_name" value="WebfreeForm abuse report" />
+      <input type="hidden" name="subject" value="Abuse report from webfreeform.com/report" />
+      <input type="hidden" name="redirect" value={thanksUrl} />
+      <div class="sr-trap" aria-hidden="true">
+        <label for="r-botcheck">Leave this box unchecked</label>
+        <input type="checkbox" id="r-botcheck" name="botcheck" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <fieldset disabled={!accessKey} class="space-y-5 disabled:opacity-60">
+        <div>
+          <label for="r-reason" class="label">What is happening?</label>
+          <select id="r-reason" name="reason" class="input" required>
+            {reasons.map((r) => <option value={r.value}>{r.label}</option>)}
+          </select>
+        </div>
+        <div>
+          <label for="r-url" class="label">Page with the form, or the site involved</label>
+          <input id="r-url" name="reported_url" type="url" class="input" placeholder="https://" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required />
+        </div>
+        <div>
+          <label for="r-key" class="label">Access key <span class="font-normal text-fog">(optional)</span></label>
+          <input id="r-key" name="reported_access_key" class="input font-mono" maxlength="64" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="From the page source, if you can see it" />
+          <p class="hint">Look for an input named access_key in the page source. It helps us find the form quickly.</p>
+        </div>
+        <div>
+          <label for="r-details" class="label">Details</label>
+          <textarea id="r-details" name="details" rows="6" class="input h-auto! py-2 leading-6" required maxlength="5000" placeholder="What happened, and when? Paste the email headers if you have them."></textarea>
+        </div>
+        <div>
+          <label for="r-email" class="label">Your email</label>
+          <input id="r-email" name="email" type="email" class="input" autocomplete="email" required />
+          <p class="hint">We use it only to follow up on this report.</p>
+        </div>
+        <button type="submit" class="btn-danger btn-lg w-full sm:w-auto">Send report</button>
+      </fieldset>
+      <p data-form-status aria-live="polite" class="hidden"></p>
+    </form>
+  </div>
+
+  <h2 id="what-happens-next">What Happens Next</h2>
+  <ol>
+    <li>We find the form and the account behind it.</li>
+    <li>If the report holds up, we pause the form while we look closer.</li>
+    <li>Confirmed abuse leads to a block under our <a href="/legal/acceptable-use">acceptable use policy</a>.</li>
+  </ol>
+
+  <h2 id="unwanted-notifications">Getting Notifications You Never Asked For?</h2>
+  <p>
+    Every notification email has an Unsubscribe link at the bottom, and mail apps that support one-click unsubscribe
+    show their own button. Either one stops all notifications from that account's forms to your address, without
+    signing in.
+  </p>
+  <p>
+    We only email addresses that clicked a confirmation link. If you never clicked one, report it here and paste the
+    email headers.
+  </p>
+
+  <FormEnhancer />
+</ReadingPage>

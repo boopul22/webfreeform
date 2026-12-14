@@ -1,0 +1,173 @@
+---
+title: "hCaptcha vs reCAPTCHA vs Turnstile: Which Suits A Contact Form?"
+description: "hCaptcha vs reCAPTCHA vs Cloudflare Turnstile for a contact form: what visitors see, whose script loads, setup effort and when you need none at all."
+seoTitle: "hCaptcha vs reCAPTCHA vs Turnstile For Contact Forms"
+pubDate: 2026-12-13
+author: "The WebfreeForm Team"
+tags: ["Spam Protection", "Comparisons"]
+featured: false
+cover: /images/blog/hcaptcha-vs-recaptcha-vs-turnstile/hcaptcha-vs-recaptcha-vs-turnstile-cover
+coverAlt: "hCaptcha vs reCAPTCHA vs Turnstile: three generic captcha widgets on podiums under the headline Which Captcha Wins?"
+---
+
+hCaptcha vs reCAPTCHA is the usual question when a contact form starts collecting spam, and Cloudflare Turnstile is now the third name on most shortlists. This guide is for developers who run a form on a static site and want to pick one of the three. It compares what visitors see, whose script runs on your page, how much setup each needs and when a hidden honeypot field does the job without any captcha. WebfreeForm checks all three in the same way and gains nothing from your choice, so the comparison sticks to what each provider publishes about itself.
+
+## hCaptcha vs reCAPTCHA vs Turnstile At A Glance
+
+| Point | Cloudflare Turnstile | hCaptcha | Google reCAPTCHA v3 |
+|---|---|---|---|
+| What visitors see | Usually a small widget that completes itself; a tick box if Cloudflare is unsure | A checkbox, sometimes an image challenge | Nothing; scoring runs in the background |
+| Token field | `cf-turnstile-response` | `h-captcha-response` | `g-recaptcha-response` or `recaptcha_response` |
+| Who runs it | Cloudflare | hCaptcha | Google |
+| Typical fit | Most sites, especially ones already on Cloudflare | Sites that want a non-Google, non-Cloudflare option | Sites already using Google's tools, or that want no widget at all |
+
+The visitor and fit columns come from our [Cloudflare Turnstile setup guide](/docs/features/turnstile#which-captcha-to-choose), and the token names from the [field reference](/docs/forms/reserved-fields#captcha-tokens).
+
+## How Each Captcha Checks A Visitor
+
+All three follow the same pattern. Your page loads the provider's script with a public site key, the widget checks the visitor and puts a one-time token in a hidden field, and the form posts that token with everything else. The backend then sends the token and your secret key to the provider, which says whether the token is valid. What differs is how the widget decides.
+
+<Figure src="/images/blog/hcaptcha-vs-recaptcha-vs-turnstile/captcha-token-check-flow" alt="Captcha check flow shared by all three: widget, token, your backend, then a provider check using your secret key." width={1600} height={900} caption="Turnstile, hCaptcha and reCAPTCHA v3 all follow this flow; only the widget part differs." />
+
+### Cloudflare Turnstile
+
+Cloudflare's [Turnstile docs](https://developers.cloudflare.com/turnstile/) describe it as a "smart CAPTCHA alternative" that runs non-interactive JavaScript challenges in the browser. You choose one of three widget modes when you create it. Managed mode "automatically decides whether to show a checkbox based on visitor risk level", non-interactive mode never asks the visitor to do anything, and invisible mode hides the widget completely. Cloudflare also says Turnstile can be embedded in any website without sending your traffic through Cloudflare, so your site doesn't need to be hosted there.
+
+### hCaptcha
+
+hCaptcha shows a checkbox. When it wants more evidence, it follows up with an image challenge. Its [privacy policy](https://www.hcaptcha.com/privacy) says it looks at signals such as "mouse movements, scroll position, keypress events, touch events" to decide whether the visitor is human.
+
+### Google reCAPTCHA v3
+
+reCAPTCHA v3 never asks the visitor to do anything. Google's [v3 documentation](https://developers.google.com/recaptcha/docs/v3) says it "returns a score for each request without user friction", where 1.0 is very likely a good interaction and 0.0 is very likely a bot. You decide where the cut-off sits. In WebfreeForm the minimum score can be set from 0.1 to 0.9 and starts at 0.5, and a submission below it is rejected like an invalid token.
+
+## What Your Visitors See
+
+Friction matters most on a contact form, because the person filling it in already wants to talk to you. Turnstile and reCAPTCHA v3 usually ask nothing of the visitor. hCaptcha asks for at least a click and sometimes a puzzle.
+
+<Figure src="/images/blog/hcaptcha-vs-recaptcha-vs-turnstile/captcha-visitor-friction-compared" alt="What contact form visitors see: Turnstile usually nothing, hCaptcha a click and maybe a puzzle, reCAPTCHA v3 just a score." width={1600} height={900} caption="Only hCaptcha regularly asks the visitor to do something." />
+
+Accessibility differs too. Cloudflare's [Turnstile plans page](https://developers.cloudflare.com/turnstile/plans/) lists WCAG 2.2 AAA compliance on both the free and Enterprise plans, as of December 2026. hCaptcha's [accessibility page](https://www.hcaptcha.com/accessibility) describes a text-based alternative challenge that some services enable, and an accessibility cookie that people can sign up for and use on every site running hCaptcha. reCAPTCHA v3 has no challenge to solve, so there is nothing to make accessible on the visitor's side. The catch is that a real person who scores below your minimum is rejected, and v3 has no challenge to fall back on.
+
+reCAPTCHA v3 does put a badge on the page. Google's [FAQ](https://developers.google.com/recaptcha/docs/faq) allows you to hide it only if you show the reCAPTCHA branding in the user flow, and suggests the text "This site is protected by reCAPTCHA." (as of December 2026).
+
+## Privacy And Whose Script Runs On Your Page
+
+Every captcha loads a script from its provider, and that script runs in the visitor's browser. Each provider describes the data it handles on its own pages.
+
+- Cloudflare's docs say Turnstile "processes only the data strictly necessary to provide this security function" and "does not access, store, or transmit user communications, form entries, or other page inputs" (as of December 2026).
+- hCaptcha's privacy policy lists IP addresses, browser type, platform, device type and operating system among the data it collects, alongside the behavioural signals above (as of December 2026). Its [pricing page](https://www.hcaptcha.com/pricing) says the service complies with GDPR, CCPA, LGPD and PIPL.
+- Google's [Cloud overview of reCAPTCHA](https://docs.cloud.google.com/recaptcha/docs/overview) says the page "initializes the reCAPTCHA JavaScript API or mobile SDK, which begins collecting signals" (as of December 2026).
+
+On WebfreeForm's side, you post a plain HTML form and load no script from us. When you turn a captcha on, the provider you picked receives the token and the visitor's IP address so it can check them, and we don't keep the IP afterwards. The [form data handling page](/docs/help/security-privacy) covers this in full, and [Security](/security) explains how captcha secrets are encrypted with AES-256-GCM.
+
+## Setup Effort On A Static Contact Form
+
+Setup is close to identical for all three on a static site. You create a site or widget with the provider and add your domain. Then you put the site key in your HTML and paste the secret key into the form's **Spam protection** settings. The secret is stored encrypted and never shown again.
+
+Turnstile and hCaptcha each need one `div` inside the form and one script tag. This is the hCaptcha version from our [spam protection docs](/docs/features/spam-protection#hcaptcha-example):
+
+```html
+<form action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="email" name="email" required />
+  <textarea name="message" required></textarea>
+  <div class="h-captcha" data-sitekey="YOUR_HCAPTCHA_SITE_KEY"></div>
+  <button type="submit">Send</button>
+</form>
+<script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+```
+
+For Turnstile, swap the widget and script for these and choose **Cloudflare Turnstile** in the settings:
+
+```html
+<div class="cf-turnstile" data-sitekey="YOUR_TURNSTILE_SITE_KEY"></div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+```
+
+reCAPTCHA v3 needs a few lines of JavaScript, because you request the token when the visitor submits. Google's docs say tokens expire after two minutes, so a token fetched on page load is often stale by the time someone finishes a long message:
+
+```html
+<form id="contact" action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="hidden" name="g-recaptcha-response" />
+  <input type="email" name="email" required />
+  <textarea name="message" required></textarea>
+  <button type="submit">Send</button>
+</form>
+<script src="https://www.google.com/recaptcha/api.js?render=YOUR_RECAPTCHA_SITE_KEY"></script>
+<script>
+  const form = document.getElementById("contact");
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    grecaptcha.ready(() => {
+      grecaptcha.execute("YOUR_RECAPTCHA_SITE_KEY", { action: "submit" }).then((token) => {
+        form.elements["g-recaptcha-response"].value = token;
+        form.submit();
+      });
+    });
+  });
+</script>
+```
+
+When a captcha is on and the token is missing or invalid, the submit endpoint answers with status `400`:
+
+```json
+{ "success": false, "message": "Captcha verification failed. Please complete the captcha and try again." }
+```
+
+<Callout title="If The Provider Goes Down">
+If a captcha provider doesn't answer within three seconds, or replies with a server error, WebfreeForm accepts the submission and marks it as unverified. The content filter still checks it, and an outage at the provider doesn't take your form offline.
+</Callout>
+
+## Turnstile vs reCAPTCHA For A Contact Form
+
+These two are the closest match, since both usually ask the visitor for nothing. The differences are in the details.
+
+Turnstile can fall back to a tick box when Cloudflare is unsure about a visitor, which gives a real person a way through. reCAPTCHA v3 gives you a score and leaves the decision to you, so you tune the minimum score. Lower it a step at a time if real visitors report failed submissions. Raise it if spam still arrives.
+
+The free allowances also differ, as of December 2026. Cloudflare's plans page lists Turnstile's free plan with unlimited challenges, up to 20 widgets per account and 10 hostnames per widget. Google's [tier comparison](https://docs.cloud.google.com/recaptcha/docs/compare-tiers) lists the Essentials tier as free up to 10,000 assessments per calendar month, counted per organisation. Check both pages before you commit, since limits change.
+
+If you would rather not load Google's script, Turnstile is the closer swap: visitors still usually see nothing, and the widget is a single `div` with no submit handler to write.
+
+## When A Honeypot Captcha Is Enough
+
+A honeypot is a hidden field that people never see and many bots fill in. WebfreeForm checks a field named `botcheck` on every form by default:
+
+```html
+<input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+```
+
+When `botcheck` arrives with a value, the sender gets a normal success response, and nothing is stored or emailed. A content filter then checks the submissions that get past it for more than three links or common spam phrases, and moves matches to the Spam tab.
+
+Together they act as a captcha alternative with nothing visible on the page and no visitor data sent to a third party. They stop a good share of automated spam. They do little against a bot written for your page, or one that runs a real browser and fills only the visible fields. When that kind of spam turns up, add one of the three captchas. The [spam protection guide](/docs/features/spam-protection#honeypot) explains both checks and the order they run in.
+
+<Figure src="/images/blog/hcaptcha-vs-recaptcha-vs-turnstile/honeypot-before-adding-captcha" alt="Honeypot, content filter and inbox pipeline, with a bot slipping past the honeypot and a captcha added to catch it." width={1600} height={900} caption="Start with the honeypot and content filter, and add a captcha once bots get past them." />
+
+## Which One To Pick By Situation
+
+| Situation | Pick |
+|---|---|
+| A new form on a small site with light spam | No captcha yet; keep the honeypot and content filter |
+| Spam with real-looking text keeps getting through | Cloudflare Turnstile |
+| You'd rather not use Google or Cloudflare | hCaptcha |
+| Your site already uses Google's tools, or you want no widget at all | reCAPTCHA v3 |
+| You don't want any third-party script on the page | Honeypot and content filter, plus allowed domains |
+
+## Captcha Comparison FAQ
+
+### Is hCaptcha Free?
+
+Yes. hCaptcha's [pricing page](https://www.hcaptcha.com/pricing) lists a Basic plan at $0, with paid Pro and Enterprise plans above it, as of December 2026. The page doesn't state a request limit for Basic. On WebfreeForm, hCaptcha, Turnstile and reCAPTCHA v3 are all included on the Free plan; see [pricing](/pricing).
+
+### Is reCAPTCHA v3 Really Invisible?
+
+Visitors don't solve anything, and Google says v3 runs "without user friction". The page still shows a badge unless you hide it and show the reCAPTCHA branding text in your form instead, as Google's FAQ requires. The script still collects signals in the background.
+
+### Can I Switch Captcha Later Without Rebuilding My Form?
+
+Yes. All three are verified the same way on our side, so switching means changing the widget in your HTML and the provider and secret key in **Spam protection**. Your fields, access key, redirect and email settings stay as they are. The step-by-step guide is [Cloudflare Turnstile form setup](/docs/features/turnstile), and [How To Add A Contact Form With Captcha](/blog/contact-form-with-captcha) walks through all three on a static site.
+
+### Is CAPTCHA Becoming Obsolete?
+
+Two of the three no longer ask most visitors to solve anything: Turnstile and reCAPTCHA v3 check in the background, and hCaptcha shows an image challenge only some of the time. A check of some kind is still useful on a public form, because the access key sits in your page source and anyone can post to the endpoint from a script.

@@ -1,0 +1,266 @@
+---
+title: "How To Send Email From JavaScript Without A Backend"
+description: "Send email from JavaScript without exposing a secret key: why browsers need a server, three safe options, and a fetch example for your contact form."
+seoTitle: "Send Email From JavaScript Without A Backend | WebfreeForm"
+pubDate: 2026-12-13
+author: "The WebfreeForm Team"
+tags: ["Guides", "JavaScript", "Static Sites"]
+featured: false
+cover: /images/blog/send-email-from-javascript/send-email-from-javascript-cover
+coverAlt: "Send email from JavaScript with no backend: browser code calls an API in the cloud that delivers mail to an inbox."
+---
+
+You can't send email from JavaScript running in a browser on its own, but you don't need to build or host a server either. The browser posts the form to an HTTP endpoint, and something on the other side sends the email. This guide explains why the browser needs that help, compares three safe ways to get it, and ends with a `fetch` call you can paste into a contact form on a static site today.
+
+## Can You Send Email From JavaScript In The Browser?
+
+Not directly. Sending an email means talking to a mail server, and browsers don't let web pages open those connections. Every "JavaScript send email" tutorial that works in a browser is really JavaScript calling an HTTP API, and that API sends the mail on its side.
+
+What you choose is which API to call, and where the secret that sends the mail lives. For getting a visitor's message into your inbox, the three options below all keep that secret off the page.
+
+<Figure src="/images/blog/send-email-from-javascript/browser-email-via-http-api-flow" alt="Browser cannot reach a mail server directly, so JavaScript sends email through an HTTP API that talks to the mail server." width={1600} height={900} caption="The page only speaks HTTP; the API on the other side does the actual sending." />
+
+## Why The Browser Can't Send Email On Its Own
+
+### No Connection To A Mail Server
+
+A web page can make HTTP requests. It can't open a connection to a mail server and speak SMTP, so there is no browser API that delivers a message to an inbox.
+
+### Secrets In Client Code Are Public
+
+Even if a browser could reach a mail server, it would need credentials. Sending mail takes a secret API key or an SMTP login, and anything in client-side JavaScript is visible to every visitor. They can open the page source or the network panel and copy it. Once a sending key leaks, anyone can use it to send mail from your account.
+
+### What `mailto:` Actually Does
+
+A `mailto:` link or a form with `action="mailto:you@example.com"` doesn't send anything. MDN describes `mailto:` links as links that [open in the user's email program to let them send a new message](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/a) (as of December 2026). The visitor gets a half-written message in their mail app, and nothing is sent until they press Send there. Plenty of visitors have no mail app set up, especially on shared or work computers, and your address sits in the page where scrapers can collect it.
+
+## Three Safe Ways To Send Email From JavaScript
+
+Each option differs in what you set up and what you look after afterwards.
+
+### A Browser Email Service
+
+Some services are built to be called from the browser. [EmailJS](https://www.emailjs.com/docs/faq/is-it-okay-to-expose-my-public-key/), for example, says you create a predefined set of emails in its dashboard and trigger them from your code, and that someone who copies your public key can only send your templates with your content (as of December 2026). The secret stays with the service, and the browser only holds a public key.
+
+### Your Own Serverless Function
+
+You can write a small function on a platform that runs server code, keep an email provider's API key in its environment variables, and call the function from the browser with `fetch`. The key never reaches the visitor, and you control exactly what gets sent.
+
+The cost is upkeep. The function is now your code: you validate input, strip line breaks from anything that goes into email headers, add your own spam checks, set up sending domain records so the mail doesn't land in junk, and keep the whole thing running. It also means your site is no longer purely static.
+
+### A Form Backend Endpoint
+
+A form backend is a hosted URL that accepts form posts, stores them and emails you. The browser sends the fields with an ordinary HTTP request, and the backend holds everything secret. This is where WebfreeForm fits.
+
+With WebfreeForm, the page contains only a public access key. Recipients are set in the dashboard and must confirm their address before they get anything, so email only goes to verified recipients (up to 2 per form on the Free plan). Spam checks run on our side before anything is stored or emailed.
+
+<Figure src="/images/blog/send-email-from-javascript/form-backend-public-key-flow" alt="A form with a public key posts to a form backend that runs spam checks, then emails a verified inbox." width={1600} height={900} caption="Only the public key sits in your page; spam checks and recipients live on the backend." />
+
+### Comparing The Three
+
+| Question | Browser email service | Your own serverless function | Form backend (WebfreeForm) |
+|---|---|---|---|
+| What you host | Nothing | The function and its config | Nothing |
+| Where the secret lives | With the service | In your function's environment | With WebfreeForm |
+| Spam protection | Depends on the service | Whatever you build | Honeypot, content filter, allowed domains, rate limits, optional captcha |
+| Who receives the email | Set up in the service | Whoever your code sends to | Verified recipients on the form |
+
+## Send Email From JavaScript With fetch And A Form Backend
+
+This is the full setup for a plain HTML page. It works on any static host, with no build step.
+
+### 1. Get An Access Key
+
+[Create a free account](https://app.webfreeform.com/login?signup=1), add a form in the dashboard and copy its access key. Add your own address as a recipient and confirm it. The Free plan includes 500 submissions a month per account; see [pricing](/pricing).
+
+### 2. Add The Form
+
+Keep the `action` and the hidden key in the HTML, so the form still posts the normal way if your script fails to load:
+
+```html
+<form id="contact-form" action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="hidden" name="subject" value="New message from example.com" />
+  <input type="hidden" name="from_name" value="Example website" />
+
+  <label for="cf-name">Name</label>
+  <input id="cf-name" name="name" autocomplete="name" required />
+
+  <label for="cf-email">Email</label>
+  <input id="cf-email" type="email" name="email" autocomplete="email" required />
+
+  <label for="cf-message">Message</label>
+  <textarea id="cf-message" name="message" required></textarea>
+
+  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+  <button type="submit">Send</button>
+  <p id="cf-status" role="status" aria-live="polite"></p>
+</form>
+```
+
+`subject` sets the email's subject line and `from_name` sets the sender name. The visitor's `email` field becomes the Reply-To, so pressing Reply answers them. `botcheck` is a hidden honeypot: bots tick it, people don't, and ticked submissions are dropped.
+
+### 3. Send It With fetch
+
+```html
+<script>
+  const form = document.getElementById("contact-form");
+  const status = document.getElementById("cf-status");
+  const button = form.querySelector("button[type=submit]");
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (button.disabled) return;
+
+    button.disabled = true;
+    status.textContent = "Sending...";
+
+    try {
+      const response = await fetch(form.action, {
+        method: "POST",
+        headers: { Accept: "application/json" },
+        body: new FormData(form),
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        form.reset();
+        status.textContent = "Thanks! Your message has been sent.";
+      } else {
+        status.textContent = result.message;
+      }
+    } catch (error) {
+      status.textContent =
+        error.name === "TimeoutError"
+          ? "This is taking too long. Please check your connection and try again."
+          : "We could not reach the server. Please try again.";
+    } finally {
+      button.disabled = false;
+    }
+  });
+</script>
+```
+
+The `Accept: application/json` header tells WebfreeForm to answer with JSON. Without it, a FormData post gets a `303` redirect meant for a normal HTML form, and `fetch` follows it and hands you an HTML page instead of JSON. Also, don't set `Content-Type` yourself when sending FormData, because the browser adds the multipart boundary and a hand-written header leaves it out.
+
+<Figure src="/images/blog/send-email-from-javascript/fetch-accept-header-json-vs-redirect" alt="With an Accept header, fetch() gets a JSON response; without it, a 303 redirect returns an HTML page." width={1600} height={900} caption="One header decides whether your script gets JSON it can read or an HTML page." />
+
+The button is disabled while sending so a double click doesn't send the message twice, and `AbortSignal.timeout(15000)` stops a request from hanging forever on a poor connection.
+
+### 4. Read The Result
+
+A success comes back with status 200:
+
+```json
+{
+  "success": true,
+  "message": "Form submitted successfully",
+  "data": { "name": "Ada", "email": "ada@example.com", "message": "Hello!" },
+  "body": {
+    "message": "Form submitted successfully",
+    "data": { "name": "Ada", "email": "ada@example.com", "message": "Hello!" }
+  }
+}
+```
+
+Errors always look like this:
+
+```json
+{ "success": false, "message": "Invalid access key. Copy it again from your dashboard." }
+```
+
+The messages are written for visitors, so you can show them as they are. "Submitted" means the submission is safely queued; the email follows a moment later. The [JavaScript form submit guide](/docs/forms/javascript) lists every status code and message, and [How To Show A Success Message In HTML](/blog/success-message-html-form) covers the wording and the accessible status area.
+
+## Sending JSON Instead Of FormData
+
+If you build the data in code, for example from a multi-step form or app state, send JSON:
+
+```js
+const response = await fetch("https://api.webfreeform.com/submit", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Accept: "application/json" },
+  body: JSON.stringify({
+    access_key: "YOUR_ACCESS_KEY",
+    name: "Ada",
+    email: "ada@example.com",
+    message: "Hello",
+  }),
+});
+const result = await response.json();
+```
+
+A few rules apply to JSON bodies. Arrays are joined like checkboxes, so `["a", "b"]` arrives as `a, b`. Nested objects are stored as JSON text, and null values are skipped. The body must be a JSON object; an array or a bare string gets a `400`.
+
+If you convert a form with `Object.fromEntries(new FormData(form))`, only the last value of a repeated field such as a checkbox group survives. Send FormData directly for those forms, or collect the values with `formData.getAll("services")` and send an array.
+
+The endpoint allows cross-origin requests from any website and answers preflight requests, so `fetch` works from any domain, including `localhost`. No cookies are involved, so don't send `credentials: "include"`.
+
+## The Same Call In React And Next.js
+
+In a framework the component posts from the visitor's browser with `fetch`:
+
+```jsx
+async function handleSubmit(event) {
+  event.preventDefault();
+  const formData = new FormData(event.currentTarget);
+  formData.set("access_key", "YOUR_ACCESS_KEY");
+
+  const res = await fetch("https://api.webfreeform.com/submit", {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    body: formData,
+  });
+  const result = await res.json();
+  setStatus(result.success ? "sent" : result.message);
+}
+```
+
+In Next.js, put that in a client component (`"use client"`) and read the key from a `NEXT_PUBLIC_` variable such as `NEXT_PUBLIC_WFF_ACCESS_KEY`. You don't need a server action or a route handler. Posting from your own server would make every visitor share your server's IP address and its rate limit, and it doesn't work with `output: "export"` at all.
+
+The [React contact form guide](/docs/frameworks/react) has complete components with `useActionState` and React Hook Form, and the [Next.js guide](/docs/frameworks/nextjs) covers the App Router, environment variables and static export.
+
+## Keeping The Endpoint Safe From Abuse
+
+The access key is a UUID and is public by design. It only lets someone send to your form; it can't read submissions or change settings. You can also put it in the URL instead of a field (`https://api.webfreeform.com/submit/YOUR_ACCESS_KEY`). Since anyone can copy it from your page, these checks do the protecting:
+
+- Allowed domains: list up to 20 domains per form, and posts from any other website get a `403`. `localhost` is always accepted, so local testing keeps working.
+- Honeypot: the hidden `botcheck` field is on by default. A bot that fills it gets a normal success answer, and nothing is stored or emailed.
+- Content filter: messages with more than three links or common spam phrases go to the Spam tab instead of your inbox.
+- Captcha: Cloudflare Turnstile, hCaptcha or reCAPTCHA v3, with your own keys, on every plan.
+- Rate limits: 20 submissions a minute per IP address (then a one-hour block) and 60 a minute per access key, answered with `429` and `Retry-After: 60`.
+
+If a key is abused anyway, pause the form, add allowed domains or create a new form. The [spam protection docs](/docs/features/spam-protection) explain each check and the order they run in.
+
+<Callout title="CORS And Allowed Domains Are Separate Checks">
+CORS lets the browser read our answer from any site. The allowed domains list decides whether we accept the submission at all.
+</Callout>
+
+## What This Approach Doesn't Do
+
+A form backend sends a form's contents to the site owner. It isn't a general email-sending API, so be clear about the limits before you build on it:
+
+- No arbitrary recipients: email goes only to addresses verified on the form. Your JavaScript can't choose who receives it.
+- No custom email to the visitor: the [autoresponder](/docs/features/autoresponder) sends the subject and message you set, and it needs a captcha on the form. Your JavaScript can't write a custom email per visitor.
+- No large files: [file uploads](/docs/features/file-uploads) take up to 5 files and 10 MB per submission, once you switch them on for the form.
+- No copies to other people: `ccemail` reaches only your own verified addresses, and `webhook` only picks one of the form's own webhooks. Both are off until you switch them on.
+
+If you need to send transactional mail to your users, such as receipts or password resets, that belongs in your own serverless function with an email provider.
+
+## JavaScript Email FAQ
+
+### Is It Safe To Put An API Key In Client-Side JavaScript?
+
+Only if the key is designed to be public. A secret key or SMTP login for an email provider must never go in browser code, because every visitor can read it. A WebfreeForm access key is public by design: it can only send to your form, and the email goes only to your verified recipients.
+
+### Can I Use A mailto Form Instead?
+
+You can, but it doesn't send anything by itself. It opens the visitor's mail app with a draft, so nothing arrives unless they have a mail app set up and press Send. It also puts your address in the page.
+
+### Can I Email The Visitor A Copy Of Their Message?
+
+Yes. Turn on the [autoresponder](/docs/features/autoresponder) in the form's settings. It sends a short reply you write to the address in the form's `email` field, and it needs a captcha on the form. Still show a clear success message on the page after the form is sent.
+
+### Does This Work On GitHub Pages, Netlify Or Vercel?
+
+Yes. The form needs nothing from your host, so any static host works, including GitHub Pages, Netlify, Cloudflare Pages and Vercel. The [static site contact form guide](/docs/getting-started/static-site-contact-form) compares the ways to add a form, and the [HTML form to email guide](/docs/frameworks/plain-js) has the same setup in a complete plain page. For the hidden fields used above, see the [field reference](/docs/forms/reserved-fields).

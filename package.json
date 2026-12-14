@@ -1,0 +1,41 @@
+{
+  "name": "webfreeform",
+  "version": "0.1.0",
+  "description": "WebfreeForm: open-source, self-hostable form backend for static sites, on Cloudflare Workers.",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev --host",
+    "dev:app": "pnpm --filter @webfreeform/dashboard dev",
+    "build:app": "pnpm --filter @webfreeform/dashboard build --base=/_app/ --outDir=../../public/_app --emptyOutDir",
+    "build": "pnpm build:app && astro build",
+    "preview": "astro preview",
+    "check": "astro check && pnpm --filter @webfreeform/dashboard exec tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "db:migrate:remote": "cf d1 migrations apply $WFF_D1_ID",
+    "deploy": "pnpm build && cf deploy --prebuilt"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "15.0.0",
+    "@astrojs/mdx": "8.2.0",
+    "@astrojs/sitemap": "3.7.7",
+    "@fontsource-variable/inter": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@hono/zod-validator": "0.9.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@tailwindcss/typography": "0.5.20",
+    "astro": "7.5.1",
+    "better-auth": "1.7.30",
+    "hono": "4.13.26",
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@cloudflare/workers-types": "5.20261208.1",
+    "cf": "1.1.0",
+    "typescript": "^6",
+    "vitest": "5.1.2"
+  }
+}

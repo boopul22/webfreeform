@@ -1,0 +1,21 @@
+---
+/**
+ * The home page's content grid: a wide left column and a narrower right one (1.4fr / 1fr), on the same edges as
+ * <SplitHeader>. Put the main thing (a card, code, a table) in the default slot and the supporting thing in
+ * slot="aside". Stacks below lg. `equal` makes both columns the same width (two cards of equal weight).
+ *
+ *   <SplitGrid class="mt-10">
+ *     <RowCard … />
+ *     <RowCard slot="aside" … />
+ *   </SplitGrid>
+ */
+interface Props {
+  equal?: boolean;
+  class?: string;
+}
+const { equal = false, class: cls } = Astro.props;
+---
+<div class:list={["grid gap-3 lg:gap-x-10", equal ? "lg:grid-cols-2" : "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]", cls]}>
+  <div class="flex min-w-0 flex-col [&>*]:flex-1"><slot /></div>
+  {Astro.slots.has("aside") && <div class="flex min-w-0 flex-col [&>*]:flex-1"><slot name="aside" /></div>}
+</div>

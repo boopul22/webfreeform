@@ -1,0 +1,75 @@
+---
+/**
+ * Code panel with a header bar (label + Copy), mirroring packages/dashboard/src/components/app/CodeBlock.tsx.
+ * Highlighting runs at render time with Astro's Shiki <Code>; no client-side highlighter.
+ * The Copy button swaps its label in one grid cell, so its width never changes.
+ */
+import { Code } from "astro:components";
+interface Props {
+  code: string;
+  /** Header label: a filename (shown in mono) or a short title. */
+  filename?: string;
+  lang?: "html" | "json" | "js" | "ts" | "jsx" | "tsx" | "astro" | "vue" | "svelte" | "bash" | "text";
+  class?: string;
+}
+const { code, filename = "contact.html", lang = "html", class: className = "" } = Astro.props;
+const isFile = /\.[a-z0-9]+$/i.test(filename);
+---
+<div class={`frame ${className}`} data-code-card>
+  <div class="flex h-10 items-center justify-between gap-3 border-b border-white/[0.06] pr-2 pl-4">
+    <span class:list={["min-w-0 truncate text-[13px] font-[510] text-fog", isFile && "font-mono font-normal"]}>{filename}</span>
+    <button type="button" class="btn-ghost btn-xs" data-copy aria-label={`Copy ${filename}`}>
+      <span class="inline-grid" aria-hidden="true">
+        <span class="col-start-1 row-start-1" data-copy-idle>Copy</span>
+        <span class="invisible col-start-1 row-start-1" data-copy-done>Copied</span>
+      </span>
+    </button>
+  </div>
+  <div data-code class="font-mono text-[13px] leading-5 [&_pre]:overflow-x-auto [&_pre]:!bg-transparent [&_pre]:p-4">
+    <Code code={code} lang={lang === "text" ? "plaintext" : lang} theme="github-dark" />
+  </div>
+  <span class="sr-only" aria-live="polite" data-copy-status></span>
+</div>
+
+<script>
+  async function copyText(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Plain-http LAN testing has no async clipboard API.
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      ta.remove();
+      return ok;
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-code-card]").forEach((card) => {
+    const btn = card.querySelector<HTMLButtonElement>("[data-copy]");
+    const code = card.querySelector<HTMLElement>("[data-code]");
+    const idle = card.querySelector<HTMLElement>("[data-copy-idle]");
+    const done = card.querySelector<HTMLElement>("[data-copy-done]");
+    const status = card.querySelector<HTMLElement>("[data-copy-status]");
+    if (!btn || !code || !idle || !done) return;
+    let timer: number | undefined;
+    btn.addEventListener("click", async () => {
+      const ok = await copyText(code.innerText);
+      if (status) status.textContent = ok ? "Code copied to clipboard" : "Could not copy. Select the code and copy it.";
+      if (!ok) return;
+      idle.classList.add("invisible");
+      done.classList.remove("invisible");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        idle.classList.remove("invisible");
+        done.classList.add("invisible");
+      }, 1500);
+    });
+  });
+</script>

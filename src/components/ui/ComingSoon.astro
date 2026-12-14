@@ -1,0 +1,8 @@
+---
+/** Quiet "Coming soon" label (ash text, never a pill). Mirrors packages/dashboard/src/components/app/Status.tsx. */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+<span class:list={["coming-soon", className]}><slot>Coming soon</slot></span>

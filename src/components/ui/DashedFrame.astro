@@ -1,0 +1,25 @@
+---
+/**
+ * Dashed, rounded frame for empty states and illustration panels. Drawn with an SVG rect so the dashes are even
+ * and follow the 16px corners. Mirrors packages/dashboard/src/components/app/Dashed.tsx; keep in sync.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+<div class:list={["wff-frame relative rounded-[16px]", className]}>
+  <svg class="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden="true">
+    <rect
+      x="0.5"
+      y="0.5"
+      rx="16"
+      ry="16"
+      style="width: calc(100% - 1px); height: calc(100% - 1px)"
+      fill="none"
+      stroke="rgb(255 255 255 / 0.13)"
+      stroke-width="1"
+      stroke-dasharray="6 6"></rect>
+  </svg>
+  <slot />
+</div>

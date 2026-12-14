@@ -1,0 +1,324 @@
+---
+/**
+ * WebfreeForm vs Web3Forms. Rules: docs/plan/05-website-and-seo.md §4. Data and sources:
+ * src/components/pages/compare/data.ts (every Web3Forms row carries its source URL; read 2026-12-13 from
+ * https://web3forms.com/llms.txt and https://docs.web3forms.com pages). The "Is Web3Forms Safe?" section also uses
+ * https://docs.web3forms.com/getting-started/faq.md and /troubleshooting.md, read 2026-12-13.
+ *
+ * Laid out as a reading page (src/layouts/ReadingPage.astro, reference: src/pages/security.astro), owner 13 Dec 2026.
+ * It renders the parts that ComparePage.astro used to give it (summary, sourced table, pricing, "which one to
+ * choose", change log, trademark line) inline, so the shared component stays as it is for the other compare pages.
+ */
+import ReadingPage from "../../layouts/ReadingPage.astro";
+import Figure from "../../components/site/Figure.astro";
+import Table from "../../components/blog/Table.astro";
+import Callout from "../../components/blog/Callout.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import ComparisonTable from "../../components/marketing/ComparisonTable.astro";
+import { web3forms as c, formatDate } from "../../components/pages/compare/data";
+import { compareGroups, freeFigure } from "../../components/pages/compare/cells";
+import { commonDocs } from "../../components/pages/shared/docLinks";
+import { breadcrumbLd, faqPageLd, webPageLd } from "../../lib/seo";
+import { appUrl, SIGNUP_PATH } from "../../data/site";
+
+export const prerender = true;
+
+const REVIEWED = "2026-12-13";
+if (REVIEWED !== c.reviewed) throw new Error(`REVIEWED (${REVIEWED}) does not match data for ${c.slug} (${c.reviewed})`);
+const docs = await commonDocs();
+const W3F_FAQ = "https://docs.web3forms.com/getting-started/faq.md";
+const W3F_TROUBLE = "https://docs.web3forms.com/getting-started/troubleshooting.md";
+const W3F_LLMS = "https://web3forms.com/llms.txt";
+
+const path = `/compare/${c.slug}`;
+const shortH1 = `WebfreeForm Vs ${c.name}`;
+// Visible H1 targets "<competitor> alternative"; the breadcrumb and WebPage name keep the shorter h1.
+const h1 = `${c.name} Alternative: WebfreeForm Vs ${c.name}`;
+const reviewedLabel = formatDate(REVIEWED);
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+const title = "Web3Forms Alternative: Pricing, Access Key And Safety";
+const description =
+  "A Web3Forms alternative compared: what Web3Forms is, how its access key works, whether it's safe, and every pricing tier, sourced and dated.";
+
+const toc = [
+  { slug: "summary", text: "The Short Version" },
+  { slug: "side-by-side", text: "Web3Forms And WebfreeForm Side By Side" },
+  { slug: "pricing", text: "Web3Forms Pricing" },
+  { slug: "what-is-web3forms", text: "What Is Web3Forms?" },
+  { slug: "access-key", text: "How The Web3Forms Access Key Works, And Ours" },
+  { slug: "is-web3forms-safe", text: "Is Web3Forms Safe?" },
+  { slug: "better-pick", text: "Where Web3Forms Is The Better Pick" },
+  { slug: "switching", text: "Switching From Web3Forms Takes Two Edits" },
+  { slug: "which-to-choose", text: "Which One To Choose" },
+  { slug: "changes", text: "Changes To This Page" },
+  { slug: "web3forms-faq", text: "Web3Forms Questions" },
+];
+
+const compat = [
+  { field: "access_key / apikey", note: "Routes the submission to your form." },
+  { field: "subject, from_name", note: "Notification subject and sender name." },
+  { field: "replyto, email", note: "Reply-To address on the notification." },
+  { field: "redirect", note: "Where to send the visitor after an HTML post (same site)." },
+  { field: "botcheck", note: "Honeypot checkbox." },
+  { field: "POST /submit and /submit/:key", note: "Same endpoint shapes; JSON replies include top-level success and message." },
+];
+
+const faq = [
+  {
+    q: "Is Web3Forms Free?",
+    a: "Yes. Its free plan allows 250 submissions a month with unlimited forms and domains, as listed on 13 December 2026. Paid plans start with Starter at US$49 a year.",
+  },
+  {
+    q: "Can I Use My Web3Forms Access Key With WebfreeForm?",
+    a: "No. Keys belong to the service that issued them. Create a form in our dashboard, copy its key and put it in the same <code>access_key</code> field.",
+  },
+  {
+    q: "Why Does My Web3Forms Form Show A CORS Error?",
+    a: "Web3Forms' troubleshooting page says to send JSON from JavaScript, because a URL-encoded post gets a redirect that the browser reports as a CORS error. WebfreeForm accepts JSON, URL-encoded and multipart bodies from any origin, and answers JavaScript requests with JSON.",
+  },
+  {
+    q: "Will My Existing Submissions Move Over?",
+    a: "Moving the form only changes where new submissions go. Anything already stored stays with Web3Forms under its own retention rules.",
+  },
+];
+
+const jsonLd = [
+  breadcrumbLd([
+    { name: "Compare", path: "/alternatives" },
+    { name: shortH1, path },
+  ]),
+  webPageLd({ title: shortH1, description, path, updated: new Date(`${REVIEWED}T00:00:00Z`) }),
+  faqPageLd(faq),
+];
+---
+<ReadingPage
+  title={title}
+  description={description}
+  h1={h1}
+  eyebrow="Compare"
+  crumbs={[{ name: "Compare", path: "/alternatives" }, { name: c.name, path }]}
+  headings={toc}
+  jsonLd={jsonLd}
+>
+  <p slot="lead">
+    Looking for a Web3Forms alternative? WebfreeForm is an open-source form backend that you can use hosted or run on
+    your own Cloudflare account. Both turn an HTML form into email without a server of your own. Below is how they
+    differ as of December 2026, with a source for each claim about Web3Forms.
+  </p>
+  <p slot="header" class="mt-5 text-[13.5px] leading-[22px] text-ash [&_a]:text-fog [&_a]:underline [&_a]:decoration-white/25 [&_a]:underline-offset-4 hover:[&_a]:text-paper">
+    We make WebfreeForm, and we wrote this comparison. We've tried to be fair. Spot an error?
+    {" "}<a href="/contact?topic=correction">Tell us</a> and we'll correct it.
+    Last reviewed <time datetime={REVIEWED}>{reviewedLabel}</time>.
+  </p>
+
+  <h2 id="summary">The Short Version</h2>
+  <p>One paragraph on each service. The table below has the detail, with a public source for every {c.name} row.</p>
+  <p>
+    <strong>WebfreeForm</strong> is a new open-source form backend you can use hosted or run on your own Cloudflare
+    account. It emails only addresses that confirmed. Its Free plan has every feature, including file uploads, webhooks, Slack, Discord, Google Sheets, an AI spam check and a submissions API.
+  </p>
+  <p><strong>{c.name}:</strong> {c.summary}</p>
+
+  <h2 id="side-by-side">{c.name} And WebfreeForm Side By Side</h2>
+  <p>
+    Each {c.name} row links to the public page it comes from, read on {reviewedLabel}. Where a page doesn't say, we
+    write "Not documented".
+  </p>
+  <div class="not-prose my-7">
+    <ComparisonTable
+      caption={`Comparison of WebfreeForm and ${c.name}, as of ${reviewedLabel}`}
+      columns={[
+        { name: "WebfreeForm", short: "Webfree<wbr>Form", highlight: true, figure: "500", figureLabel: "free a month", href: signup, cta: "Get a key" },
+        { name: c.name, figure: freeFigure(c.facts.freeTier.value), figureLabel: freeFigure(c.facts.freeTier.value) ? "free a month" : undefined },
+      ]}
+      groups={compareGroups([c])}
+      flag="Free & Open Source"
+      footerLink={{ href: "/alternatives", label: "All alternatives", short: "See all" }}
+      labelWidth={30}
+    />
+    <p class="mt-3 text-[13px] leading-5 text-ash">– means their public docs don't say. Each {c.name} cell links to its source, read on {reviewedLabel}.</p>
+  </div>
+
+  {c.pricing && (
+    <Fragment>
+      <h2 id="pricing">{c.name} Pricing</h2>
+      <p>
+        Every {c.name} tier as listed on <a href={c.pricing.source} rel="nofollow noopener">{host(c.pricing.source)}</a>
+        {" "}on {formatDate(c.pricing.read)}, in US dollars. Prices change, so check the source before you buy.
+      </p>
+      <Table>
+        <caption class="sr-only">{c.name} plans as of {formatDate(c.pricing.read)}</caption>
+        <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">Submissions</th><th scope="col">Notable limits and features</th></tr></thead>
+        <tbody>
+          {c.pricing.tiers.map((t) => (
+            <tr><td>{t.name}</td><td>{t.price}</td><td>{t.submissions}</td><td>{t.notes}</td></tr>
+          ))}
+        </tbody>
+      </Table>
+      {c.pricing.note && <p>{c.pricing.note}</p>}
+      <p>WebfreeForm's Free plan has every feature and 500 submissions a month; Pro ($15 a month) and Agency ($39 a month) open soon. See <a href="/pricing">our pricing</a>.</p>
+    </Fragment>
+  )}
+
+  <h2 id="what-is-web3forms">What Is Web3Forms?</h2>
+  <p>
+    Web3Forms is a hosted service that sends HTML form submissions to your inbox. It is aimed at static sites and
+    front-end frameworks, which is the same job WebfreeForm does.
+  </p>
+  <h3>How It Works</h3>
+  <ol>
+    <li><strong>Add the key.</strong> Put a hidden <code>access_key</code> field in your form.</li>
+    <li><strong>Post it.</strong> Send the form to <code>https://api.web3forms.com/submit</code>.</li>
+    <li><strong>Nothing to run.</strong> There is no server, backend code or database for you to run.</li>
+  </ol>
+  <h3>Who Runs It</h3>
+  <ul>
+    <li><strong>Not a blockchain.</strong> The name has nothing to do with blockchains.</li>
+    <li><strong>Web3Creative.</strong> According to its own FAQ, Web3Forms is a subsidiary of Web3Creative, a business registered in Kerala, India.</li>
+    <li><strong>AWS, US East.</strong> Its servers run on AWS in the US East region.</li>
+  </ul>
+
+  <h2 id="access-key">How The Web3Forms Access Key Works, And Ours</h2>
+  <p>
+    On Web3Forms you get an access key by verifying your email address, with no card needed. Its docs describe the
+    key as public by design: it works like an alias for your email address.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/compare/web3forms/web3forms-access-key-public-scope"
+    alt="Diagram of a public form access key: it can send a submission to your form but cannot read stored submissions."
+    width={1600}
+    height={900}
+    caption="Both services treat the access key as public. It lets a page post to your form and does nothing more."
+  />
+  <p>
+    So it's fine to leave a Web3Forms key in your page source. Someone who copies it can send you messages and
+    nothing else.
+  </p>
+  <p>
+    A WebfreeForm access key is also public, and also only lets someone send to your form. It can't read what your
+    form has received.
+  </p>
+  <p>
+    Because the field name is the same, <code>access_key</code>, a Web3Forms form keeps working once you swap the value
+    and the URL. The old key won't work on our endpoint, and ours won't work on theirs.
+  </p>
+  <h3>The Differences Are In What Sits Behind The Key</h3>
+  <ul>
+    <li><strong>One key per form.</strong> You sign up, create a form in the dashboard and copy the key from its Setup tab.</li>
+    <li><strong>Confirmed recipients.</strong> The key points at a form with up to two recipients on Free (five on Pro), each of whom confirmed by email first. A key can't be used to email an address that never opted in.</li>
+    <li><strong>Allowed domains.</strong> Limit a form to up to 20 of your own domains on every plan, including Free. Posts from other sites get a 403. On Web3Forms, domain restriction is a paid feature.</li>
+    <li><strong>If a key is abused.</strong> Pause the form or create a new one with a fresh key. Rate limits apply per IP address and per key.</li>
+  </ul>
+
+  <h2 id="is-web3forms-safe">Is Web3Forms Safe?</h2>
+  <p>
+    We can only answer from what Web3Forms publishes, read on 13 December 2026. Here is what its own pages say, with
+    links so you can check.
+  </p>
+  <ul>
+    <li>The access key isn't a secret, and leaking it lets someone send you email, much like knowing your address (<a href={W3F_FAQ} rel="nofollow noopener">FAQ</a>).</li>
+    <li>Spam is filtered by a firewall and spam checks, with a honeypot and hCaptcha on Free, and reCAPTCHA v3 and Turnstile on paid plans (<a href={W3F_LLMS} rel="nofollow noopener">llms.txt</a>).</li>
+    <li>Servers are on AWS in the US East region, not in Europe (<a href={W3F_FAQ} rel="nofollow noopener">FAQ</a>).</li>
+    <li>On GDPR, the FAQ says Web3Forms believes it complies but makes no legal statement, and suggests asking a legal adviser. A data processing agreement is offered to business customers.</li>
+    <li>Server logs may contain personal data and are deleted about every two months, according to the FAQ.</li>
+    <li>Calls from your own server, rather than the visitor's browser, are refused unless the server's IP is safelisted on a paid plan (<a href={W3F_TROUBLE} rel="nofollow noopener">troubleshooting</a>).</li>
+  </ul>
+  <Callout title="One Thing To Ask Them About">
+    <p>
+      The pages disagree on storage. The FAQ says Web3Forms does not keep submissions and only forwards them, while
+      llms.txt describes submissions encrypted at rest, a history of 30 days on Free, and retention settings per form.
+      If where your visitors' data lives matters to you, get the current answer from Web3Forms in writing.
+    </p>
+  </Callout>
+  <h3>For WebfreeForm</h3>
+  <p>
+    The facts are on our <a href="/security">security page</a>: submissions are kept for 30 days on Free and spam for
+    7, then deleted; the hosted service runs on Cloudflare Workers and D1; and the code is open, so you can read how a
+    submission is handled or run it yourself.
+  </p>
+
+  <h2 id="better-pick">Where Web3Forms Is The Better Pick</h2>
+  <p>
+    Web3Forms has a longer track record and offers the things below. WebfreeForm has most of the same features on its
+    Free plan, but no Telegram yet, no paid plan you can buy today and no shared hCaptcha key.
+  </p>
+  <h3>Web3Forms Has Today</h3>
+  <ul>
+    <li><strong>File uploads.</strong> On Pro, with 5 GB of storage.</li>
+    <li><strong>Autoresponder.</strong> A reply to the visitor, on Pro.</li>
+    <li><strong>Webhooks and integrations.</strong> Slack, Discord, Telegram and Google Sheets.</li>
+    <li><strong>Submissions API.</strong> Read what your forms received.</li>
+    <li><strong>Starter.</strong> US$49 a year for 5,000 submissions a month, cheap for a busy site.</li>
+    <li><strong>Free hCaptcha.</strong> Works without creating your own keys; on WebfreeForm you bring keys from the captcha provider.</li>
+  </ul>
+  <h3>WebfreeForm Gives You</h3>
+  <ul>
+    <li>500 free submissions a month instead of 250.</li>
+    <li>Captchas and allowed domains on the free plan.</li>
+    <li>Confirmed-only recipients.</li>
+    <li>Code you can host yourself.</li>
+  </ul>
+  <p>
+    Our Free plan also has file uploads, an autoresponder, an AI spam check, webhooks, Slack, Discord, Google Sheets, a
+    submissions API and an MCP server. Telegram is coming soon.
+  </p>
+
+  <h2 id="switching">Switching From Web3Forms Takes Two Edits</h2>
+  <p>
+    WebfreeForm accepts the same field names and endpoint shapes, so most forms keep working. Change the form's
+    {" "}<code>action</code> URL and paste your new access key.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/compare/web3forms/web3forms-alternative-switch-two-edits"
+    alt="Before and after of a Web3Forms form moved to WebfreeForm, with only the action URL and access_key lines changed."
+    width={1600}
+    height={900}
+    caption="Moving from Web3Forms changes two lines: the action URL and the access key."
+  />
+  <p>The honeypot, the redirect and your field names stay as they are.</p>
+  <p>
+    Three fields are accepted and ignored for now: <code>ccemail</code>, file inputs and <code>webhook</code>. Extra
+    recipients are added in the dashboard and receive mail only after they confirm. If you use hCaptcha, create a site
+    key in your own hCaptcha account and paste the secret into the form's spam settings.
+  </p>
+  <h3>Fields That Carry Over</h3>
+  <Table>
+    <thead><tr><th scope="col">Field</th><th scope="col">What it does</th></tr></thead>
+    <tbody>
+      {compat.map((f) => (
+        <tr><td><code>{f.field}</code></td><td>{f.note}</td></tr>
+      ))}
+    </tbody>
+  </Table>
+  <p><a href={docs.migrateWeb3forms}>Migrate from Web3Forms, step by step</a></p>
+
+  <h2 id="which-to-choose">Which One To Choose</h2>
+  <p>
+    It comes down to what your form needs today. For more, see <a href="/pricing">our pricing</a>,
+    {" "}<a href="/self-host">self-hosting</a> and <a href="/alternatives">other comparisons</a>.
+  </p>
+  <h3>Choose {c.name} If</h3>
+  <ul>
+    {c.chooseThem.map((t) => <li set:html={t} />)}
+  </ul>
+  <h3>Choose WebfreeForm If</h3>
+  <ul>
+    {c.chooseUs.map((t) => <li set:html={t} />)}
+  </ul>
+
+  <h2 id="changes">Changes To This Page</h2>
+  <ul>
+    {c.changes.map((ch) => (
+      <li><time datetime={ch.date}>{formatDate(ch.date)}</time>: {ch.text}</li>
+    ))}
+  </ul>
+  <p>
+    {c.name} is a trademark of its owner. WebfreeForm is not affiliated with, endorsed by or sponsored by
+    {" "}{c.name}. Information about {c.name} comes from its public website and documentation, read on the dates shown.
+  </p>
+
+  <ProseFaq id="web3forms-faq" title="Web3Forms Questions" items={faq} />
+</ReadingPage>

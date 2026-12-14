@@ -1,0 +1,60 @@
+---
+/**
+ * Home-style section header (owner, 13 Dec 2026): a two-line title on the left (the closing phrase in lime, on its
+ * own line from lg up) and a short intro on the right, centred against each other. Same 1.4fr / 1fr columns as
+ * <SplitGrid>, so the intro's left edge lines up with the right-hand column below it.
+ *
+ *   <SplitHeader title="What We Keep, And When It Goes" id="privacy-title">
+ *     One to three lines of intro. Links are fine.
+ *   </SplitHeader>
+ *
+ * `eyebrow` renders as a pill on its own row above both columns (owner, 13 Dec 2026).
+ * Keep the intro to about three lines at 1440px so it sits level with the title. `mark` (alone, or with `lead`)
+ * overrides the automatic split from src/lib/markTitle.ts when a different phrase should be lime.
+ * The lime phrase moves to its own line from lg up only when the title is long enough to need two lines
+ * (over 24 characters); short titles ("Get In Touch") stay on one line. `split` forces it either way.
+ */
+import { markTitle } from "../../lib/markTitle";
+
+interface Props {
+  title: string;
+  id?: string;
+  as?: "h1" | "h2";
+  eyebrow?: string;
+  lead?: string;
+  mark?: string;
+  /** Put the lime phrase on its own line from lg up. Default: only for titles over 24 characters. */
+  split?: boolean;
+  /** "compact": a smaller h1 (36px at lg) for long titles such as blog posts, so they fit two or three lines. */
+  size?: "default" | "compact";
+  class?: string;
+}
+const { title, id, as: Tag = "h2", eyebrow, size = "default", class: cls } = Astro.props;
+const markProp = Astro.props.mark?.trim();
+const auto = markProp && title.trim().endsWith(markProp) ? [title.trim().slice(0, -markProp.length), markProp] : markTitle(title);
+const lead = (Astro.props.lead ?? auto[0]).trim();
+const mark = (markProp ?? auto[1]).trim();
+const split = Astro.props.split ?? title.trim().length > 24;
+const hasIntro = Astro.slots.has("default");
+const hasActions = Astro.slots.has("actions");
+---
+<div class:list={["grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]", cls]}>
+  {/* The eyebrow is a pill on its own row, so the title and the intro centre against each other, not against it. */}
+  {eyebrow && (
+    <p class="eyebrow-pill lg:col-span-2">
+      <span class="size-1.5 rounded-full bg-lime" aria-hidden="true"></span>{eyebrow}
+    </p>
+  )}
+  <div class="min-w-0 lg:self-center">
+    <Tag id={id} class:list={[Tag === "h1" ? (size === "compact" ? "h-page-compact" : "h-page") : "home-h2", "text-balance"]}>
+      {/* The {" "} keeps a real space between the halves: compressed HTML drops a bare one before the <br>. */}
+      {lead && <Fragment>{lead}{" "}{split && <br class="hidden lg:block" />}</Fragment>}<span class="home-mark">{mark}</span>
+    </Tag>
+  </div>
+  {(hasIntro || hasActions) && (
+    <div class="min-w-0 lg:self-center">
+      {hasIntro && <div class:list={["text-fog [&>p+p]:mt-3", Tag === "h1" ? "lead" : "t-read"]}><slot /></div>}
+      {hasActions && <div class="mt-6 flex flex-wrap gap-3"><slot name="actions" /></div>}
+    </div>
+  )}
+</div>

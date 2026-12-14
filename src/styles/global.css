@@ -1,0 +1,982 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "tailwindcss";
+@import "./reading.css";
+@plugin "@tailwindcss/typography";
+
+/*
+ * WebfreeForm design system, shared by the website (Astro) and the dashboard (packages/dashboard imports this
+ * file first, then adds its dashboard-only rules). One token source: change a value here and both apps follow.
+ * Rules: docs/design/APP-FEEL.md §7-7d · docs/audit/site-03-design.md.
+ *
+ *   surfaces  bg-void (canvas) · bg-carbon (panels) · bg-obsidian (raised) · bg-graphite (hairline / hover)
+ *   text      text-paper (titles) · text-bone · text-mist (body) · text-fog (secondary) · text-ash (meta)
+ *   accent    bg-lime text-void: the ONE primary button per view (and the logo mark). Nothing else.
+ *   soft      soft-lime / soft-lime-dim (healthy, Pro, focus) · soft-amber (warning) · soft-red (danger)
+ */
+
+/*
+ * Latin Inter with font-display: optional (layout-shift audit, 2026-12-13). With "swap", Inter landed ~15-50 ms
+ * before first paint and re-wrapped lines that sat within 1-2% of their width (CLS up to 0.026 on /about).
+ * "optional" uses Inter only if the preloaded file (Base.astro) is ready in time, else keeps the fallback for
+ * this visit; measured: CLS 0 on the worst pages and first paint ~820 → ~400 ms. Declared after the Fontsource
+ * import with the same range, so it wins for Latin text; the other subsets stay on swap.
+ */
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: optional;
+  font-weight: 100 900;
+  src: url("../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Metric-matched fallback so the Inter swap doesn't change line widths (shift audit P2-4).
+ * Arial scaled to Inter's metrics (same values next/font generates for Inter).
+ */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Helvetica");
+  ascent-override: 90.2%;
+  descent-override: 22.48%;
+  line-gap-override: 0%;
+  size-adjust: 107.4%;
+}
+
+@theme {
+  --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Surfaces */
+  --color-void: #08090a;
+  --color-carbon: #0f1011;
+  --color-obsidian: #161718;
+  --color-graphite: #23252a;
+  --color-smoke: #383b3f;
+  /* Type ramp. ash 5.1:1 and fog 7.8:1 on carbon (the old #62666d failed WCAG AA). */
+  --color-ash: #80858e;
+  --color-fog: #a0a6b0;
+  --color-mist: #d0d6e0;
+  --color-bone: #e5e5e6;
+  --color-paper: #ffffff;
+  /* The one action accent */
+  --color-lime: #e4f222;
+  --color-lime-hover: #eef56a;
+  /* Soft status palette (owner 2026-12-12): every pill, dot, icon tile, checkbox and focus ring. */
+  --color-soft-lime: #d3d9a4;
+  --color-soft-lime-dim: #b9bf8c;
+  --color-soft-amber: #e3c995;
+  --color-soft-red: #e3a3a3;
+
+  /*
+   * DEPRECATED aliases, kept only so pages that still use them render on-palette while wave-2 migrates them.
+   * Don't use in new markup: pick a soft-* colour instead.
+   */
+  --color-pulse: #b9bf8c;
+  --color-pulse-soft: #d3d9a4;
+  --color-coral: #e3a3a3;
+  --color-iris: #80858e;
+  --color-iris-soft: #80858e;
+  --color-success-50: rgb(211 217 164 / 0.07);
+  --color-success-600: #d3d9a4;
+  --color-warning-50: rgb(227 201 149 / 0.07);
+  --color-warning-600: #e3c995;
+  --color-danger-50: rgb(227 163 163 / 0.07);
+  --color-danger-600: #e3a3a3;
+
+  --radius-card: 12px;
+  --radius-control: 6px;
+  --radius-tile: 8px;
+  --radius-frame: 16px;
+  --shadow-card: inset 0 0 0 1px #23252a;
+  --shadow-pop: 0 4px 32px rgb(8 9 10 / 0.6), inset 0 0 0 1px #23252a;
+  --shadow-lime: 0 5px 2px rgb(0 0 0 / 0.01), 0 3px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.07);
+  --shadow-frame: inset 0 0 0 1px #23252a, 0 4px 32px rgb(8 9 10 / 0.6);
+}
+
+/*
+ * App feel (APP-FEEL.md + emil-design-eng): hover colour 150ms ease; pressables scale(0.97) on :active;
+ * entrances 200ms ease-out; keyboard-driven UI (menus, selects) never animates; everything calm under reduced motion.
+ */
+:root {
+  color-scheme: dark;
+  /* Hover/colour transitions use plain `ease`; Tailwind's transition-* utilities read this. */
+  --default-transition-timing-function: ease;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /*
+   * Column system (docs/audit/01-grid-alignment.md §1). 4px spacing scale; ONE content edge per layout.
+   * Site pages: container-page (1200) or container-wide (1280, docs) = max width + gutter; header logo,
+   * section titles, sidebars and lists all start on that edge.
+   */
+  --gutter: 16px;
+  --content-w: 760px;
+  --page-w: 1200px;
+  --page-w-wide: 1280px;
+  --header-h: 56px;
+  /* Sticky offset under the site header, including the notch inset on installed / landscape iPhones. */
+  --header-top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  --ctl-sm: 28px; /* header + toolbar controls */
+  --ctl: 36px; /* form controls */
+}
+@media (min-width: 640px) {
+  :root { --gutter: 24px; }
+}
+
+/* Page gutter padding / bleed (lists run edge to edge, their content still starts at the content edge). */
+@utility px-gutter { padding-inline: var(--gutter); }
+@utility bleed { margin-inline: calc(var(--gutter) * -1); }
+/* Form-like pages: one LEFT-aligned 760px column (never centred, so the edge never jumps between tabs). */
+@utility content-col { width: 100%; max-width: var(--content-w); }
+/* Centres an icon/control on the FIRST text line of a multi-line block. */
+@utility icon-line { display: inline-flex; align-items: center; height: 1lh; flex: none; }
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* No grey flash on tap (site and dashboard); pressables give their own :active feedback instead. */
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+  /* Taps fire at once: these never double-tap-zoom, so the browser need not wait for a second tap. */
+  a,
+  button,
+  label,
+  summary,
+  [role="button"],
+  [role="tab"] { touch-action: manipulation; }
+  /* Controls, not content: a long-press must not select the label. Body text and inputs stay selectable. */
+  button,
+  summary,
+  [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* Marketing pages: keep anchor targets and focused elements clear of the sticky site header. Docs pages use
+     their own scroll-margin on headings (the docs layout has no [data-site-header]). */
+  html:has([data-site-header]) { scroll-padding-top: calc(var(--header-top) + 12px); }
+  body {
+    @apply bg-void font-sans text-mist antialiased;
+    font-size: 14px;
+    line-height: 20px;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv01" on, "ss03" on;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply text-paper;
+    letter-spacing: -0.012em;
+  }
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    font-feature-settings: normal;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-soft-lime;
+  }
+  /* Native controls (select popups, date pickers) follow the dark scheme. */
+  select option {
+    @apply bg-carbon text-mist;
+  }
+  ::selection {
+    @apply bg-soft-lime/30 text-paper;
+  }
+  /* Every hover/selection colour change fades (150ms ease) instead of snapping: rows, list items, plain buttons. */
+  a,
+  button,
+  tr,
+  li,
+  label,
+  summary,
+  [role="button"],
+  [role="row"],
+  [role="menuitem"],
+  [role="option"],
+  [role="tab"],
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
+}
+
+/* Phones and tablets: never zoom on focus (iOS zooms inputs under 16px). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  textarea,
+  select { font-size: 16px; }
+}
+
+/* Pressable feedback. Unlayered so it wins over utility transitions. Site buttons use the btn-* classes. */
+[data-slot="button"],
+.pressable,
+.btn,
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    transform 160ms var(--ease-out);
+}
+[data-slot="button"]:active:not(:disabled),
+.pressable:active,
+:is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes wff-fade-in {
+  from { opacity: 0; }
+}
+@keyframes wff-fade-out {
+  to { opacity: 0; }
+}
+@keyframes wff-pulse {
+  50% { opacity: 0.55; }
+}
+
+/* Skeletons fade in after a delay so fast loads never flash. */
+.wff-skeleton {
+  animation:
+    wff-fade-in 1s ease 300ms both,
+    wff-pulse 2s ease-in-out 1.3s infinite;
+}
+
+/*
+ * Expand / collapse (sidebar sections, FAQ, form tree): measured-height accordion via grid rows, the documented
+ * exception to transform-only motion. Transitions (not keyframes) so a rapid re-click reverses mid-way.
+ * Markup: <div class="wff-collapse" data-open="true|false"><div>…content…</div></div>
+ */
+.wff-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 200ms var(--ease-out),
+    opacity 150ms ease;
+}
+.wff-collapse[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.wff-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+
+/* Empty-state card stack: resting fan, opens a little on hover (pointer devices only, interruptible transition). */
+.wff-stack > div { transition: transform 300ms var(--ease-out); }
+.wff-card-l { transform: translateX(-118px) translateY(10px) rotate(-7deg); z-index: 1; }
+.wff-card-c { transform: translateY(-4px); z-index: 2; }
+.wff-card-r { transform: translateX(118px) translateY(10px) rotate(7deg); z-index: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .wff-frame:hover .wff-card-l { transform: translateX(-130px) translateY(6px) rotate(-10deg); }
+  .wff-frame:hover .wff-card-c { transform: translateY(-10px); }
+  .wff-frame:hover .wff-card-r { transform: translateX(130px) translateY(6px) rotate(10deg); }
+}
+@media (max-width: 420px) {
+  .wff-card-l { transform: translateX(-84px) translateY(10px) rotate(-7deg) scale(0.9); }
+  .wff-card-r { transform: translateX(84px) translateY(10px) rotate(7deg) scale(0.9); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Reduced motion = no movement, but opacity fades and the skeleton's anti-flash delay stay. */
+  html { scroll-behavior: auto; }
+  .wff-skeleton { animation: wff-fade-in 1s ease 300ms both; }
+  [data-slot="button"]:active,
+  .pressable:active,
+  :is(.btn, .btn-primary, .btn-secondary, .btn-ghost, .btn-danger):active { transform: none; }
+  .wff-collapse { transition: opacity 150ms ease; }
+  .wff-stack > div { transition: none; }
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Shared type scale (4px line-height grid). Same sizes in both apps.
+ * ------------------------------------------------------------------------------------------------------------ */
+/* 12.5/16: timestamps, captions, step labels. Never go below this. */
+@utility t-meta {
+  font-size: 12.5px;
+  line-height: 16px;
+}
+/* 14/20: the body default. */
+@utility t-body {
+  font-size: 14px;
+  line-height: 20px;
+}
+/* 15/24: reading text on the site (card copy, FAQ answers, prose). */
+@utility t-read {
+  font-size: 15px;
+  line-height: 24px;
+}
+/* 15/20 semibold: card and list titles. */
+@utility t-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 590;
+  letter-spacing: -0.011em;
+  color: var(--color-paper);
+}
+/* 28/32 semibold tabular: plan prices and stats. */
+@utility t-stat {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 590;
+  letter-spacing: -0.022em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-paper);
+}
+@utility lead {
+  @apply text-base leading-6 text-fog sm:text-[17px] sm:leading-7;
+}
+@utility eyebrow {
+  @apply text-[13px] leading-5 font-[510] text-fog;
+}
+/* Section label as a pill: hairline border, faint fill, lime dot. Used by SplitHeader's eyebrow. */
+@utility eyebrow-pill {
+  @apply inline-flex h-7 w-fit items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.03] px-3 text-[12.5px] leading-none font-[510] tracking-[0.01em] text-mist;
+}
+@utility h-display {
+  @apply font-display text-[40px] leading-[44px] font-[510] tracking-[-0.022em] text-paper sm:text-[56px] sm:leading-[60px] lg:text-[72px] lg:leading-[76px];
+}
+/* Inner pages use the home page's heading sizes (owner, 13 Dec 2026): h-page = home-h1, h-section = home-h2. */
+@utility h-page {
+  @apply font-display text-[38px] leading-[44px] font-[510] tracking-[-0.022em] text-paper text-balance sm:text-[52px] sm:leading-[58px] lg:text-[46px] lg:leading-[54px];
+}
+/* Long page titles (blog posts): same face, one step down, so 60 characters fit in two or three lines. */
+@utility h-page-compact {
+  @apply font-display text-[32px] leading-[40px] font-[510] tracking-[-0.022em] text-paper text-balance sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px];
+}
+@utility h-section {
+  @apply font-display text-[28px] leading-9 font-[510] tracking-[-0.025em] text-paper text-balance sm:text-[32px] sm:leading-10;
+}
+/* Kept for old markup; new markup uses t-title. */
+@utility h-card {
+  @apply text-[17px] leading-6 font-[590] tracking-[-0.011em] text-paper;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Site components (class strings mirror packages/dashboard/src/components/ui/*; keep in sync).
+ * ------------------------------------------------------------------------------------------------------------ */
+@utility container-page {
+  @apply mx-auto w-full max-w-(--page-w) px-gutter lg:px-8;
+}
+/* Docs: the header and the docs grid share this one, so logo and sidebar sit on the same edge. */
+@utility container-wide {
+  @apply mx-auto w-full max-w-(--page-w-wide) px-gutter lg:px-8;
+}
+
+/* Buttons. One btn-primary (bright lime) per view; everything else is secondary or ghost. */
+@utility btn {
+  @apply inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[6px] px-3.5 text-sm font-[510] tracking-[-0.011em] whitespace-nowrap select-none
+    focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-lime
+    disabled:pointer-events-none disabled:opacity-45 max-sm:min-h-11 [&_svg]:size-4 [&_svg]:shrink-0;
+}
+/* 44px: hero and CTA actions, and every touch CTA. */
+@utility btn-lg {
+  @apply h-11 px-5 text-sm;
+}
+/* 32px (40 on touch): compact actions in cards and the footer. */
+@utility btn-sm {
+  @apply h-8 min-h-0 px-3 text-[13px] pointer-coarse:h-10;
+}
+/* 28px (40 on touch): header and toolbar controls. */
+@utility btn-xs {
+  @apply h-7 min-h-0 gap-1.5 px-2.5 text-[13px] pointer-coarse:h-10;
+}
+/* Rounded 28px pill (announcement link, compact actions). */
+@utility btn-pill {
+  @apply h-7 min-h-0 rounded-full px-3 text-[13px] pointer-coarse:h-10;
+}
+@utility btn-primary {
+  @apply btn bg-lime text-void shadow-lime hover:bg-lime-hover disabled:bg-white/[0.08] disabled:text-ash disabled:shadow-none disabled:opacity-100;
+}
+@utility btn-secondary {
+  @apply btn border border-graphite bg-transparent text-mist hover:border-smoke hover:bg-white/[0.03] hover:text-paper;
+}
+@utility btn-ghost {
+  @apply btn text-mist hover:bg-white/5 hover:text-paper;
+}
+@utility btn-danger {
+  @apply btn border border-soft-red/[0.32] bg-soft-red/[0.12] text-soft-red hover:bg-soft-red/[0.20];
+}
+/* Retired (the white "Get started" pill). Kept as a quiet secondary so stale markup stays calm. */
+@utility btn-white {
+  @apply btn-secondary;
+}
+
+/* Soft cards: 12px, white/6% edge, white/2% fill. Link cards add hover:bg-white/[0.03]. */
+@utility card {
+  @apply rounded-card border border-white/[0.06] bg-white/[0.02];
+}
+@utility card-soft {
+  @apply card;
+}
+/* Featured card (Pro plan): a touch brighter, still no lime. */
+@utility card-featured {
+  @apply rounded-card border border-white/[0.12] bg-white/[0.035];
+}
+/* Quiet note inside content (draft notices, "this page is coming soon"). */
+@utility card-subtle {
+  @apply rounded-tile bg-white/[0.03] px-4 py-3 text-mist;
+}
+@utility note {
+  @apply card-subtle;
+}
+/* Content panel for product pictures and code: carbon, hairline, soft dark drop (never a glow). */
+@utility frame {
+  @apply overflow-hidden rounded-card border border-white/[0.06] bg-carbon shadow-[0_4px_32px_rgb(8_9_10/0.6)];
+}
+
+/* Form controls (36px, 44 on touch). */
+@utility label {
+  @apply mb-2 block text-[13px] leading-5 font-[510] text-mist;
+}
+@utility input {
+  @apply block h-9 w-full rounded-[6px] border border-white/[0.08] bg-white/[0.02] px-3 text-sm text-paper placeholder:text-ash
+    hover:border-white/[0.14] focus:border-mist focus:outline-none aria-invalid:border-soft-red/[0.56] pointer-coarse:h-11;
+}
+@utility hint {
+  @apply mt-2 text-[12.5px] leading-4 text-fog;
+}
+/* Multi-line fields share the input look but size to their content. */
+textarea.input { height: auto; min-height: 6rem; padding-block: 0.5rem; line-height: 20px; }
+
+/* Pills are for states that need attention. Healthy / planned states use status-text or coming-soon. */
+@utility badge {
+  @apply inline-flex h-[22px] items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2 text-xs font-[510] whitespace-nowrap text-fog tabular-nums;
+}
+@utility badge-neutral {
+  @apply badge;
+}
+@utility badge-warning {
+  @apply badge border-soft-amber/20 bg-soft-amber/[0.07] text-soft-amber;
+}
+@utility badge-danger {
+  @apply badge border-soft-red/20 bg-soft-red/[0.07] text-soft-red;
+}
+@utility badge-success {
+  @apply badge border-soft-lime/20 bg-soft-lime/[0.07] text-soft-lime;
+}
+/* Legacy names, re-pointed to calm equivalents: brand → soft-lime pill, accent ("Soon") → quiet ash text. */
+@utility badge-brand {
+  @apply badge-success;
+}
+@utility badge-accent {
+  @apply inline-flex items-center text-[12.5px] leading-4 font-[510] whitespace-nowrap text-ash;
+}
+/* Dot inside a badge or status text. */
+@utility dot {
+  @apply inline-block size-1.5 shrink-0 rounded-full;
+}
+/* Quiet status: "Built", "Verified", "Open source". Add a <span class="dot bg-soft-lime-dim"> before the text. */
+@utility status-text {
+  @apply inline-flex items-center gap-1.5 text-[13px] leading-5 whitespace-nowrap text-fog;
+}
+/* "Coming soon", "Soon", "Sample data": quiet ash text, never a pill. */
+@utility coming-soon {
+  @apply inline-flex items-center text-[12.5px] leading-4 font-[510] whitespace-nowrap text-ash;
+}
+/* "Pro" label. */
+@utility pro-tag {
+  @apply inline-flex items-center text-[12.5px] leading-4 font-[590] whitespace-nowrap text-soft-lime;
+}
+/* Rounded grey chip (old announcement links). Prefer btn-secondary btn-pill for links. */
+@utility pill {
+  @apply inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[13px] text-mist;
+}
+
+/* 32px icon tile at the start of a row. Default muted; add tile-accent for feature lists. Text starts at +44px. */
+@utility icon-tile {
+  @apply grid size-8 shrink-0 place-items-center rounded-tile bg-white/[0.04] text-fog [&_svg]:size-4;
+}
+@utility tile-accent {
+  @apply bg-soft-lime/[0.08] text-soft-lime;
+}
+
+@utility code-block {
+  @apply overflow-x-auto rounded-card border border-white/[0.06] bg-carbon p-4 font-mono text-[13px] leading-5 text-mist;
+}
+@utility code-inline {
+  @apply rounded-[4px] bg-white/5 px-1.5 py-0.5 font-mono text-[12.5px] text-bone;
+}
+@utility sr-trap {
+  @apply absolute -left-[9999px] h-px w-px overflow-hidden;
+}
+
+/* Marketing helpers (site + docs). */
+@utility section-y {
+  @apply py-20 sm:py-24;
+}
+/* Inline text link: white text with a quiet hairline underline. */
+@utility link {
+  @apply font-[510] text-paper underline decoration-smoke decoration-1 underline-offset-4 hover:decoration-mist;
+}
+/* The only gradient in the system: an atmospheric floor under the home hero product visual. */
+@utility hero-floor {
+  background-image: linear-gradient(180deg, rgb(8 9 10 / 0) 10%, rgb(208 214 224 / 0.07) 100%);
+}
+
+/*
+ * Long-form text (docs articles, legal pages): @tailwindcss/typography mapped onto the grey ramp.
+ * Use together with `prose`: <div class="prose prose-wff">.
+ */
+/* Unlayered on purpose: the typography plugin emits .prose in the utilities layer, which would win over a layered rule. */
+/* Wide tables scroll sideways inside the text column on phones instead of squeezing. */
+@media (max-width: 639px) {
+  .prose-wff table { display: block; overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; }
+}
+.prose-wff {
+  --tw-prose-body: var(--color-mist);
+  --tw-prose-headings: var(--color-paper);
+  --tw-prose-lead: var(--color-fog);
+  --tw-prose-links: var(--color-paper);
+  --tw-prose-bold: var(--color-paper);
+  --tw-prose-counters: var(--color-fog);
+  --tw-prose-bullets: var(--color-smoke);
+  --tw-prose-hr: rgb(255 255 255 / 0.06);
+  --tw-prose-quotes: var(--color-bone);
+  --tw-prose-quote-borders: var(--color-smoke);
+  --tw-prose-captions: var(--color-fog);
+  --tw-prose-kbd: var(--color-bone);
+  --tw-prose-code: var(--color-bone);
+  --tw-prose-pre-code: var(--color-mist);
+  --tw-prose-pre-bg: var(--color-carbon);
+  --tw-prose-th-borders: rgb(255 255 255 / 0.1);
+  --tw-prose-td-borders: rgb(255 255 255 / 0.06);
+  font-size: 15px;
+  line-height: 24px;
+}
+.prose-wff :where(h1, h2, h3, h4),
+.prose.prose-wff :where(h1, h2, h3, h4):not(:where([class~="not-prose"] *)) {
+  font-weight: 510;
+  letter-spacing: -0.012em;
+  scroll-margin-top: calc(var(--header-top) + 4.5rem);
+}
+.prose-wff :where(strong, th, thead th),
+.prose.prose-wff :where(strong, thead th):not(:where([class~="not-prose"] *)) {
+  font-weight: 590;
+}
+.prose-wff :where(a),
+.prose.prose-wff :where(a):not(:where([class~="not-prose"] *)) {
+  font-weight: 510;
+  text-decoration-color: var(--color-smoke);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.15s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .prose-wff :where(a):hover {
+    text-decoration-color: var(--color-mist);
+  }
+}
+.prose-wff :where(:not(pre) > code) {
+  background-color: rgb(255 255 255 / 0.05);
+  border-radius: 4px;
+  padding: 0.12em 0.38em;
+  font-weight: 400;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.prose-wff :where(:not(pre) > code)::before,
+.prose-wff :where(:not(pre) > code)::after {
+  content: none;
+}
+/*
+ * Sideways scrollers (code blocks, tables) get their own GPU layer in Chrome, and content after them was pulled into
+ * page-tall transparent layers. On colour-managed Mac displays a layer's edge can show as a hard band of slightly
+ * different black behind the text (owner, 13 Dec 2026). contain: paint keeps each scroller's layer to itself.
+ */
+pre, .prose-wff table, .post-table { contain: paint; }
+/* Shiki (github-dark) sets an inline background; carbon + hairline keeps code blocks on-system. */
+.prose-wff pre {
+  background-color: var(--color-carbon) !important;
+  border: 1px solid rgb(255 255 255 / 0.06);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 20px;
+  padding: 1rem;
+}
+.prose-wff table {
+  display: block;
+  overflow-x: auto;
+  font-size: 14px;
+  line-height: 20px;
+}
+.prose-wff th {
+  white-space: nowrap;
+}
+.prose-wff blockquote {
+  font-style: normal;
+  font-weight: 400;
+  background-color: rgb(255 255 255 / 0.03);
+  border-left-width: 2px;
+  border-radius: 0 8px 8px 0;
+  padding: 0.5rem 1rem;
+}
+.prose-wff blockquote p:first-of-type::before,
+.prose-wff blockquote p:last-of-type::after {
+  content: none;
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Home sections (site-05)
+ * Seline-style rhythm on our tokens: 52/58 hero, 32/40 section titles, 20/24 card titles, a soft-lime
+ * highlight block, card bottom fades, two gentle tilts (sm and up), and the segmented tab track.
+ * Motion: hover/press only (150ms ease); the tab swap is instant.
+ * ------------------------------------------------------------------------------------------------------------ */
+@utility home-h1 {
+  @apply font-display text-[38px] leading-[44px] font-[510] tracking-[-0.022em] text-paper sm:text-[52px] sm:leading-[58px];
+}
+@utility home-h2 {
+  @apply font-display text-[28px] leading-9 font-[510] tracking-[-0.025em] text-paper text-balance sm:text-[32px] sm:leading-10;
+}
+@utility home-h3 {
+  @apply text-[18px] leading-6 font-[590] tracking-[-0.012em] text-paper sm:text-[20px];
+}
+/* Highlighted phrase inside a heading: tinted block, wraps cleanly across lines. */
+@utility home-mark {
+  @apply text-lime;
+}
+/* Card tag, top right: "No setup" / "Optional". */
+@utility home-tag {
+  @apply inline-flex h-5 items-center rounded-[4px] bg-white/[0.06] px-1.5 text-xs font-[510] whitespace-nowrap text-fog;
+}
+/* Mini UI at the bottom of a bento card melts into the card edge. */
+.home-fade { position: relative; overflow: hidden; }
+.home-fade::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 56px;
+  background: linear-gradient(to top, rgb(13 14 15) 20%, rgb(13 14 15 / 0));
+  pointer-events: none;
+}
+/* Gentle tilts, never on phones. */
+@media (min-width: 640px) {
+  .home-tilt-l { transform: rotate(-1.5deg) translateY(8px); }
+  .home-tilt-r { transform: rotate(2deg) translateY(8px); }
+  .home-tilt-n { transform: translateY(var(--lift, 0px)) rotate(var(--tilt, 0deg)); transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease; }
+}
+@media (min-width: 640px) and (hover: hover) and (pointer: fine) {
+  .home-tilt-n:hover { transform: translateY(var(--lift, 0px)) rotate(0deg); }
+}
+/* Hero chips: pick the screen shown in the app window. The selected chip gets a soft-lime outline and a tick. */
+.home-chip { transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease; }
+.home-chip .home-chip-check { display: none; }
+.home-chip[aria-selected="true"] { border-color: rgb(211 217 164 / 0.4); background-color: rgb(211 217 164 / 0.06); color: var(--color-paper); }
+.home-chip[aria-selected="true"] .home-chip-check { display: block; }
+/* Autoplay: the chosen chip's own border fills in, once round, until the next screen (Hero.astro script). While it
+   runs the base border drops to a faint track, and the fill is the same 1px soft-lime line the selected chip
+   normally has, so it reads as the pill completing itself rather than something drawn on top. A conic gradient
+   swept by an animated angle, masked to a ring exactly over the border. */
+@property --chip-p { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.home-chip[data-auto] { border-color: rgb(211 217 164 / 0.12); }
+.home-chip[data-auto]::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from 270deg, rgb(211 217 164 / 0.55) var(--chip-p), transparent 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: wff-chip-ring var(--home-step, 3800ms) linear forwards;
+}
+@keyframes wff-chip-ring { to { --chip-p: 360deg; } }
+/* Hero app sidebar: the lit item follows the chosen screen. */
+.hero-side[data-on] { background-color: rgb(255 255 255 / 0.06); color: var(--color-paper); }
+/* Each card of the app stack melts into the page: solid for the top half, then a long, even fade to nothing.
+   (On the cards, not the stack, so cards that unfold sideways are not cut off at the stack's edges.) */
+.hero-deck,
+.hero-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgb(0 0 0 / 0.6) 72%, rgb(0 0 0 / 0.2) 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 50%, rgb(0 0 0 / 0.6) 72%, rgb(0 0 0 / 0.2) 88%, transparent 100%);
+}
+/* Hero deck: on hover the two cards behind the window unfold sideways (back card to the left, middle card to the
+   right, each with a slight tilt) and the window settles down a touch. A spring-like curve, transform only
+   (composited), interruptible. Off on touch and for reduced motion: the deck just stays stacked. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-deck,
+  .hero-deck-front { transition: transform 480ms cubic-bezier(0.22, 1.15, 0.36, 1), border-color 200ms ease; transform-origin: 50% 60%; }
+  .hero-app:hover .hero-deck-back { transform: translate(-64px, 6px) rotate(-3.5deg); border-color: rgb(255 255 255 / 0.1); }
+  .hero-app:hover .hero-deck-mid { transform: translate(60px, 4px) rotate(3deg); border-color: rgb(255 255 255 / 0.11); }
+  .hero-app:hover .hero-deck-front { transform: translateY(6px); }
+}
+/* Panels share one grid cell, so the window keeps its height when the tab changes. */
+[data-home-panel][data-inactive] { visibility: hidden; }
+/* Fact tooltips: shown on hover or keyboard focus, instantly (like menus). */
+.home-tip { display: none; }
+.home-fact:focus .home-tip { display: block; }
+@media (hover: hover) and (pointer: fine) {
+  .home-fact:hover .home-tip { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-tilt-n { transition: background-color 150ms ease, border-color 150ms ease; }
+}
+
+/* LogoLoop (after React Bits): an endless strip of framework chips with faded edges. */
+.logo-loop {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+.logo-track { display: flex; width: max-content; }
+.logo-set { display: flex; gap: 12px; padding-right: 12px; }
+.logo-chip {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 0.07);
+  background: rgb(255 255 255 / 0.02);
+  padding-inline: 16px 18px;
+  font-size: 14px;
+  font-weight: 510;
+  color: var(--color-fog);
+  white-space: nowrap;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+.logo-chip svg { color: var(--color-ash); transition: color 150ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .logo-chip:hover { color: var(--color-paper); border-color: rgb(228 242 34 / 0.35); background: rgb(228 242 34 / 0.05); }
+  .logo-chip:hover svg { color: var(--color-lime); }
+}
+.logo-chip:focus-visible { outline: 2px solid var(--color-soft-lime); outline-offset: 2px; }
+.logo-chip:active { scale: 0.97; }
+@media (prefers-reduced-motion: no-preference) {
+  .logo-track { animation: wff-logo-loop 45s linear infinite; }
+  .logo-loop:focus-within .logo-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .logo-loop:hover .logo-track { animation-play-state: paused; }
+}
+@keyframes wff-logo-loop { to { translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .logo-loop { -webkit-mask-image: none; mask-image: none; }
+  .logo-track { width: auto; justify-content: center; }
+  .logo-set { flex-wrap: wrap; justify-content: center; padding-right: 0; }
+  .logo-set[aria-hidden="true"] { display: none; }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Motion layer (src/scripts/motion.ts): entrance and hover polish adapted from React Bits ideas.
+ * Only active under html.motion-ok (set when reduced motion is off), so nothing is ever hidden otherwise.
+ * Uses the individual `translate` property so card tilts (transform: rotate) are untouched.
+ * ------------------------------------------------------------------------------------------------ */
+:root { --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* BlurText: per-word blur-in. The hero h1 starts faintly visible so it still counts as the first paint. */
+.motion-ok .bt .bt-w {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  translate: 0 0.25em;
+  transition: opacity 600ms var(--ease-out-quint), filter 600ms var(--ease-out-quint), translate 600ms var(--ease-out-quint);
+}
+.motion-ok .bt[data-blur-text="hero"] .bt-w { opacity: 0.12; }
+.motion-ok .bt.is-in .bt-w { opacity: 1; filter: blur(0); translate: 0 0; }
+
+/* AnimatedContent / FadeContent: blocks and staggered children rise in once. */
+.motion-ok [data-reveal],
+.motion-ok [data-stagger] > * {
+  opacity: 0;
+  filter: blur(4px);
+  translate: 0 14px;
+  transition: opacity 700ms var(--ease-out-quint), filter 700ms var(--ease-out-quint), translate 700ms var(--ease-out-quint);
+  transition-delay: var(--rv-d, 0ms);
+}
+.motion-ok [data-reveal].is-in,
+.motion-ok [data-stagger].is-in > * { opacity: 1; filter: blur(0); translate: 0 0; }
+.motion-ok [data-reveal] { transition-delay: var(--rv-d, 0ms); }
+
+/* ScrollReveal: words brighten as the sentence scrolls through. */
+.sw .sw-w { transition: color 250ms ease; }
+.sw .sw-w.is-lit { color: var(--color-paper); }
+
+/* SpotlightCard: a soft lime light follows the pointer inside cards. */
+.spot { position: relative; isolation: isolate; }
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgb(228 242 34 / 0.05), transparent 65%);
+  opacity: 0;
+  transition: opacity 600ms ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .spot:hover::before { opacity: 1; transition-duration: 450ms; }
+}
+/* Scrolling (set by src/scripts/motion.ts): no hover states inside the page, so nothing lights up as it slides
+   under the pointer. Hover comes back, fading in, 180ms after scrolling stops. */
+html[data-scrolling] main { pointer-events: none; }
+
+/* GlareHover: a light sweep across lime buttons on hover (fine pointers only). */
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary { position: relative; overflow: hidden; }
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%);
+    translate: -110% 0;
+  }
+  .motion-ok .btn-primary:hover::after { translate: 110% 0; transition: translate 650ms var(--ease-out-quint); }
+}
+
+/* Hero app: the chosen screen settles in when you switch chips. */
+.motion-ok [data-home-panel]:not([data-inactive]) { animation: wff-panel-in 260ms var(--ease-out-quint); }
+@keyframes wff-panel-in {
+  from { opacity: 0; filter: blur(3px); translate: 0 6px; }
+}
+
+/* Shiki's github-dark comment colour (#6A737D) is 3.9:1 on our code background, under WCAG AA's 4.5:1.
+   Lift comments to #9198a1 (6.5:1) everywhere Shiki renders: markdown blocks and the <Code> component. */
+.astro-code span[style*="#6A737D" i] { color: #9198a1 !important; }
+/* Docs tables scroll sideways on phones; tabindex (set by the Docs layout script) lets keyboard users scroll them. */
+.prose-wff table:focus-visible { outline: 2px solid var(--color-soft-lime); outline-offset: 2px; }
+
+/* Content images (src/components/site/Figure.astro, and the same markup as raw HTML in docs Markdown). */
+/* Content images (Figure.astro): the home card frame, caption as a footer strip inside it. */
+.wff-figure { margin: 2rem 0; overflow: hidden; border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.08); background: var(--color-carbon); }
+.wff-figure img { display: block; width: 100%; height: auto; margin: 0; border: 0; border-radius: 0; }
+.wff-figure figcaption { margin: 0; padding: 10px 16px; border-top: 1px solid rgb(255 255 255 / 0.06); font-size: 13px; line-height: 1.5; color: var(--color-fog); }
+.prose-wff .wff-figure img { margin: 0; }
+.prose-wff .wff-figure figcaption { margin-top: 0; }
+.media-split .wff-figure { margin: 0; }
+
+/*
+ * List-style tables (one row per plan or service) share the comparison table's frame (owner, 13 Dec 2026):
+ * 14px rounded border, small uppercase header, hairline rows. Unlayered so it wins over the cell utilities.
+ */
+.wff-table-wrap { position: relative; border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.08); overflow-x: auto; }
+.wff-table { width: 100%; border-collapse: collapse; }
+.wff-table thead tr { background: transparent; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+.wff-table thead th { font-size: 12px; line-height: 16px; font-weight: 590; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ash); }
+.wff-table tbody tr { border-top: 1px solid rgb(255 255 255 / 0.06); border-bottom: 0; }
+.wff-table tbody tr:first-child { border-top: 0; }
+.wff-table tbody th { color: var(--color-paper); }
+@media (hover: hover) and (pointer: fine) {
+  .wff-table tbody tr { transition: background-color 300ms ease-out; }
+  .wff-table tbody tr:hover { background: rgb(255 255 255 / 0.02); }
+}
+
+/* Kit: <RowCard> (src/components/kit/RowCard.astro). Label, then hairline-split rows of [num] [icon] title + line. */
+.rc-label { font-size: 12px; line-height: 16px; font-weight: 590; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-ash); }
+.rc-row {
+  display: grid;
+  grid-template-columns: var(--rc-cols);
+  align-items: baseline;
+  column-gap: 12px;
+  padding-block: 12px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.05);
+}
+.rc-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.rc-icon { align-self: start; margin-top: 3px; }
+.rc-num { font-family: var(--font-mono); font-size: 12px; color: var(--color-ash); font-variant-numeric: tabular-nums; }
+.rc-status { white-space: nowrap; }
+.rc-accent { border-color: rgb(211 217 164 / 0.18); background: rgb(211 217 164 / 0.025); }
+
+/* Home "complete contact form": field notes that light up their line in the code card. */
+.code-annot .line {
+  display: inline-block;
+  min-width: 100%;
+  margin-inline: -16px;
+  padding-inline: 13px 16px;
+  border-left: 3px solid transparent;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.code-annot .line.is-hl {
+  background: rgb(228 242 34 / 0.09);
+  border-left-color: var(--color-lime);
+}
+.annot-item {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  text-align: left;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.annot-item:focus-visible,
+.annot-item[aria-pressed="true"] {
+  background: var(--color-obsidian);
+  border-color: var(--color-graphite);
+}
+@media (hover: hover) and (pointer: fine) {
+  .annot-item:hover { background: var(--color-obsidian); border-color: var(--color-graphite); }
+}
+.annot-item:focus-visible { outline: 2px solid rgb(228 242 34 / 0.6); outline-offset: 2px; }
+.annot-item .code-inline { margin-top: 1px; min-width: 6.5rem; text-align: left; }
+@media (prefers-reduced-motion: reduce) {
+  .code-annot .line, .annot-item { transition: none; }
+}
+.code-annot [data-code] { font-size: 12.5px; }
+
+/* Home "What We Keep" cards: the stored record and the deletion timeline. */
+.keep-record { display: grid; gap: 2px; margin-bottom: 20px; }
+.keep-record li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.keep-record li:nth-child(odd) { background: rgb(255 255 255 / 0.025); }
+.keep-record .keep-record-no {
+  align-items: flex-start;
+  margin-top: 6px;
+  padding: 7px 9px;
+  border: 1px dashed rgb(227 163 163 / 0.25);
+  background: rgb(227 163 163 / 0.04);
+}
+.keep-record .keep-record-no svg { margin-top: 2px; }
+.keep-timeline { display: grid; gap: 10px; }
+.keep-bar-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: center; gap: 12px; }
+.keep-bar-label { font-size: 13px; color: var(--color-fog); }
+.keep-track { position: relative; display: block; height: 28px; border-radius: 8px; background: rgb(255 255 255 / 0.03); }
+.keep-bar {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 590;
+  white-space: nowrap;
+}
+.keep-bar--spam { background: rgb(227 201 149 / 0.14); border: 1px solid rgb(227 201 149 / 0.3); color: var(--color-soft-amber); }
+.keep-bar--spam span { position: absolute; left: calc(100% + 10px); }
+.keep-bar--clean { background: rgb(211 217 164 / 0.12); border: 1px solid rgb(211 217 164 / 0.3); color: var(--color-soft-lime); }
+.keep-scale { position: relative; height: 16px; margin-left: calc(6.5rem + 12px); font-size: 11.5px; color: var(--color-ash); }
+.keep-scale span { position: absolute; top: 0; translate: -50% 0; white-space: nowrap; }
+.keep-scale span:first-child { left: 0; translate: 0 0; }
+.keep-scale span:last-child { translate: -100% 0; }

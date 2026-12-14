@@ -1,0 +1,32 @@
+---
+/** Recipients tab: linked emails for one form. Only confirmed addresses get mail; up to 2 per form on Free, 5 on Pro. Sample content shows a Pro form. */
+import WindowChrome from "./WindowChrome.astro";
+interface Props { class?: string }
+const { class: className = "" } = Astro.props;
+const rows = [
+  { email: "you@example.com", state: "Verified" },
+  { email: "sales@example.com", state: "Verified" },
+  { email: "support@example.com", state: "Verified" },
+  { email: "new@example.com", state: "Pending" },
+];
+---
+<WindowChrome page="Recipients" label="Illustration of a form's recipients: three verified addresses and one waiting for confirmation" class={className}>
+  <div class="flex flex-1 flex-col px-5 py-4 @xl:px-6">
+    <div class="flex items-baseline justify-between gap-3">
+      <p class="text-[15px] leading-6 font-[590] text-paper">Who gets these emails</p>
+      <span class="t-meta text-ash tabular-nums">4 of 5</span>
+    </div>
+    <p class="mt-1 text-[13px] leading-5 text-fog">Each address clicks a confirmation link first. Until then it gets nothing.</p>
+    <ul class="mt-4 divide-y divide-white/[0.06] rounded-[10px] border border-white/[0.06]">
+      {rows.map((r) => (
+        <li class="flex h-11 items-center justify-between gap-3 px-4 text-[13px]">
+          <span class="truncate text-paper">{r.email}</span>
+          {r.state === "Verified"
+            ? <span class="flex shrink-0 items-center gap-1.5 text-fog"><span class="size-1.5 rounded-full bg-soft-lime-dim"></span>Verified</span>
+            : <span class="flex shrink-0 items-center gap-1.5 rounded-full border border-soft-amber/30 px-2 py-0.5 text-soft-amber"><span class="size-1.5 rounded-full bg-soft-amber"></span>Pending</span>}
+        </li>
+      ))}
+    </ul>
+    <p class="pt-4 text-xs leading-[18px] text-ash">Confirmation link sent to new@example.com.</p>
+  </div>
+</WindowChrome>

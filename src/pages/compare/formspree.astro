@@ -1,0 +1,321 @@
+---
+/**
+ * WebfreeForm vs Formspree. Rules: docs/plan/05-website-and-seo.md §4. Data and sources:
+ * src/components/pages/compare/data.ts (read 2026-12-13 from https://formspree.io/plans,
+ * https://help.formspree.io/articles/... and https://formspree.io/legal/privacy-policy).
+ * Pricing tiers render from formspree.pricing in data.ts; copy below only repeats numbers found there.
+ * Laid out as a reading page (src/layouts/ReadingPage.astro, reference src/pages/security.astro), owner 13 Dec 2026.
+ * It no longer uses ComparePage.astro: the disclosure, short version, sourced table, pricing, "which one to choose",
+ * change log and trademark line that ComparePage rendered are written out below.
+ */
+import ReadingPage from "../../layouts/ReadingPage.astro";
+import CodeCard from "../../components/marketing/CodeCard.astro";
+import Figure from "../../components/site/Figure.astro";
+import Table from "../../components/blog/Table.astro";
+import Callout from "../../components/blog/Callout.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import ComparisonTable from "../../components/marketing/ComparisonTable.astro";
+import { compareGroups, freeFigure } from "../../components/pages/compare/cells";
+import { formspree as c, formatDate } from "../../components/pages/compare/data";
+import { commonDocs } from "../../components/pages/shared/docLinks";
+import { SITE, appUrl, SIGNUP_PATH } from "../../data/site";
+import { breadcrumbLd, faqPageLd, webPageLd } from "../../lib/seo";
+
+export const prerender = true;
+
+const REVIEWED = "2026-12-13";
+if (REVIEWED !== c.reviewed) throw new Error(`REVIEWED (${REVIEWED}) does not match data for ${c.slug} (${c.reviewed})`);
+const docs = await commonDocs();
+const hasMigration = docs.migrateFormspree !== "/docs";
+
+const path = `/compare/${c.slug}`;
+const shortH1 = `WebfreeForm Vs ${c.name}`;
+const reviewedLabel = formatDate(REVIEWED);
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+const pricing = c.pricing!;
+const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+const title = "Formspree Alternative: Pricing, Free Plan And WebfreeForm";
+const description =
+  "Looking for a Formspree alternative? Formspree pricing and free plan limits, sourced and dated, next to WebfreeForm's 500 free submissions a month.";
+
+const formspreeForm = `<form action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+  <label>Your email <input type="email" name="email" required></label>
+  <label>Message <textarea name="message" required></textarea></label>
+  <input type="text" name="_gotcha" style="display:none">
+  <button type="submit">Send</button>
+</form>`;
+
+const snippet = `<form action="${SITE.endpoint}" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY">
+  <input type="hidden" name="subject" value="New message from my site">
+  <label>Your email <input type="email" name="email" required></label>
+  <label>Message <textarea name="message" required></textarea></label>
+  <input type="checkbox" name="botcheck" style="display:none">
+  <button type="submit">Send</button>
+</form>`;
+
+const ours = [
+  "A larger free allowance: 500 submissions a month.",
+  "Every feature on the free plan, including spam rules, an AI spam check, file uploads, integrations and the API.",
+  "Spam controls and allowed domains on the free plan.",
+  "A rule that only confirmed addresses receive mail.",
+  `Source code under AGPL-3.0 that you can <a href="/self-host">self-host on your own Cloudflare account</a>.`,
+];
+
+const steps = [
+  "Sign up and create a form; copy its access key.",
+  `Change the form's <code>action</code> to <code>${SITE.endpoint}</code>.`,
+  "Add the hidden <code>access_key</code> input.",
+  "Rename <code>_gotcha</code> to <code>botcheck</code> and drop the other underscore fields.",
+  "Send a test and check your inbox and the dashboard.",
+];
+
+const faq = [
+  {
+    q: "Is Formspree Free For A Contact Form?",
+    a: "Its free plan covers a small contact form: 50 submissions a month, unlimited forms and two linked emails, as listed on 13 December 2026. You pay once you need more submissions, file uploads or the API.",
+  },
+  {
+    q: "How Much Does Formspree Cost?",
+    a: "Personal is US$15 a month or US$120 a year, Professional US$30 a month or US$240 a year, and Business US$90 a month or US$720 a year. A Custom plan is priced by its sales team. The full table is above.",
+  },
+  {
+    q: "Can I Use WebfreeForm And Formspree At The Same Time?",
+    a: "Yes. Each form posts to one service, so you can move a single form, watch it for a week and move the rest later. Nothing on Formspree changes when one of your pages stops posting to it.",
+  },
+  {
+    q: "Is WebfreeForm A Free Formspree Alternative?",
+    a: "The hosted Free plan costs nothing and allows 500 submissions a month. Paid plans aren't on sale yet. If you run your own copy, you pay Cloudflare for whatever your account uses.",
+  },
+];
+
+const toc = [
+  { slug: "summary", text: "The Short Version" },
+  { slug: "side-by-side", text: "Formspree And WebfreeForm Side By Side" },
+  { slug: "pricing", text: "Formspree Pricing" },
+  { slug: "what-is-formspree", text: "What Is Formspree?" },
+  { slug: "free-plan", text: "Is Formspree Free?" },
+  { slug: "contact-form", text: "A Formspree Contact Form, And The Same Form Here" },
+  { slug: "where-formspree-is-stronger", text: "Where Formspree Is Stronger" },
+  { slug: "moving-from-formspree", text: "Moving A Form From Formspree" },
+  { slug: "which-to-choose", text: "Which One To Choose" },
+  { slug: "formspree-faq", text: "Formspree Questions" },
+  { slug: "changes", text: "Changes To This Page" },
+];
+---
+<ReadingPage
+  title={title}
+  description={description}
+  h1={`${c.name} Alternative: WebfreeForm Vs ${c.name}`}
+  eyebrow="Compare"
+  crumbs={[{ name: "Compare", path: "/alternatives" }, { name: c.name, path }]}
+  headings={toc}
+  jsonLd={[
+    breadcrumbLd([
+      { name: "Compare", path: "/alternatives" },
+      { name: shortH1, path },
+    ]),
+    webPageLd({ title: shortH1, description, path, updated: new Date(`${REVIEWED}T00:00:00Z`) }),
+    faqPageLd(faq),
+  ]}
+>
+  <p slot="lead">
+    Looking for a Formspree alternative? WebfreeForm is an open-source form backend that you can use hosted or run on
+    your own Cloudflare account. Both take an HTML form post and email it to you. Below is how they differ as of
+    December 2026, with a source for each claim about Formspree.
+  </p>
+  <Fragment slot="header">
+    <Callout>
+      We make WebfreeForm, and we wrote this comparison. We've tried to be fair. Spot an error?
+      {" "}<a href="/contact?topic=correction">Tell us</a> and we'll correct it.
+      Last reviewed <time datetime={REVIEWED}>{reviewedLabel}</time>.
+    </Callout>
+  </Fragment>
+
+  <h2 id="summary">The Short Version</h2>
+  <p>One paragraph on each service. The table below has the detail, with a public source for every {c.name} row.</p>
+  <h3>WebfreeForm</h3>
+  <p>
+    A new open-source form backend you can use hosted or run on your own Cloudflare account. It emails only addresses
+    that confirmed. Its Free plan has every feature, including file uploads, webhooks, Slack, Discord, Google Sheets, an AI spam check and a submissions API.
+  </p>
+  <h3>{c.name}</h3>
+  <p>{c.summary}</p>
+
+  <h2 id="side-by-side">{c.name} And WebfreeForm Side By Side</h2>
+  <p>
+    Each {c.name} row links to the public page it comes from, read on {reviewedLabel}. Where a page doesn't say, we
+    write "Not documented".
+  </p>
+  <div class="not-prose my-6">
+    <ComparisonTable
+      caption={`Comparison of WebfreeForm and ${c.name}, as of ${reviewedLabel}`}
+      columns={[
+        { name: "WebfreeForm", short: "Webfree<wbr>Form", highlight: true, figure: "500", figureLabel: "free a month", href: signup, cta: "Get a key" },
+        { name: c.name, figure: freeFigure(c.facts.freeTier.value), figureLabel: freeFigure(c.facts.freeTier.value) ? "free a month" : undefined },
+      ]}
+      groups={compareGroups([c])}
+      flag="Free & Open Source"
+      footerLink={{ href: "/alternatives", label: "All alternatives", short: "See all" }}
+      labelWidth={30}
+    />
+  </div>
+  <p>– means their public docs don't say. Each {c.name} cell links to its source, read on {reviewedLabel}.</p>
+
+  <h2 id="pricing">{c.name} Pricing</h2>
+  <p>
+    Every {c.name} tier as listed on <a href={pricing.source} rel="nofollow noopener">{host(pricing.source)}</a> on
+    {" "}{formatDate(pricing.read)}, in US dollars. Prices change, so check the source before you buy.
+  </p>
+  <Table>
+    <caption class="sr-only">{c.name} plans as of {formatDate(pricing.read)}</caption>
+    <thead><tr><th>Plan</th><th>Price</th><th>Submissions</th><th>Notable limits and features</th></tr></thead>
+    <tbody>
+      {pricing.tiers.map((t) => (
+        <tr><td>{t.name}</td><td>{t.price}</td><td>{t.submissions}</td><td>{t.notes}</td></tr>
+      ))}
+    </tbody>
+  </Table>
+  <p>{pricing.note}</p>
+  <p>WebfreeForm's Free plan is 500 submissions a month; paid plans aren't on sale yet. See <a href="/pricing">our pricing</a>.</p>
+
+  <h2 id="what-is-formspree">What Is Formspree?</h2>
+  <p>
+    Formspree is a hosted form backend. You write the form in your own HTML and point its <code>action</code> at a URL
+    that Formspree gives each form.
+  </p>
+  <p>
+    It emails you every submission and keeps a copy in its dashboard. It has been running for years, and its plans add
+    file uploads, plugins for chat apps and CRMs, autoresponses and an API as you move up the tiers.
+  </p>
+  <p>
+    The main thing to know about its design is how a post finds its form. WebfreeForm takes a different route from
+    Formspree, though in practice both are a single URL you paste into your page.
+  </p>
+  <h3>Where A Form Posts</h3>
+  <ul>
+    <li><strong>Formspree</strong> gives each form its own endpoint: formspree.io/f/ followed by a form ID.</li>
+    <li><strong>WebfreeForm</strong> has one endpoint for everyone. A hidden access_key field, or the key at the end of the URL, says which form a post belongs to.</li>
+  </ul>
+
+  <h2 id="free-plan">Is Formspree Free?</h2>
+  <p>
+    Yes, there is a free plan. As listed on 13 December 2026 it allows 50 submissions a month, unlimited forms, one
+    user and two linked email addresses.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/compare/formspree/formspree-free-plan-submissions-chart"
+    alt="Bar chart of free monthly submissions: Formspree Free allows 50 and WebfreeForm Free allows 500."
+    width={1600}
+    height={900}
+    caption="Free plan allowances as listed on 13 December 2026."
+  />
+  <p>
+    WebfreeForm's Free plan allows 500 submissions a month across unlimited forms, ten times as many, and spam doesn't
+    count towards them.
+  </p>
+  <p>
+    Fifty a month is enough for a personal site or a portfolio. A small business contact form that also catches quote
+    requests can pass it in a busy week, so count a peak month before you decide.
+  </p>
+  <h3>Formspree Free</h3>
+  <ul>
+    <li><strong>No uploads or API.</strong> File uploads and the submissions API aren't on the free plan.</li>
+    <li><strong>Last 30 days.</strong> The dashboard shows 30 days; its help centre says older ones become visible after you upgrade.</li>
+    <li><strong>Chat plugins.</strong> Slack, Discord, Telegram and WhatsApp plugins are on Free.</li>
+    <li><strong>Next step up.</strong> Personal costs US$15 a month or US$120 a year for 200 submissions.</li>
+  </ul>
+  <h3>WebfreeForm Free</h3>
+  <ul>
+    <li><strong>500 a month,</strong> across unlimited forms, and spam doesn't count towards them.</li>
+    <li><strong>Two recipients.</strong> Up to two confirmed recipients per form.</li>
+    <li><strong>Spam and domains.</strong> Turnstile, hCaptcha, reCAPTCHA v3 and allowed domains, all on Free.</li>
+    <li><strong>Redirect and CSV.</strong> A custom redirect and CSV export. Submissions are kept for 30 days, so export anything you want to keep longer.</li>
+  </ul>
+
+  <h2 id="contact-form">A Formspree Contact Form, And The Same Form Here</h2>
+  <p>
+    A typical Formspree contact form is a plain HTML form with an <code>email</code> field, a message box and a hidden
+    {" "}<code>_gotcha</code> honeypot.
+  </p>
+  <div class="not-prose my-6"><CodeCard code={formspreeForm} filename="before: formspree.html" /></div>
+  <p>
+    Formspree uses the <code>email</code> field as the Reply-To, so you can answer a visitor straight from your inbox.
+  </p>
+  <p>
+    Underscore fields such as <code>_subject</code> or <code>_next</code> are not settings here; they would show up as
+    ordinary rows in your email. The <a href={docs.reservedFields}>field reference</a> lists every name we read.
+  </p>
+  <div class="not-prose my-6"><CodeCard code={snippet} filename="after: contact.html" /></div>
+  <p>
+    The WebfreeForm version keeps the visible fields. It changes the <code>action</code>, adds the access key, and
+    renames the honeypot to <code>botcheck</code>. Our <code>email</code> field also becomes the Reply-To when it holds
+    a valid address, and <code>subject</code> sets the subject line.
+  </p>
+
+  <h2 id="where-formspree-is-stronger">Where Formspree Is Stronger</h2>
+  <p>
+    We'd rather you pick the right tool than the wrong one twice. Formspree does several things today that WebfreeForm
+    doesn't yet.
+  </p>
+  <h3>Formspree Has Today</h3>
+  <ul>
+    <li><strong>File uploads,</strong> from 1 GB on Personal up to 10 GB on Business, at up to 25 MB per file. Ours allow 5 files and 10 MB per submission.</li>
+    <li><strong>Submissions API,</strong> on Professional and Business. Ours is on our Free plan, along with an MCP server for AI assistants.</li>
+    <li><strong>Webhooks and plugins.</strong> Webhooks on Professional and Business, plus CRM, newsletter and payment plugins. We have webhooks, Slack, Discord and Google Sheets, but no CRM, newsletter or payment plugins.</li>
+    <li><strong>Autoresponses.</strong> Replies to the visitor on Professional and up, and a rules engine on Business. Ours is a fixed layout and needs a captcha on the form.</li>
+    <li><strong>Teams.</strong> Team seats and a Custom plan with an SLA for larger organisations. Ours allows up to 3 people besides the owner on Free.</li>
+  </ul>
+  <h3>What WebfreeForm Gives You On Free</h3>
+  <ul>
+    {ours.map((t) => <li set:html={t} />)}
+  </ul>
+
+  <h2 id="moving-from-formspree">Moving A Form From Formspree</h2>
+  <p>
+    Point the form's <code>action</code> at our endpoint and add a hidden <code>access_key</code> field. Your own
+    fields stay as they are. It takes five steps:
+  </p>
+  <ol>
+    {steps.map((t) => <li set:html={t} />)}
+  </ol>
+  <p>
+    Formspree's special field names differ from ours, so check the <a href={docs.reservedFields}>reserved fields</a>
+    {" "}for the subject, Reply-To, redirect and honeypot.
+  </p>
+  <p>
+    File uploads are off until you switch them on for the form, and we take up to 5 files and 10 MB per submission. If
+    your form needs more than that, keep it on Formspree. You can run both: leave one form on Formspree and move the
+    rest.
+  </p>
+  {hasMigration && <p><a href={docs.migrateFormspree}>Migrate from Formspree, step by step</a></p>}
+
+  <h2 id="which-to-choose">Which One To Choose</h2>
+  <p>
+    It comes down to what your form needs today. For more, see <a href="/pricing">our pricing</a>,
+    {" "}<a href="/self-host">self-hosting</a> and <a href="/alternatives">other comparisons</a>.
+  </p>
+  <h3>Choose {c.name} If</h3>
+  <ul>
+    {c.chooseThem.map((t) => <li>{t}</li>)}
+  </ul>
+  <h3>Choose WebfreeForm If</h3>
+  <ul>
+    {c.chooseUs.map((t) => <li>{t}</li>)}
+  </ul>
+
+  <ProseFaq id="formspree-faq" title="Formspree Questions" items={faq} />
+
+  <h2 id="changes">Changes To This Page</h2>
+  <ul>
+    {c.changes.map((ch) => (
+      <li><time datetime={ch.date}>{formatDate(ch.date)}</time>: {ch.text}</li>
+    ))}
+  </ul>
+  <p>
+    {c.name} is a trademark of its owner. WebfreeForm is not affiliated with, endorsed by or sponsored by {c.name}.
+    Information about {c.name} comes from its public website and documentation, read on the dates shown.
+  </p>
+</ReadingPage>

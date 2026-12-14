@@ -1,0 +1,23 @@
+---
+/**
+ * FAQ inside a ReadingPage article, styled like the blog FAQ (lime Q badge per question, see reading.css). Renders
+ * the h2 (its id must end in "faq") and one h3 + answer per item. Pass the same items to faqPageLd() so the
+ * schema matches what readers see. Answers are trusted static strings and may hold inline <a>, <code>, <strong>.
+ *
+ *   <ProseFaq id="security-faq" title="Form Security Questions" items={faq} />
+ */
+interface Props {
+  id: string;
+  title: string;
+  items: { q: string; a: string }[];
+}
+const { id, title, items } = Astro.props;
+if (!id.endsWith("faq")) throw new Error(`ProseFaq id "${id}" must end in "faq" so the FAQ styles apply.`);
+---
+<h2 id={id}>{title}</h2>
+{items.map((it) => (
+  <Fragment>
+    <h3>{it.q}</h3>
+    <p set:html={it.a} />
+  </Fragment>
+))}

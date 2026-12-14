@@ -1,0 +1,75 @@
+---
+/**
+ * Setup (site-05 §2 row 6), two columns from 1024px: heading, lead, the three steps as a connected list and the
+ * lime button on the left; the HTML snippet on the right with our mascot (an original envelope character,
+ * public/brand/mascot-peek.webp, made for WebfreeForm) peeking over its top edge, and the migration note under it.
+ */
+import HomeSection from "./HomeSection.astro";
+import CodeCard from "../marketing/CodeCard.astro";
+import Button from "../ui/Button.astro";
+import Icon from "../marketing/Icon.astro";
+import { htmlSnippet, SIGNUP_CTA } from "../../data/site";
+
+interface Props {
+  signupHref: string;
+  migrateHref: string;
+}
+const { signupHref, migrateHref } = Astro.props;
+
+const steps = [
+  { t: "Get An Access Key", d: "Sign in with an email link or Google and create a form. Each form has its own key." },
+  { t: "Paste The Form", d: "Put the key in the hidden access_key field. Your own fields and styling stay as they are." },
+  { t: "Send A Test", d: "Submit it once. It shows up in your dashboard, and in your inbox once you've confirmed your address." },
+];
+---
+<HomeSection id="setup" aria-labelledby="setup-title">
+  <div class="grid gap-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-center lg:gap-16">
+    <div class="min-w-0">
+      <h2 id="setup-title" class="home-h2 text-balance">Paste One Form, Then <span class="home-mark">Send Yourself A Test</span></h2>
+      <p class="mt-4 text-base leading-[26px] text-fog">
+        No server, no SDK, no build step. Just HTML.
+      </p>
+
+      <ol class="mt-8">
+        {steps.map((s, i) => (
+          <li class="relative flex gap-4 pb-6 last:pb-0">
+            {i < steps.length - 1 && <span class="absolute top-8 bottom-1 left-[13px] w-px bg-white/[0.08]" aria-hidden="true"></span>}
+            <span class="grid size-7 shrink-0 place-items-center rounded-full border border-soft-lime/25 bg-soft-lime/[0.08] text-[13px] font-[590] text-soft-lime tabular-nums" aria-hidden="true">{i + 1}</span>
+            <div class="min-w-0 pt-0.5">
+              <h3 class="t-title">{s.t}</h3>
+              <p class="mt-1 t-body text-fog">{s.d}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <Button variant="primary" size="lg" href={signupHref} class="max-sm:w-full">
+          {SIGNUP_CTA}
+          <Icon name="arrowRight" />
+        </Button>
+        <p class="t-meta text-ash">Free plan, no credit card.</p>
+      </div>
+    </div>
+
+    <div class="min-w-0 pt-16">
+      <div class="relative">
+        <img
+          src="/brand/mascot-peek.webp"
+          alt=""
+          width="440"
+          height="165"
+          loading="lazy"
+          decoding="async"
+          class="setup-mascot pointer-events-none absolute right-6 bottom-[calc(100%-10px)] z-10 w-[176px] select-none sm:right-10 sm:w-[220px] lg:w-[248px]"
+        />
+        <CodeCard code={htmlSnippet} filename="contact.html" />
+      </div>
+      <p class="mt-4 t-meta text-ash">
+        Moving from Web3Forms? <code class="code-inline">access_key</code>, <code class="code-inline">subject</code>,{" "}
+        <code class="code-inline">redirect</code> and <code class="code-inline">botcheck</code> work as they are.{" "}
+        <a href={migrateHref} class="link">Migration guide</a>
+      </p>
+    </div>
+  </div>
+</HomeSection>

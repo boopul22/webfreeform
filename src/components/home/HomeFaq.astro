@@ -1,0 +1,92 @@
+---
+/**
+ * Home FAQ (site-05 §2 row 10): left-aligned rows with the chevron before the question, in soft-lime.
+ * Same behaviour as marketing/Faq.astro: native <details> without JS, the shared .wff-collapse grid-rows
+ * transition with JS. FAQPage JSON-LD is added by the page from the same items.
+ */
+import HomeSection from "./HomeSection.astro";
+import type { FaqItem } from "../../data/faq";
+
+interface Props {
+  items: FaqItem[];
+  docsFaq: string;
+}
+const { items, docsFaq } = Astro.props;
+---
+<HomeSection id="faq" aria-labelledby="faq-title">
+  <h2 id="faq-title" class="home-h2">Questions And <span class="home-mark">Answers</span></h2>
+  <p class="mt-4 text-base leading-[26px] text-fog">
+    Can't find yours? <a href="/contact" class="link">Ask us</a> or read the <a href={docsFaq} class="link">docs FAQ</a>.
+  </p>
+  <ul class="mt-10 max-w-[880px] border-t border-white/[0.06]">
+    {items.map((item) => (
+      <li class="border-b border-white/[0.06]">
+        <details class="group" data-home-faq>
+          <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 py-3.5 text-left t-title hover:text-bone marker:hidden [&::-webkit-details-marker]:hidden">
+            <svg class="home-faq-chev size-4 shrink-0 text-soft-lime transition-[rotate] duration-150 ease-(--ease-out)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            <span>{item.q}</span>
+          </summary>
+          <div class="wff-collapse home-faq-collapse" data-collapse>
+            <div>
+              <p class="max-w-3xl pb-5 pl-7 t-read text-fog">{item.a}</p>
+            </div>
+          </div>
+        </details>
+      </li>
+    ))}
+  </ul>
+</HomeSection>
+
+<style>
+  details:has(> [data-open="true"]) .home-faq-chev,
+  details[open]:has(> .home-faq-collapse:not([data-open])) .home-faq-chev {
+    rotate: 90deg;
+  }
+  details[open] > .home-faq-collapse:not([data-open]) {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .home-faq-chev { transition: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLDetailsElement>("[data-home-faq]").forEach((details) => {
+    const summary = details.querySelector("summary");
+    const panel = details.querySelector<HTMLElement>("[data-collapse]");
+    if (!summary || !panel) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    panel.dataset.open = String(details.open);
+    let closing: number | undefined;
+    let fromClick = false;
+
+    summary.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.clearTimeout(closing);
+      if (panel.dataset.open !== "true") {
+        if (!details.open) {
+          fromClick = true;
+          details.open = true;
+        }
+        requestAnimationFrame(() => requestAnimationFrame(() => (panel.dataset.open = "true")));
+      } else {
+        panel.dataset.open = "false";
+        closing = window.setTimeout(() => {
+          if (panel.dataset.open !== "false") return;
+          fromClick = true;
+          details.open = false;
+        }, reduce.matches ? 150 : 200);
+      }
+    });
+
+    details.addEventListener("toggle", () => {
+      if (fromClick) {
+        fromClick = false;
+        return;
+      }
+      if (details.open && panel.dataset.open !== "true") panel.dataset.open = "true";
+      if (!details.open) panel.dataset.open = "false";
+    });
+  });
+</script>

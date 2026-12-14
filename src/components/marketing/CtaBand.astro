@@ -1,0 +1,39 @@
+---
+/**
+ * Closing call to action in a soft card. One lime primary only.
+ * primary="hosted" (default): lime "Get a free access key", secondary "Self-host on Cloudflare".
+ * primary="selfhost": lime "Read the self-host guide", secondary "Get a free access key" (for /self-host).
+ */
+import { appUrl, SIGNUP_PATH } from "../../data/site";
+interface Props {
+  title?: string;
+  lead?: string;
+  primary?: "hosted" | "selfhost";
+}
+const {
+  title = "Your Form Is One Hidden Field Away From Working.",
+  lead = "Get a free access key, paste it into your form, and the next submission reaches your inbox. Or run it on your own Cloudflare account.",
+  primary = "hosted",
+} = Astro.props;
+const hosted = { href: appUrl(SIGNUP_PATH, Astro.url), label: "Get a free access key" };
+const selfhost =
+  primary === "selfhost"
+    ? { href: "/docs/self-hosting/cloudflare", label: "Read the self-host guide" }
+    : { href: "/self-host", label: "Self-host on Cloudflare" };
+const [first, second] = primary === "selfhost" ? [selfhost, hosted] : [hosted, selfhost];
+import MarkedTitle from "../site/MarkedTitle.astro";
+---
+<section class="container-page section-y">
+  <div class="card px-6 py-12 sm:px-12">
+    <div class="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_auto] lg:items-end">
+      <div class="max-w-2xl">
+        <h2 class="h-section"><MarkedTitle text={title} /></h2>
+        <p class="lead mt-4">{lead}</p>
+      </div>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <a href={first.href} class="btn-primary btn-lg" data-slot="button">{first.label}</a>
+        <a href={second.href} class="btn-secondary btn-lg" data-slot="button">{second.label}</a>
+      </div>
+    </div>
+  </div>
+</section>

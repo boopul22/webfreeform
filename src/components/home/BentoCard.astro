@@ -1,0 +1,46 @@
+---
+/**
+ * Bento card (site-05 §1 "Card"): soft-lime icon top left, tag top right, 20/24 title, body, optional link,
+ * and an optional mini UI in the "vignette" slot that runs into the bottom edge and fades out.
+ */
+import Icon, { type IconName } from "../marketing/Icon.astro";
+interface Props {
+  icon: IconName;
+  title: string;
+  tag?: "No setup" | "Optional";
+  href?: string;
+  linkLabel?: string;
+  /** Gentle tilt from 640px up (at most two cards on the page). */
+  tilt?: "l" | "r";
+  /** Let the vignette run into the bottom edge and fade out (big cards). Small cards keep it whole. */
+  fade?: boolean;
+  class?: string;
+}
+const { icon, title, tag, href, linkLabel, tilt, fade = false, class: className } = Astro.props;
+const external = href ? /^https?:\/\//.test(href) : false;
+const hasVignette = Astro.slots.has("vignette");
+---
+<li class:list={["card flex min-w-0 flex-col overflow-hidden p-4 sm:p-6", tilt === "l" && "home-tilt-l", tilt === "r" && "home-tilt-r", className]}>
+  <div class="flex items-start justify-between gap-3">
+    <Icon name={icon} class="size-5 text-soft-lime" />
+    {tag && <span class="home-tag">{tag}</span>}
+  </div>
+  <h3 class="home-h3 mt-4">{title}</h3>
+  <p class="mt-2 t-body text-fog"><slot /></p>
+  {href && (
+    <p class="mt-3">
+      <a href={href} rel={external ? "noopener" : undefined} class="inline-flex items-center gap-1 t-body font-[510] text-soft-lime hover:text-paper pointer-coarse:min-h-11">
+        {linkLabel}
+        <Icon name={external ? "external" : "arrowRight"} class="size-3.5" />
+      </a>
+    </p>
+  )}
+  {hasVignette && fade && (
+    <div class="home-fade -mx-4 mt-auto -mb-4 pt-6 sm:-mx-6 sm:-mb-6" aria-hidden="true">
+      <div class="px-4 sm:px-6"><slot name="vignette" /></div>
+    </div>
+  )}
+  {hasVignette && !fade && (
+    <div class="mt-auto pt-6" aria-hidden="true"><slot name="vignette" /></div>
+  )}
+</li>

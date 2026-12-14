@@ -1,0 +1,83 @@
+---
+/**
+ * Progressive enhancement for forms marked data-wff-ajax.
+ * Without JS the form posts normally to /submit and the API redirects to /thanks.
+ * With JS it posts JSON with fetch, shows a status message and optionally the raw JSON.
+ *
+ * Markup contract:
+ *   <form data-wff-ajax action="/submit" method="POST" [data-json-target="id-of-pre"]>
+ *     ... <p data-form-status aria-live="polite"></p> ... <button type="submit">
+ */
+---
+<script>
+  type ApiResponse = { success?: boolean; message?: string };
+
+  document.querySelectorAll<HTMLFormElement>("form[data-wff-ajax]").forEach((form) => {
+    const status = form.querySelector<HTMLElement>("[data-form-status]");
+    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const jsonTarget = form.dataset.jsonTarget ? document.getElementById(form.dataset.jsonTarget) : null;
+
+    const show = (kind: "ok" | "error" | "busy", text: string) => {
+      if (!status) return;
+      status.textContent = text;
+      status.dataset.kind = kind;
+      // Toast palette (soft tints), same as the dashboard.
+      status.className =
+        "mt-4 rounded-[8px] border px-4 py-3 text-sm leading-5 " +
+        (kind === "ok"
+          ? "border-soft-lime/20 bg-soft-lime/[0.07] text-soft-lime"
+          : kind === "error"
+            ? "border-soft-red/20 bg-soft-red/[0.07] text-soft-red"
+            : "border-transparent bg-white/[0.03] text-mist");
+    };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      const data: Record<string, string> = {};
+      new FormData(form).forEach((value, key) => {
+        if (typeof value !== "string" || key === "redirect") return;
+        data[key] = key in data ? `${data[key]}, ${value}` : value;
+      });
+
+      // The label stays put (no width change); busy state is shown in the status line.
+      if (button) {
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+      }
+      show("busy", "Sending your submission…");
+
+      try {
+        const res = await fetch(form.action, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(data),
+        });
+        let body: ApiResponse | null = null;
+        try {
+          body = (await res.json()) as ApiResponse;
+        } catch {
+          body = null;
+        }
+        if (jsonTarget) {
+          jsonTarget.textContent = body ? JSON.stringify(body, null, 2) : `HTTP ${res.status} (no JSON body)`;
+          jsonTarget.closest("[data-json-panel]")?.classList.remove("hidden");
+        }
+        if (res.ok && body?.success) {
+          show("ok", form.dataset.successMessage ?? "Thanks! Your submission was sent.");
+          form.reset();
+        } else {
+          show("error", body?.message ?? `Something went wrong (HTTP ${res.status}). Please try again.`);
+        }
+      } catch {
+        show("error", "We could not reach the server. Check your connection and try again.");
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.removeAttribute("aria-busy");
+        }
+      }
+    });
+  });
+</script>

@@ -1,0 +1,29 @@
+---
+/**
+ * One section of a legal page inside the LegalPage reading article: an h2 with an id (it must be in the page's
+ * `headings` list), the formal text, then the "In plain words" summary as a callout, then any side figure and
+ * full-width extras (worked examples, paired lists) in reading order.
+ *
+ *   <LegalSection title={s.account} id="account">
+ *     <ul>…formal text…</ul>
+ *     <Fragment slot="plain"><strong>In plain words:</strong> …</Fragment>
+ *     <Figure slot="side" … />        (shown after the formal text)
+ *     <Fragment slot="full">…</Fragment>  (shown last: worked examples, lists)
+ *   </LegalSection>
+ */
+import Callout from "../../blog/Callout.astro";
+
+interface Props {
+  title: string;
+  id: string;
+}
+const { title, id } = Astro.props;
+const hasPlain = Astro.slots.has("plain");
+---
+<h2 id={id}>{title}</h2>
+<slot />
+{hasPlain && (
+  <Callout><p class="[&_strong]:font-[590] [&_strong]:text-paper"><slot name="plain" /></p></Callout>
+)}
+<slot name="side" />
+<slot name="full" />

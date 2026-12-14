@@ -1,0 +1,21 @@
+---
+/** Byline row for cards and the featured post: a small team mark, author, date and reading time. */
+import type { Post } from "../../lib/blog";
+import { formatDate, isoDate, readingMinutes } from "../../lib/blog";
+interface Props {
+  post: Post;
+  class?: string;
+}
+const { post, class: cls } = Astro.props;
+const d = post.data;
+---
+<div class:list={["flex items-center gap-2.5 text-[13px] leading-5", cls]}>
+  <span class="grid size-7 shrink-0 place-items-center rounded-full border border-soft-lime/25 bg-soft-lime/[0.06] text-[10.5px] font-[590] text-soft-lime" aria-hidden="true">WF</span>
+  <span class="min-w-0">
+    <span class="block truncate font-[510] text-mist">{d.author}</span>
+    <span class="block text-ash">
+      <time datetime={isoDate(d.pubDate)}>{formatDate(d.pubDate)}</time>
+      <span aria-hidden="true"> · </span>{readingMinutes(post.body)} min read
+    </span>
+  </span>
+</div>

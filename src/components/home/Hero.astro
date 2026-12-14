@@ -1,0 +1,216 @@
+---
+/**
+ * Home hero: two columns. Left: badge, h1, three facts, the page's lime button, and chips that pick which
+ * screen the app window shows (ARIA tabs: click, arrow keys, Home/End; instant swap; first screen without JS).
+ * Right: HeroApp, a stack of cards with the chosen screen in front, fading out at the bottom. Below: a "works with" strip of guide links.
+ */
+import Button from "../ui/Button.astro";
+import Icon from "../marketing/Icon.astro";
+import { frameworkMarks } from "../../data/frameworkMarks";
+import HeroApp from "./HeroApp.astro";
+import { heroScreens } from "./heroScreens";
+import { SITE, SIGNUP_CTA } from "../../data/site";
+
+interface Props {
+  signupHref: string;
+  frameworks: { name: string; href: string }[];
+}
+const { signupHref, frameworks } = Astro.props;
+
+const points = [
+  { lead: "Keep your HTML.", rest: "Add one hidden access key. No server, no SDK." },
+  { lead: "Only verified inboxes.", rest: "Up to 2 addresses per form on Free, each one confirmed." },
+  { lead: "Spam stays out.", rest: "A honeypot, content filter and AI check by default, captchas when you want them." },
+];
+---
+<section class="relative overflow-hidden" aria-labelledby="home-title">
+  <div class="container-page pt-12 pb-4 sm:pt-16 lg:pt-20 lg:pb-6" data-home-tabs>
+    <div class="grid gap-12 lg:grid-cols-[minmax(0,500px)_minmax(0,1fr)] lg:gap-14">
+      <div class="min-w-0">
+        <h1 id="home-title" data-blur-text="hero" data-blur-step="55" class="home-h1 text-balance lg:text-[46px] lg:leading-[54px]">
+          A Contact Form For Your Website,<br class="max-sm:hidden" /> <span class="home-mark">Straight To Your Inbox.</span>
+        </h1>
+        <p class="mt-5 max-w-[480px] text-[15px] leading-6 text-fog" data-reveal style="--rv-d: 260ms">
+          Add a contact form to your website with plain HTML. WebfreeForm is a free, open-source form backend that
+          emails each submission to addresses you have verified.
+        </p>
+
+        <ul class="mt-7 space-y-3" data-stagger="90" data-stagger-base="320">
+          {points.map((p) => (
+            <li class="flex max-w-[480px] gap-3 text-[15px] leading-6">
+              <Icon name="check" class="mt-1 size-4 shrink-0 text-soft-lime" />
+              <span><strong class="font-[590] text-paper">{p.lead}</strong> <span class="text-fog">{p.rest}</span></span>
+            </li>
+          ))}
+        </ul>
+
+        <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3" data-reveal style="--rv-d: 600ms">
+          <Button variant="primary" size="lg" href={signupHref}>
+            {SIGNUP_CTA}
+            <Icon name="arrowRight" />
+          </Button>
+          <p class="text-xs leading-[18px] text-ash">500 submissions a month free.<br />No credit card.</p>
+        </div>
+
+        <p id="home-tour-label" data-reveal style="--rv-d: 700ms" class="mt-10 text-xs font-[510] tracking-[0.08em] text-ash uppercase">See it in action · pick a screen</p>
+        <div role="tablist" aria-labelledby="home-tour-label" class="mt-3 flex flex-wrap gap-2" data-stagger="35" data-stagger-base="760">
+          {heroScreens.map((t, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`home-tab-${t.id}`}
+              aria-controls={`home-panel-${t.id}`}
+              aria-selected={i === 0 ? "true" : "false"}
+              tabindex={i === 0 ? 0 : -1}
+              class="home-chip pressable relative inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.08] px-3 text-[13px] font-[510] text-fog hover:border-white/[0.16] hover:text-paper pointer-coarse:h-10"
+            >
+              <Icon name="check" class="home-chip-check size-3.5 text-soft-lime" />
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="min-w-0" data-reveal style="--rv-d: 250ms">
+        <HeroApp />
+      </div>
+    </div>
+
+    <!-- LogoLoop (after React Bits): framework chips drift sideways in an endless strip, fading at both edges.
+         Pauses on hover or keyboard focus. The second copy is decorative (hidden from screen readers, not tabbable).
+         Reduced motion: no drift, the chips simply wrap and centre. -->
+    <div class="mt-6 lg:mt-8">
+      <p class="text-center text-sm text-fog">Works With <span class="home-mark">The Stack You Already Use</span></p>
+      <div class="logo-loop mt-6">
+        <div class="logo-track">
+          {[0, 1].map((copy) => (
+            <ul class="logo-set" aria-hidden={copy === 1 ? "true" : undefined}>
+              {frameworks.map((f) => (
+                <li>
+                  <a href={f.href} tabindex={copy === 1 ? -1 : undefined} class="logo-chip">
+                    <svg viewBox="0 0 24 24" class="size-[18px] shrink-0 fill-current" aria-hidden="true"><path d={frameworkMarks[f.name]} /></svg>
+                    <span>{f.name}</span>
+                    {copy === 0 && <span class="sr-only"> contact form guide</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Hero tabs. On landing the screens play through on their own (a progress line runs around the chosen chip's border), so
+  // visitors see there is more than one screen. Autoplay pauses while the pointer is over the tabs or the app
+  // window, or while a tab has keyboard focus; it stops for good once someone picks a screen, and never runs off
+  // screen, in a background tab, or with reduced motion.
+  const STEP_MS = 3800;
+  document.querySelectorAll<HTMLElement>("[data-home-tabs]").forEach((root) => {
+    const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls") ?? ""));
+    const side = Array.from(root.querySelectorAll<HTMLElement>("[data-side]"));
+    let current = Math.max(0, tabs.findIndex((t) => t.getAttribute("aria-selected") === "true"));
+    const select = (i: number, focus: boolean) => {
+      current = i;
+      tabs.forEach((t, j) => {
+        const on = i === j;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        panels[j]?.toggleAttribute("data-inactive", !on);
+      });
+      const lit = panels[i]?.dataset.sideFor;
+      side.forEach((s) => s.toggleAttribute("data-on", s.dataset.side === lit));
+      if (focus) tabs[i].focus();
+    };
+
+    // --- autoplay ---
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let stopped = reduce || tabs.length < 2;
+    let timer = 0;
+    let inView = false;
+    let hovering = false;
+    let focused = false;
+    const showProgress = (on: boolean) => {
+      tabs.forEach((t, j) => {
+        t.removeAttribute("data-auto");
+        if (on && j === current) {
+          void t.offsetWidth; // reflow, so the progress line starts again from zero in step with the timer
+          t.setAttribute("data-auto", "");
+        }
+      });
+    };
+    const canRun = () => !stopped && inView && !hovering && !focused && document.visibilityState === "visible";
+    const halt = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+      showProgress(false);
+    };
+    const schedule = () => {
+      halt();
+      if (!canRun()) return;
+      root.style.setProperty("--home-step", `${STEP_MS}ms`);
+      showProgress(true);
+      timer = window.setTimeout(() => {
+        select((current + 1) % tabs.length, false);
+        schedule();
+      }, STEP_MS);
+    };
+    const stop = () => {
+      stopped = true;
+      halt();
+    };
+    if (!stopped) {
+      const io = new IntersectionObserver(([e]) => {
+        inView = !!e?.isIntersecting;
+        if (inView) schedule();
+        else halt();
+      }, { threshold: 0.35 });
+      io.observe(root);
+      document.addEventListener("visibilitychange", () => (document.visibilityState === "visible" ? schedule() : halt()));
+      const watch = [root.querySelector('[role="tablist"]'), root.querySelector(".hero-app")].filter((x): x is Element => !!x);
+      watch.forEach((el) => {
+        el.addEventListener("pointerenter", (e) => {
+          if ((e as PointerEvent).pointerType !== "mouse") return;
+          hovering = true;
+          halt();
+        });
+        el.addEventListener("pointerleave", (e) => {
+          if ((e as PointerEvent).pointerType !== "mouse") return;
+          hovering = false;
+          schedule();
+        });
+      });
+      root.querySelector('[role="tablist"]')?.addEventListener("focusin", () => {
+        focused = true;
+        halt();
+      });
+      root.querySelector('[role="tablist"]')?.addEventListener("focusout", () => {
+        focused = false;
+        schedule();
+      });
+    }
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => {
+        stop();
+        select(i, false);
+      });
+      tab.addEventListener("keydown", (e) => {
+        const last = tabs.length - 1;
+        const next =
+          e.key === "ArrowRight" || e.key === "ArrowDown" ? (i === last ? 0 : i + 1)
+          : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (i === 0 ? last : i - 1)
+          : e.key === "Home" ? 0
+          : e.key === "End" ? last
+          : -1;
+        if (next < 0) return;
+        e.preventDefault();
+        stop();
+        select(next, true);
+      });
+    });
+  });
+</script>
