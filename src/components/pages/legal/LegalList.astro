@@ -1,0 +1,15 @@
+---
+/**
+ * One short list from the formal text inside a legal reading article (for example "Fine To Use WebfreeForm For"
+ * and "Not Allowed"): an h3 and a plain bulleted list. Each item keeps its wording.
+ */
+interface Props {
+  title: string;
+  items: string[];
+}
+const { title, items } = Astro.props;
+---
+<h3>{title}</h3>
+<ul>
+  {items.map((it) => <li>{it}</li>)}
+</ul>

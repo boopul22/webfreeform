@@ -1,0 +1,81 @@
+---
+import { env } from "cloudflare:workers";
+import Base from "../../layouts/Base.astro";
+import { devSnapshot } from "../../server/dev";
+
+if (env.ENVIRONMENT !== "development") return new Response("Not found", { status: 404 });
+const { submissions, outbox } = await devSnapshot(env);
+const time = (ms: unknown) => new Date(Number(ms)).toLocaleString();
+---
+<Base title="Dev inbox · WebfreeForm" index={false}>
+  <main class="container-page py-10 sm:py-14">
+    <header class="mb-10 max-w-3xl">
+      <p class="eyebrow">Development only</p>
+      <h1 class="h-section mt-2">Dev inbox</h1>
+      <p class="lead mt-3">
+        What the queue consumer stored and the emails it would have sent. Nothing leaves this machine.
+        Refresh after submitting the <a class="link" href="/demo">demo form</a>.
+      </p>
+    </header>
+
+    <section aria-labelledby="outbox-heading" class="mb-12">
+      <div class="mb-4 flex items-center gap-3">
+        <h2 id="outbox-heading" class="text-2xl font-[510] tracking-[-0.012em] text-paper">Emails "sent"</h2>
+        <span class="badge-neutral">{outbox.length}</span>
+      </div>
+      {outbox.length === 0 ? (
+        <p class="card p-6 text-fog">Nothing yet.</p>
+      ) : (
+        <ul class="space-y-4">
+          {outbox.map((m: any) => (
+            <li class="card p-5 sm:p-6">
+              <p class="font-[510] break-words text-paper">{m.subject}</p>
+              <dl class="mt-2 grid gap-x-6 gap-y-1 text-sm text-fog sm:grid-cols-2">
+                <div class="min-w-0"><dt class="inline font-[510] text-mist">To </dt><dd class="inline break-all">{m.to_email}</dd></div>
+                <div class="min-w-0"><dt class="inline font-[510] text-mist">From </dt><dd class="inline break-all">{m.from_header}</dd></div>
+                <div class="min-w-0"><dt class="inline font-[510] text-mist">Reply-To </dt><dd class="inline break-all">{m.reply_to ?? "none"}</dd></div>
+                <div class="min-w-0"><dt class="inline font-[510] text-mist">At </dt><dd class="inline">{time(m.created_at)}</dd></div>
+              </dl>
+              <pre class="code-block mt-4 overflow-x-auto text-sm whitespace-pre-wrap">{m.text_body}</pre>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    <section aria-labelledby="subs-heading">
+      <div class="mb-4 flex items-center gap-3">
+        <h2 id="subs-heading" class="text-2xl font-[510] tracking-[-0.012em] text-paper">Submissions stored</h2>
+        <span class="badge-neutral">{submissions.length}</span>
+      </div>
+      {submissions.length === 0 ? (
+        <p class="card p-6 text-fog">Nothing yet.</p>
+      ) : (
+        <div class="card overflow-x-auto">
+          <table class="w-full min-w-[40rem] text-left text-sm">
+            <thead class="border-b border-graphite text-fog">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-[510]">When</th>
+                <th scope="col" class="px-4 py-3 font-[510]">Status</th>
+                <th scope="col" class="px-4 py-3 font-[510]">Email</th>
+                <th scope="col" class="px-4 py-3 font-[510]">Fields</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-graphite">
+              {submissions.map((s: any) => (
+                <tr class="align-top">
+                  <td class="px-4 py-3 whitespace-nowrap text-mist">{time(s.created_at)}</td>
+                  <td class="px-4 py-3">
+                    {s.is_spam ? <span class="badge-danger">spam · {s.spam_reason}</span> : <span class="badge-brand">inbox</span>}
+                  </td>
+                  <td class="px-4 py-3 break-all text-mist">{s.email ?? "—"}</td>
+                  <td class="px-4 py-3"><code class="font-mono text-xs break-all text-mist">{s.fields}</code></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  </main>
+</Base>

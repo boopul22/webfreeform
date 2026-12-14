@@ -1,0 +1,197 @@
+---
+/**
+ * Full plan comparison for /pricing. One sticky header with the plan names (it stays under the site header while
+ * you scroll the groups), then one collapsible <details> per group, each holding a real <table> with its own
+ * screen-reader headers. Cells: true = soft-lime "Included" check, string = a grey limit pill, "soon" = quiet text.
+ * Groups start open; on phones a small script folds all but the first (no JS: everything stays open).
+ */
+import Icon from "../../marketing/Icon.astro";
+import { featureMatrix, formatPrice, plans, type Cell } from "../../../data/plans";
+
+interface Props {
+  /** Href of the Free column's button. */
+  signupHref: string;
+}
+const { signupHref } = Astro.props;
+
+const cap = (t: string) => t.replace(/(^|[\s-])([a-z]+)(?=$|[\s,/.-])/g, (_, a: string, w: string) => a + w[0].toUpperCase() + w.slice(1));
+const sr = (c: Cell) => (c === true ? "Included" : c === false ? "Not included" : c === "soon" ? "Coming soon" : c);
+const head = (id: string) => (id === "selfhost" ? "Self-host" : plans.find((p) => p.id === id)!.name);
+const sub = (id: string) => {
+  const p = plans.find((x) => x.id === id)!;
+  if (p.id === "selfhost") return "Pay Cloudflare";
+  if (p.price.monthly === null) return "Coming soon";
+  if (p.price.monthly === 0) return "$0";
+  return `${formatPrice(p.price.monthly)}/mo · Soon`;
+};
+---
+<div class="pm" data-plan-matrix style="--pm-cols: 4">
+  <div class="pm-head" aria-hidden="true">
+    <div class="pm-grid">
+      <div class="pm-corner">Plans</div>
+      {plans.map((p) => (
+        <div class:list={["pm-hcell", p.featured && "pm-hl"]}>
+          <span class:list={["block text-[13px] leading-4 font-[590] sm:text-[15px] sm:leading-5", p.featured ? "text-lime" : "text-paper"]}>{head(p.id)}</span>
+          <span class="mt-0.5 block text-[11px] leading-4 text-ash sm:text-[12px]">{sub(p.id)}</span>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {featureMatrix.map((g, gi) => (
+    <details class="pm-group" open data-pm-group={gi}>
+      <summary class="pm-summary">
+        <span>{g.group}</span>
+        <span class="text-[12px] font-normal tracking-normal text-ash normal-case">{g.rows.length} rows</span>
+        <Icon name="chevronDown" class="pm-chev ml-auto size-4 text-fog" />
+      </summary>
+      <table class="pm-table">
+        <caption class="sr-only">{g.group}: plan comparison</caption>
+        <colgroup><col class="pm-col-label" />{plans.map(() => <col />)}</colgroup>
+        <thead class="sr-only">
+          <tr>
+            <th scope="col">Feature</th>
+            {plans.map((p) => <th scope="col">{head(p.id)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {g.rows.map((r) => (
+            <tr class="pm-row">
+              <th scope="row" class="pm-label">
+                {cap(r.label)}
+                {r.hint && <span class="mt-0.5 block text-[12px] leading-4 font-normal text-fog max-sm:hidden">{r.hint}</span>}
+              </th>
+              {plans.map((p) => {
+                const c = r.values[p.id];
+                return (
+                  <td class:list={["pm-cell", p.featured && "pm-hl"]}>
+                    <span aria-hidden="true">
+                      {c === true && (
+                        <span class:list={["pm-yes", p.featured && "pm-yes-hl"]}><Icon name="check" class="size-3" strokeWidth={3.25} /></span>
+                      )}
+                      {c === false && <span class="pm-no"><Icon name="x" class="size-3" strokeWidth={2.75} /></span>}
+                      {c === "soon" && <span class="text-[11.5px] leading-4 font-[510] text-ash sm:text-[12.5px]">Soon</span>}
+                      {typeof c === "string" && c !== "soon" && (
+                        <span class:list={["pm-pill", p.featured && "pm-pill-hl"]}>{c}</span>
+                      )}
+                    </span>
+                    <span class="sr-only">{sr(c)}</span>
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  ))}
+
+  <div class="pm-foot">
+    <div class="pm-grid pm-cta-row">
+      <span></span>
+      {plans.map((p) => (
+        <div class:list={["pm-hcell", p.featured && "pm-hl"]}>
+          {p.id === "free" && <a href={signupHref} class="btn-primary pm-cta">Get a key</a>}
+        </div>
+      ))}
+    </div>
+    <p class="pm-foot-note sm:border-t sm:border-white/[0.06]">
+      <span class="pm-legend"><span class="pm-yes"><Icon name="check" class="size-3" strokeWidth={3.25} /></span>Included</span>
+      <span class="pm-legend"><span class="pm-pill">Limit</span>Included, with this limit</span>
+      <span class="pm-legend"><span class="text-[12px] font-[510] text-ash">Soon</span>Built, switching on soon</span>
+    </p>
+  </div>
+</div>
+
+<script>
+  // Phones: fold every group but the first so the table reads as a short list of headings.
+  if (window.matchMedia("(max-width: 639.98px)").matches) {
+    document.querySelectorAll<HTMLDetailsElement>("[data-plan-matrix] details[data-pm-group]").forEach((d) => {
+      if (d.dataset.pmGroup !== "0") d.open = false;
+    });
+  }
+</script>
+
+<style>
+  .pm {
+    --pm-label: 36%;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 16px;
+    background: rgb(255 255 255 / 0.012);
+  }
+  @media (max-width: 639.98px) { .pm { --pm-label: 31%; } }
+  .pm-grid {
+    display: grid;
+    grid-template-columns: var(--pm-label) repeat(var(--pm-cols), minmax(0, 1fr));
+    align-items: end;
+  }
+  /* Sticky plan names: under the site header. No overflow on any ancestor, so sticky works. */
+  .pm-head {
+    position: sticky;
+    top: var(--header-top);
+    z-index: 5;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 16px 16px 0 0;
+    background: rgb(8 9 10 / 0.88);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .pm-corner {
+    padding: 14px 12px;
+    font-size: 11px; line-height: 16px; font-weight: 590; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--color-ash);
+  }
+  .pm-hcell { padding: 12px 4px; text-align: center; }
+  .pm-hl { background: rgb(228 242 34 / 0.045); }
+  .pm-head .pm-hl { border-radius: 0; box-shadow: inset 0 2px 0 var(--color-lime); }
+  @media (min-width: 640px) {
+    .pm-corner { padding: 16px 20px; font-size: 12px; }
+    .pm-hcell { padding: 14px 8px; }
+  }
+
+  .pm-group + .pm-group { border-top: 1px solid rgb(255 255 255 / 0.06); }
+  .pm-summary {
+    display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 12px; cursor: pointer; list-style: none;
+    background: rgb(255 255 255 / 0.025);
+    font-size: 12px; line-height: 16px; font-weight: 590; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-mist);
+  }
+  .pm-summary::-webkit-details-marker { display: none; }
+  @media (hover: hover) and (pointer: fine) { .pm-summary:hover { color: var(--color-paper); } }
+  @media (min-width: 640px) { .pm-summary { padding: 10px 20px; } }
+  .pm-chev { transition: rotate 200ms var(--ease-out); }
+  .pm-group:not([open]) .pm-chev { rotate: -90deg; }
+
+  .pm-table { width: 100%; table-layout: fixed; border-collapse: collapse; text-align: left; }
+  .pm-col-label { width: var(--pm-label); }
+  .pm-row { border-top: 1px solid rgb(255 255 255 / 0.05); }
+  .pm-label {
+    padding: 10px 10px 10px 12px; overflow-wrap: break-word; hyphens: auto; vertical-align: middle;
+    font-size: 12.5px; line-height: 16px; font-weight: 510; color: var(--color-paper);
+  }
+  @media (min-width: 640px) { .pm-label { padding: 12px 20px; font-size: 14px; line-height: 20px; } }
+  .pm-cell { padding: 8px 2px; text-align: center; vertical-align: middle; }
+  @media (min-width: 640px) { .pm-cell { padding: 10px 8px; } }
+
+  .pm-yes, .pm-no {
+    display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 9999px; vertical-align: middle;
+  }
+  .pm-yes { background: rgb(211 217 164 / 0.14); color: var(--color-soft-lime); }
+  .pm-yes-hl { background: var(--color-lime); color: var(--color-void); }
+  .pm-no { background: rgb(255 255 255 / 0.06); color: var(--color-ash); }
+  .pm-pill {
+    display: inline-block; max-width: 100%; border-radius: 9999px; padding: 2px 4px;
+    background: rgb(255 255 255 / 0.06); color: var(--color-mist);
+    font-size: 10.5px; line-height: 13px; font-weight: 590; font-variant-numeric: tabular-nums;
+  }
+  .pm-pill-hl { background: rgb(228 242 34 / 0.12); color: var(--color-paper); }
+  @media (min-width: 640px) { .pm-pill { padding: 3px 10px; font-size: 12.5px; line-height: 16px; } }
+
+  .pm-foot { border-top: 1px solid rgb(255 255 255 / 0.08); }
+  .pm-foot .pm-grid { align-items: stretch; }
+  @media (max-width: 639.98px) { .pm-cta-row { display: none; } }
+  .pm-foot .pm-hl { display: grid; place-items: center; border-bottom-left-radius: 0; }
+  .pm-foot-note { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 12px; font-size: 12px; line-height: 16px; color: var(--color-fog); }
+  @media (min-width: 640px) { .pm-foot-note { padding: 14px 20px; } }
+  .pm-legend { display: inline-flex; align-items: center; gap: 6px; }
+  .pm-cta { height: 32px; min-height: 0; width: 100%; max-width: 140px; padding-inline: 6px; border-radius: 9999px; font-size: 12.5px; }
+</style>

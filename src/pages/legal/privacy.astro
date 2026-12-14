@@ -1,0 +1,323 @@
+---
+import LegalPage from "../../components/marketing/LegalPage.astro";
+import LegalSection from "../../components/pages/legal/LegalSection.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import Table from "../../components/blog/Table.astro";
+import Figure from "../../components/site/Figure.astro";
+export const prerender = true;
+
+const s = {
+  who: "Who This Privacy Policy Covers",
+  collect: "What We Collect",
+  dont: "What We Don't Do",
+  why: "Why We Use It",
+  retention: "How Long We Keep Form Data",
+  deleting: "Deleting Your Account",
+  processors: "Who Processes It For Us",
+  where: "Where It Is Processed",
+  rights: "Your Rights",
+  changes: "Changes",
+  "privacy-faq": "Privacy Questions And Answers",
+};
+const toc = Object.entries(s).map(([slug, text]) => ({ slug, text }));
+
+const faq = [
+  {
+    q: "Does A Visitor Need An Account To Submit A Form?",
+    a: "No. Visitors fill in the form on the owner's website. They never sign up with us, and submitting a form sets no cookies.",
+  },
+  {
+    q: "Do You Store The Visitor's IP Address?",
+    a: "Not with the submission. We store a keyed hash of it, which we use for rate limits and to block repeat abuse. The raw IP can appear in Cloudflare's Worker logs, which are kept for up to 7 days, and it is sent to the captcha provider when the form uses a captcha.",
+  },
+  {
+    q: "Who Should Tell Visitors How Their Data Is Used?",
+    a: `The website owner. Our <a href="/legal/terms">terms of service</a> make the account holder responsible for telling visitors how their data is used and for having a lawful basis to collect it. A link to the site's own privacy notice next to the form is the usual way to do it.`,
+  },
+  {
+    q: "Do You Use Google Analytics?",
+    a: `Only on this website and only if you press Accept in the cookie banner. Until then nothing from Google loads. We use it to count visits and see which pages help, with Google signals and advertising features turned off. The dashboard and forms built with WebfreeForm never load it. The <a href="/legal/cookies">cookie policy</a> lists the cookies it sets.`,
+  },
+  {
+    q: "Can I Shorten How Long Submissions Are Kept?",
+    a: `Yes. Each form has a data retention setting in the dashboard. You can choose a shorter period than your plan's, such as 7 days, but not a longer one. The <a href="/docs/help/security-privacy">form data handling reference</a> lists every field we store.`,
+  },
+  {
+    q: "Does This Policy Cover My Self-Hosted Copy?",
+    a: "No. On a self-hosted copy you run the service, you choose the settings and you write your own policy.",
+  },
+];
+---
+<LegalPage
+  title="WebfreeForm Privacy Policy"
+  slug="privacy"
+  updated="2026-12-14"
+  headings={toc}
+  faq={faq}
+  description="The WebfreeForm privacy policy: what our contact form backend collects from account holders and visitors, why, how long we keep it and how to delete it."
+>
+  <p slot="lead">
+    The WebfreeForm privacy policy explains what happens to personal data when you use our form backend, whether you
+    run the forms or fill one in. Each section has the formal text first and a short plain-words summary after it. A
+    worked example and a Q&amp;A near the end show how it applies to a single contact form submission.
+  </p>
+  <p slot="intro">
+    This policy covers the hosted WebfreeForm service at webfreeform.com, app.webfreeform.com and api.webfreeform.com.
+    It describes what the code does today. If you self-host WebfreeForm, you run your own copy, you decide what it
+    keeps, and this policy does not apply to it.
+  </p>
+
+  <LegalSection title={s.who} id="who">
+    <ul>
+      <li><strong>Account holders</strong> sign up to create forms and receive their submissions.</li>
+      <li><strong>Recipients</strong> are email addresses an account holder links to a form. Each one confirms by clicking a link before it gets any email.</li>
+      <li>
+        <strong>Visitors</strong> fill in a form on a website that uses WebfreeForm. The website owner decides what the
+        form asks for and why. We store and deliver those submissions on the owner's behalf.
+      </li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> three kinds of people meet WebfreeForm. Account holders build forms, recipients get the emails, and visitors
+    type into the forms. A visitor's message belongs to the website they wrote to. We only look after it.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.collect} id="collect">
+    <h3>From Account Holders</h3>
+    <ul>
+      <li>Your email address, and your name if you give one.</li>
+      <li>
+        If you sign in with Google: the name, email address and profile picture link Google shares with us, and the
+        sign-in tokens Google issues. We store those tokens encrypted and do not call any other Google service with them.
+      </li>
+      <li>Your forms and their settings, and the linked email addresses you add, with their status (pending, verified, unsubscribed or bounced).</li>
+      <li>
+        A record of each signed-in session, including the IP address and browser user agent it was created from. The
+        session itself lives in a cookie (see the <a href="/legal/cookies">cookie policy</a>).
+      </li>
+      <li>A monthly count of submissions per account, used for plan limits.</li>
+    </ul>
+    <h3>From Visitors, When They Submit A Form</h3>
+    <ul>
+      <li>The form's fields, as submitted.</li>
+      <li>The address of the page the form was sent from, the browser's user agent and the country Cloudflare reports for the connection.</li>
+      <li>
+        A keyed hash of the IP address, made with a secret only our servers hold. We use it for rate limits and to block
+        repeat abuse. We do not store the IP address itself with the submission.
+      </li>
+    </ul>
+    <h3>From People Who Read This Website</h3>
+    <p>
+      This covers webfreeform.com, including the docs. The dashboard and the submit endpoint load no analytics.
+    </p>
+    <ul>
+      <li>
+        <strong>Cloudflare Web Analytics, on every visit:</strong> the page you opened, the page that linked you here, your
+        browser and device type, your country and how fast the page loaded. It sets no cookies and stores nothing on your
+        device, and Cloudflare says it doesn't build a profile of you or fingerprint your browser.
+      </li>
+      <li>
+        <strong>Google Analytics, only if you press Accept in the cookie banner:</strong> the pages you view, how you
+        arrived, your device, browser and approximate location, and a random ID in the <code>_ga</code> cookies that lets
+        Google Analytics recognise a returning visit. Google says it uses the IP address to estimate location and doesn't
+        log or store it. We have turned off Google signals and advertising features.
+      </li>
+    </ul>
+    <p>
+      If the website owner has turned on a captcha (Cloudflare Turnstile, hCaptcha or Google reCAPTCHA), we send the
+      captcha token and the visitor's IP address to that provider to check the token. We do not keep the IP address
+      afterwards.
+    </p>
+    <p>
+      Every form has an AI spam check, which is on unless the website owner turns it off. For each submission that passed
+      the other spam checks, we send its subject and field values, cut to 2,000 characters, to OpenRouter. OpenRouter passes
+      them to Jev, a model made by TypeSafe, which answers whether the message looks like spam. We don't send the visitor's
+      IP address, browser details or anything about the owner's account. We ask OpenRouter for zero data retention, so the
+      text is not stored once the answer comes back and is not used to train models. OpenRouter screens requests for
+      abuse and may keep content that its screening flags, where the law requires it.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> for account holders we keep your email address, your forms and a record of where you are signed in. For
+    visitors we keep what they typed and a little context about the request, such as the page and country. We never
+    store a visitor's IP address with the submission, only a scrambled version of it that we use to spot repeat abuse.</Fragment>
+
+    <Fragment slot="full">
+      <h3>Worked Example: One Contact Form Submission</h3>
+      <p>
+        Say a visitor fills in a contact form on <code>example.com</code> with their name, email address and a message,
+        and the site's owner is on the Free plan with no captcha. We save the submission as one record, like the one below.
+      </p>
+      <Figure
+        src="/images/legal/privacy/privacy-policy-what-a-submission-stores"
+        alt="Record from the WebfreeForm privacy policy example: form fields, page address, country and an IP hash"
+        width={1600}
+        height={900}
+        sizes="(min-width: 768px) 720px, 100vw"
+        caption="The record one contact form submission creates. The IP address is kept only as a keyed hash."
+      />
+      <p>From there, this is what happens to the data:</p>
+      <ul>
+        <li>We store the three fields, the time, the page address, the browser's user agent, the country Cloudflare reports and a keyed hash of the visitor's IP address.</li>
+        <li>Each verified recipient of that form gets one email with the three fields. Pressing Reply in that email answers the visitor.</li>
+        <li>The account holder can read the submission in the dashboard, export it as CSV or delete it.</li>
+        <li>After 30 days the clean-up job deletes it. It can stay in the database's recovery history for up to 30 days more, and request details can stay in Cloudflare's Worker logs for up to 7 days.</li>
+      </ul>
+      <p>
+        If the owner had turned on a captcha, the captcha token and the visitor's IP address would also go to the captcha
+        provider for checking, and we would not keep the IP afterwards.
+      </p>
+    </Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.dont} id="dont">
+    <ul>
+      <li>We don't sell personal data or use it for advertising.</li>
+      <li>We don't let the AI spam check's providers store submissions or train models on them.</li>
+      <li>We don't put tracking pixels or click tracking in emails.</li>
+      <li>We don't use advertising cookies. Analytics cookies are set only if you accept them on this website, and never on the dashboard or on forms built with WebfreeForm.</li>
+      <li>We don't send submission emails to an address until its owner has confirmed it.</li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> your data and your visitors' data are used to run the forms and nothing else. Nobody gets
+    an email from us they didn't confirm.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.why} id="why">
+    <ul>
+      <li>To store submissions, show them in the dashboard and email them to the form's verified recipients. For visitor data we act on the website owner's instructions.</li>
+      <li>To sign you in and keep your account secure.</li>
+      <li>To detect and stop spam and abuse, which protects every account's ability to receive email.</li>
+      <li>To apply plan limits and send service emails, such as sign-in links, confirmation links and the notices at 80% and 100% of your monthly limit.</li>
+      <li>
+        To see which pages help people, so we can improve the website and docs. Cloudflare Web Analytics runs on our
+        legitimate interest, because it stores nothing on your device. Google Analytics runs only with your consent, which
+        you can withdraw at any time from "Cookie settings" at the bottom of every page.
+      </li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> we use the data to deliver submissions, keep your account safe, keep spam out and count
+    submissions against your plan. The only emails we send you are ones the service needs. Visit counts help us fix
+    pages, and Google Analytics only runs if you said yes.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.retention} id="retention">
+    <ul>
+      <li>
+        Submissions are deleted automatically when their retention period ends: 30 days on the Free plan and 1 year on
+        paid plans.
+      </li>
+      <li>Submissions flagged as spam are deleted after 7 days.</li>
+      <li>
+        A clean-up job runs every five minutes and deletes expired submissions in batches, together with their delivery
+        records, so a submission is removed shortly after its period ends. The form owner can also delete submissions
+        from the dashboard at any time.
+      </li>
+      <li>A submission waits in a Cloudflare queue until it is saved and emailed. If delivery keeps failing, the job can stay in a failed-jobs queue for up to 4 days (Cloudflare's default) before it is discarded.</li>
+      <li>Sessions are deleted when you sign out or when they expire, about 30 days after you last used them. Sign-in links expire after 15 minutes and confirmation links after 24 hours; expired ones are deleted by the same clean-up job.</li>
+      <li>IP blocks set by our rate limits last one hour. Sign-in rate-limit counters, which are keyed by IP address or by a hash of your email address, are deleted after a day without activity.</li>
+      <li>Linked email addresses stay until the account holder removes them. If a recipient unsubscribes, we keep the address with an "unsubscribed" mark so it gets no more email.</li>
+      <li>
+        Google Analytics keeps visit data for 2 months, then deletes it. Its cookies stay on your device for up to 13
+        months unless you reject analytics or clear them sooner. Cloudflare Web Analytics keeps visit counts under
+        Cloudflare's own retention rules.
+      </li>
+      <li>
+        Our database keeps a point-in-time recovery history for 30 days (Cloudflare D1 Time Travel). Data we delete can
+        remain in that history for up to 30 days before it is gone for good.
+      </li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> on the Free plan a submission lasts 30 days and spam lasts 7. Short-lived copies in queues,
+    logs and backups disappear within days or weeks after that. Sign-in sessions last about 30 days from when you last
+    used them.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.deleting} id="deleting">
+    <p>
+      You can delete your account from the dashboard. It takes effect at once: your forms stop accepting submissions, you
+      are signed out on every device, and the account can no longer sign in. There is no grace period and no way to undo
+      it from the dashboard.
+    </p>
+    <p>
+      Submissions you already received are still deleted when their retention period ends. Your account record, form
+      settings and linked email addresses stay in our database after deletion, because the job that erases them is not
+      built yet. If you want them erased now, <a href="/contact">contact us</a> and we will do it by hand.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> deleting your account switches everything off straight away. Old submissions still expire on
+    their normal schedule. Your account details stay in our database until you ask us to erase them, because that part
+    isn't automated yet.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.processors} id="processors">
+    <Table>
+      <thead>
+        <tr><th>Provider</th><th>What for</th><th>When</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Cloudflare</td>
+          <td>Hosting and all storage: Workers, D1 (database), KV (cache), Queues, Email Sending, rate limiting and Worker logs. Also cookieless visit counts on this website (Web Analytics).</td>
+          <td>Always</td>
+        </tr>
+        <tr>
+          <td>Google</td>
+          <td>Sign-in, and Google Analytics on this website</td>
+          <td>Sign-in only if you choose "Sign in with Google". Analytics only if you accept analytics cookies.</td>
+        </tr>
+        <tr>
+          <td>The captcha provider the form owner picked (Cloudflare Turnstile, hCaptcha or Google reCAPTCHA)</td>
+          <td>Checking the captcha on a submission</td>
+          <td>Only for forms with a captcha turned on</td>
+        </tr>
+        <tr>
+          <td>OpenRouter, and TypeSafe through it</td>
+          <td>The AI spam check: Jev, TypeSafe's model, reads a submission's subject and field values and says whether it looks like spam. Zero data retention, no training.</td>
+          <td>For forms with the AI spam check on, which is the default, and only for submissions that passed the other spam checks</td>
+        </tr>
+      </tbody>
+    </Table>
+    <p>
+      We have no billing provider, because paid plans are not on sale. We will add one to this list before they are.
+      Notification emails also pass through the recipient's own mail provider, as all email does.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> Cloudflare runs and stores everything. Google is involved only if you sign in with Google or
+    accept analytics cookies, and a captcha company only if the form owner chose one. OpenRouter and TypeSafe read a
+    submission's text for the spam check and don't keep it.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.where} id="where">
+    <p>
+      The service runs on Cloudflare's global network. We have not restricted our database or logs to a particular region,
+      so your data may be stored or processed in any country where Cloudflare operates, including outside your own.
+      Cloudflare keeps our Worker logs for up to 7 days for debugging. Those logs can include request details such as IP
+      addresses; we strip query strings from them.
+    </p>
+    <p>
+      If you accept analytics cookies, Google may process that data in the United States. Google is certified under the
+      EU-US Data Privacy Framework and its UK extension.
+    </p>
+    <p>
+      The AI spam check sends submission text to OpenRouter and TypeSafe, which may process it in a country other than
+      yours.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> your data can be stored in any country where Cloudflare has servers, not only your own.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.rights} id="rights">
+    <p>
+      Depending on where you live, you may have the right to access, correct, export or delete your personal data, and to
+      object to some processing. In the dashboard you can export submissions as CSV, delete submissions and forms, remove
+      linked emails and delete your account. For anything else, <a href="/contact">contact us</a>.
+    </p>
+    <p>
+      Visitors: the website owner controls your submission, so ask them first. If you can't reach them, contact us and we
+      will help. Recipients: every notification email has a one-click unsubscribe link, and it works without signing in.
+    </p>
+    <p>
+      Website readers: you can change your analytics choice at any time from "Cookie settings" at the bottom of every
+      page. If you withdraw consent, Google Analytics stops loading and we delete its cookies from this site.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> account holders can export and delete most things themselves in the dashboard. Visitors should
+    ask the website owner first. Anyone who gets notifications can stop them with one click.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.changes} id="changes">
+    <p>We will post any change to this policy on this page and update the date at the top.</p>
+  </LegalSection>
+
+  <ProseFaq id="privacy-faq" title={s["privacy-faq"]} items={faq} />
+</LegalPage>

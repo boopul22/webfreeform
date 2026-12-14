@@ -1,0 +1,191 @@
+---
+/**
+ * /blog (page 1) and /blog/2, /blog/3 … Twelve posts a page, newest first.
+ * Page 1: header with topic chips, the featured post (the newest with `featured: true`, else the newest) as a wide
+ * card with its cover, then the rest as a card grid. Later pages: header and grid only.
+ */
+import type { GetStaticPaths, PaginateFunction } from "astro";
+import Marketing from "../../layouts/Marketing.astro";
+import Section from "../../components/ui/Section.astro";
+import SplitHeader from "../../components/kit/SplitHeader.astro";
+import CtaBand from "../../components/marketing/CtaBand.astro";
+import PostCard from "../../components/blog/PostCard.astro";
+import PostCover from "../../components/blog/PostCover.astro";
+import PostMeta from "../../components/blog/PostMeta.astro";
+import Icon from "../../components/marketing/Icon.astro";
+import { BLOG_PAGE_SIZE, getPosts, postHref, tagHref, tagIndex, tagSlug, type Post } from "../../lib/blog";
+import { breadcrumbLd, webPageLd } from "../../lib/seo";
+
+export const prerender = true;
+
+export const getStaticPaths = (async ({ paginate }: { paginate: PaginateFunction }) => {
+  const posts = await getPosts();
+  const featured = posts.find((p) => p.data.featured) ?? posts[0];
+  const rest = posts.filter((p) => p !== featured);
+  return paginate(rest, { pageSize: BLOG_PAGE_SIZE, props: { featured, tags: tagIndex(posts), total: posts.length, all: posts } });
+}) satisfies GetStaticPaths;
+
+const { page, featured, tags, total, all } = Astro.props as {
+  page: { data: Post[]; currentPage: number; lastPage: number; url: { prev?: string; next?: string } };
+  featured?: Post;
+  tags: ReturnType<typeof tagIndex>;
+  total: number;
+  all: Post[];
+};
+const first = page.currentPage === 1;
+const path = first ? "/blog" : `/blog/${page.currentPage}`;
+const title = first ? "Form Backend Blog: Contact Form Guides | WebfreeForm" : `Form Backend Blog, Page ${page.currentPage} | WebfreeForm`;
+const description =
+  "Guides from WebfreeForm on contact forms for static sites, stopping form spam, email delivery and running an open-source form backend.";
+const jsonLd = [
+  webPageLd({ title: "WebfreeForm Blog", path, type: "CollectionPage" }),
+  breadcrumbLd([{ name: "Blog", path: "/blog" }, ...(first ? [] : [{ name: `Page ${page.currentPage}`, path }])]),
+];
+const chip = "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors";
+---
+<Marketing title={title} description={description} jsonLd={jsonLd}>
+  <style is:inline set:html=".topic-scroll{scrollbar-width:none}.topic-scroll::-webkit-scrollbar{display:none}.featured-cover img{object-position:left center}.topic-chip{border-color:transparent;color:var(--color-mist)}.topic-chip .topic-n{color:var(--color-ash)}.topic-chip:hover{background:rgb(255 255 255/.04);color:var(--color-paper)}.topic-chip[data-active]{border-color:rgb(228 242 34/.4);background:rgb(228 242 34/.1);color:var(--color-lime)}.topic-chip[data-active] .topic-n{color:rgb(228 242 34/.7)}.post-item{animation:post-in .3s ease-out both}@keyframes post-in{from{opacity:0;translate:0 6px}}@media (prefers-reduced-motion:reduce){.post-item{animation:none}}"></style>
+  <section class="container-page pt-14 pb-10 sm:pt-20">
+    <SplitHeader as="h1" eyebrow="Blog" title="Form Backend Blog: Guides For Website Forms" mark="Guides For Website Forms">
+      <p>Practical guides on contact forms for static sites, form spam, email delivery and self-hosting, written by the people who build WebfreeForm.</p>
+    </SplitHeader>
+    {tags.length > 0 && (
+      /* One long pill: topics on the left, RSS on the right, both 18px in from the pill's edge. Phones scroll it sideways. */
+      <nav aria-label="Blog topics" class="topic-bar mt-10 flex items-center gap-3 rounded-full border border-white/[0.08] bg-white/[0.02] p-1.5">
+        <ul class="topic-scroll flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
+          <li class="shrink-0">
+            <a href="/blog" data-topic="all" data-label="Latest Posts" data-active={first ? "" : undefined} aria-current={first ? "page" : undefined} class:list={[chip, "topic-chip"]}>
+              All posts <span class="topic-n tabular-nums">{total}</span>
+            </a>
+          </li>
+          {tags.map((t) => (
+            <li class="shrink-0">
+              <a href={tagHref(t.tag)} data-topic={t.slug} data-label={`Posts About ${t.tag}`} class:list={[chip, "topic-chip"]}>
+                {t.tag} <span class="topic-n tabular-nums">{t.posts.length}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <span class="h-5 w-px shrink-0 bg-white/[0.08] max-sm:hidden" aria-hidden="true"></span>
+        <a href="/blog/rss.xml" class:list={[chip, "shrink-0 border-transparent text-ash hover:text-paper max-sm:hidden"]}>
+          <Icon name="sparkle" class="size-3.5" /> RSS feed
+        </a>
+      </nav>
+    )}
+  </section>
+
+  {total === 0 && (
+    <Section space="md">
+      <p class="t-read text-fog">The first posts are on their way. Meanwhile, the <a href="/docs" class="link">docs</a> cover every feature.</p>
+    </Section>
+  )}
+
+  {first && featured && (
+    <section class="container-page" aria-labelledby="featured-title" data-featured-section>
+      <article class="featured-card group relative grid overflow-hidden rounded-[20px] border border-white/[0.08] bg-carbon transition-colors duration-300 hover:border-white/[0.16] xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <PostCover post={featured} eager sizes="(min-width: 1280px) 680px, (min-width: 1024px) 960px, 100vw" class="featured-cover max-xl:border-b xl:aspect-auto xl:h-full xl:border-r border-white/[0.06]" />
+        <div class="flex flex-col p-6 sm:p-8">
+          <p class="flex flex-wrap items-center gap-2 text-[12.5px] font-[510]">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-lime px-2.5 py-0.5 text-void"><Icon name="sparkle" class="size-3" /> Featured</span>
+            {featured.data.tags[0] && <a href={tagHref(featured.data.tags[0])} class="relative z-10 rounded-full bg-soft-lime/[0.08] px-2.5 py-0.5 text-soft-lime hover:bg-soft-lime/[0.14]">{featured.data.tags[0]}</a>}
+          </p>
+          <h2 id="featured-title" class="mt-4 font-display text-[24px] leading-[32px] font-[510] tracking-[-0.02em] text-paper text-balance sm:text-[28px] sm:leading-[36px]">
+            <a href={postHref(featured)} class="after:absolute after:inset-0 group-hover:text-lime">{featured.data.title}</a>
+          </h2>
+          <p class="mt-3 line-clamp-3 text-[15px] leading-6 text-fog">{featured.data.description}</p>
+          <div class="mt-auto flex flex-wrap items-end justify-between gap-4 pt-6">
+            <PostMeta post={featured} />
+            <span class="inline-flex items-center gap-1.5 text-sm font-[510] text-paper group-hover:text-lime" aria-hidden="true">Read the post <Icon name="arrowRight" class="size-4" /></span>
+          </div>
+        </div>
+      </article>
+    </section>
+  )}
+
+  {page.data.length > 0 && (
+    <Section space="md" aria-labelledby="latest-title">
+      <div class="flex items-end justify-between gap-4">
+        <h2 id="latest-title" class="home-h2" data-list-title>{first ? "Latest Posts" : `Posts, Page ${page.currentPage}`}</h2>
+        <p class="text-[13.5px] text-ash tabular-nums" data-list-count aria-live="polite">{page.data.length} {page.data.length === 1 ? "post" : "posts"}</p>
+      </div>
+      {/* Page 1 holds every post so the topic filter can show all of a topic in place: the featured post and posts
+          past this page are in the list but hidden until a topic is picked. */}
+      <ul class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-post-list>
+        {(first ? all : page.data).map((p) => {
+          const isFeatured = first && p === featured;
+          const extra = first && !isFeatured && !page.data.includes(p);
+          return (
+            <li class="post-item flex" data-tags={p.data.tags.map(tagSlug).join(" ")} data-featured={isFeatured ? "" : undefined} data-extra={extra ? "" : undefined} hidden={isFeatured || extra}>
+              <PostCard post={p} />
+            </li>
+          );
+        })}
+      </ul>
+      <p class="mt-8 hidden text-fog" data-list-empty>No posts on this topic yet.</p>
+      {page.lastPage > 1 && (
+        <nav aria-label="Blog pages" data-pager class="mt-12 flex items-center justify-between gap-4 border-t border-white/[0.06] pt-6 text-sm">
+          {page.url.prev ? <a href={page.url.prev} class="btn-ghost btn-sm">← Newer posts</a> : <span />}
+          <span class="text-ash tabular-nums">Page {page.currentPage} of {page.lastPage}</span>
+          {page.url.next ? <a href={page.url.next} class="btn-ghost btn-sm">Older posts →</a> : <span />}
+        </nav>
+      )}
+    </Section>
+  )}
+
+  <CtaBand />
+</Marketing>
+
+<script>
+  // Topic chips filter the list in place (no page load). Each chip is still a link to its tag page, so it works
+  // without JavaScript and search engines see the tag pages. The choice is kept in ?topic=<slug>.
+  const chips = [...document.querySelectorAll<HTMLAnchorElement>(".topic-chip[data-topic]")];
+  const items = [...document.querySelectorAll<HTMLLIElement>("[data-post-list] > li")];
+  const featured = document.querySelector<HTMLElement>("[data-featured-section]");
+  const title = document.querySelector<HTMLElement>("[data-list-title]");
+  const count = document.querySelector<HTMLElement>("[data-list-count]");
+  const empty = document.querySelector<HTMLElement>("[data-list-empty]");
+  const pager = document.querySelector<HTMLElement>("[data-pager]");
+  const firstTitle = title?.textContent ?? "";
+  const known = new Set(chips.map((c) => c.dataset.topic));
+
+  const apply = (topic: string, push: boolean) => {
+    const all = topic === "all";
+    chips.forEach((c) => {
+      const on = c.dataset.topic === topic;
+      c.toggleAttribute("data-active", on);
+      c.setAttribute("aria-pressed", String(on));
+      c.removeAttribute("aria-current");
+    });
+    let shown = 0;
+    for (const li of items) {
+      const show = all ? !("featured" in li.dataset) && !("extra" in li.dataset) : (li.dataset.tags ?? "").split(" ").includes(topic);
+      li.hidden = !show;
+      if (show) shown++;
+    }
+    if (featured) featured.hidden = !all;
+    if (pager) pager.hidden = !all;
+    const chip = chips.find((c) => c.dataset.topic === topic);
+    if (title) title.textContent = all ? firstTitle : chip?.dataset.label ?? firstTitle;
+    if (count) count.textContent = `${shown} ${shown === 1 ? "post" : "posts"}`;
+    empty?.classList.toggle("hidden", shown > 0);
+    if (push) {
+      const url = new URL(location.href);
+      if (all) url.searchParams.delete("topic");
+      else url.searchParams.set("topic", topic);
+      history.replaceState(null, "", url);
+    }
+  };
+
+  if (items.length) {
+    chips.forEach((c) => {
+      c.setAttribute("role", "button");
+      c.addEventListener("click", (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // new tab still opens the tag page
+        e.preventDefault();
+        apply(c.dataset.topic ?? "all", true);
+      });
+    });
+    const start = new URL(location.href).searchParams.get("topic");
+    if (start && known.has(start)) apply(start, false);
+  }
+</script>

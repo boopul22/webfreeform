@@ -1,0 +1,217 @@
+---
+/**
+ * The one comparison table used across the site (owner, 13 Dec 2026: "use a consistent comparison table like the
+ * homepage"). Same look as the home "Where WebfreeForm Wins" table:
+ *   header   column name, an optional big figure (e.g. free submissions a month) and a small label under it;
+ *            the highlighted column is tinted lime and gets a label tab above it
+ *   groups   a tinted section row, then feature rows
+ *   cells    ✓ (filled square), ✗ (muted square), "Coming soon", – (not documented), and/or short text,
+ *            with an optional source link under it
+ *   footer   optional: a link on the left, one action per column
+ * Cell shorthand: true, false, null (not documented), "soon", or a string. Or an object for text + mark + source.
+ */
+import Icon from "./Icon.astro";
+import ComingSoon from "../ui/ComingSoon.astro";
+
+export type Mark = boolean | null | "soon";
+export type CellObj = { mark?: Mark; text?: string; source?: string; sourceLabel?: string; sr?: string };
+export type Cell = Mark | string | CellObj;
+export interface Column {
+  name: string;
+  /** Header name with <wbr> break hints for narrow screens (trusted, static markup). */
+  short?: string;
+  figure?: string;
+  figureLabel?: string;
+  highlight?: boolean;
+  href?: string;
+  cta?: string;
+  ctaLabel?: string;
+}
+export interface Row {
+  label: string;
+  hint?: string;
+  cells: Cell[];
+}
+export interface Group {
+  title?: string;
+  rows: Row[];
+}
+interface Props {
+  caption: string;
+  columns: Column[];
+  groups: Group[];
+  /** Text on the tab above the highlighted column. */
+  flag?: string;
+  /** Header of the label column. */
+  corner?: string;
+  footerLink?: { href: string; label: string; short?: string };
+  /** Below this width the table scrolls sideways (for long text cells), e.g. "44rem". */
+  minWidth?: string;
+  /** Width of the label column, in % of the table. */
+  labelWidth?: number;
+}
+const { caption, columns, groups, flag, corner = "Features", footerLink, minWidth, labelWidth = 34 } = Astro.props;
+
+// Row labels are subheadings, so every word starts with a capital (owner rule).
+// Only all-lowercase words change, so names like hCaptcha, reCAPTCHA and v3 keep their own casing.
+const cap = (t: string) => t.replace(/(^|[\s-])([a-z]+)(?=$|[\s,/.-])/g, (_, a: string, w: string) => a + w[0].toUpperCase() + w.slice(1));
+const norm = (c: Cell): CellObj => {
+  if (c === true || c === false || c === null || c === "soon") return { mark: c };
+  if (typeof c === "string") return { text: c };
+  return c;
+};
+const srOf = (col: Column, c: CellObj) =>
+  c.sr ??
+  `${col.name}: ${[c.mark === true ? "Yes" : c.mark === false ? "No" : c.mark === null ? "Not documented" : c.mark === "soon" ? "Coming soon" : "", c.text]
+    .filter(Boolean)
+    .join(", ")}`;
+const hl = columns.findIndex((c) => c.highlight);
+const dataW = (100 - labelWidth) / columns.length;
+// A tab can't follow a table that scrolls sideways, so scrolling tables don't get one.
+const flagLeft = hl >= 0 && !minWidth ? `${labelWidth + dataW * hl + dataW / 2}%` : undefined;
+const hasFooter = !!footerLink || columns.some((c) => c.href);
+const host = (u: string) => {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return u;
+  }
+};
+---
+<div class:list={["relative", flag && flagLeft && "mt-10"]}>
+  {flag && flagLeft && <span class="cmpt-flag" style={`left:${flagLeft}`} aria-hidden="true">{flag}</span>}
+  <div
+    class:list={["rounded-[14px] border border-white/[0.08]", minWidth ? "relative overflow-x-auto" : "overflow-hidden"]}
+    {...(minWidth ? { tabindex: 0, role: "region", "aria-label": `${caption}, scrolls sideways` } : {})}
+  >
+    <table class="w-full table-fixed border-collapse text-left" style={minWidth ? `min-width:${minWidth}` : undefined}>
+      <caption class="sr-only">{caption}</caption>
+      <colgroup><col style={`width:${labelWidth}%`} />{columns.map(() => <col />)}</colgroup>
+      <thead>
+        <tr class="border-b border-white/[0.08]">
+          <th scope="col" class="px-3 pb-3 align-bottom sm:px-5">
+            <span class="text-[11px] font-[590] tracking-[0.08em] text-ash uppercase sm:text-xs">{corner}</span>
+          </th>
+          {columns.map((c) => (
+            <th scope="col" class:list={["px-1 py-2.5 text-center align-bottom sm:py-3", c.highlight && "cmpt-hl"]}>
+              {flag && c.highlight && !flagLeft && <span class="cmpt-flag-in" aria-hidden="true">{flag}</span>}
+              <span class:list={["block text-[12.5px] leading-4 font-[590] sm:text-sm", c.highlight ? "text-paper" : "text-mist"]}>
+                {c.short ? <Fragment set:html={c.short} /> : c.name}
+              </span>
+              {c.figure && (
+                <span class:list={["mt-1.5 block font-display text-[22px] leading-7 font-[590] tracking-[-0.02em] sm:text-[28px] sm:leading-8", c.highlight ? "text-lime" : "text-paper"]}>
+                  {c.figure}
+                </span>
+              )}
+              {c.figureLabel && <span class="block text-[11px] leading-4 font-normal text-ash sm:text-xs">{c.figureLabel}</span>}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      {groups.map((g) => (
+        <tbody>
+          {g.title && (
+            <tr class="bg-white/[0.025]">
+              <th scope="rowgroup" colspan={columns.length + 1} class="px-3 py-1.5 text-[11px] font-[590] tracking-[0.08em] text-mist uppercase sm:px-5 sm:text-xs">
+                {g.title}
+              </th>
+            </tr>
+          )}
+          {g.rows.map((r) => (
+            <tr class="cmpt-row border-t border-white/[0.06]">
+              <th scope="row" class="px-3 py-2 align-middle text-[12.5px] leading-4 font-[510] text-paper sm:px-5 sm:text-sm sm:leading-5">
+                {cap(r.label)}
+                {r.hint && <span class="mt-0.5 block text-[12px] leading-4 font-normal text-fog">{r.hint}</span>}
+              </th>
+              {columns.map((col, i) => {
+                const c = norm(r.cells[i] ?? null);
+                return (
+                  <td class:list={["px-1.5 py-2 text-center align-middle sm:px-3", col.highlight && "cmpt-hl"]}>
+                    <span aria-hidden="true" class="inline-flex flex-col items-center gap-1">
+                      {c.mark === true && (
+                        <span class:list={["cmpt-box", col.highlight ? "bg-lime text-void" : "bg-paper/85 text-void"]}>
+                          <Icon name="check" class="size-3.5" strokeWidth={3} />
+                        </span>
+                      )}
+                      {c.mark === false && (
+                        <span class="cmpt-box bg-white/[0.07] text-ash"><Icon name="x" class="size-3.5" strokeWidth={2.75} /></span>
+                      )}
+                      {c.mark === null && !c.text && <span class="text-sm text-ash">–</span>}
+                      {c.mark === "soon" && <ComingSoon />}
+                      {c.text && (
+                        <span class:list={["text-[12px] leading-4 font-[510] sm:text-[13px] sm:leading-[18px]", col.highlight ? "text-paper" : "text-fog"]}>{c.text}</span>
+                      )}
+                    </span>
+                    <span class="sr-only">{srOf(col, c)}</span>
+                    {c.source && (
+                      <a
+                        href={c.source}
+                        class="mt-1 block text-[11.5px] leading-4 text-ash underline decoration-smoke underline-offset-2 hover:text-paper"
+                        rel={c.source.startsWith("/") ? undefined : "nofollow noopener"}
+                        aria-label={`Source for ${col.name}, ${cap(r.label)}: ${host(c.source)}`}
+                      >
+                        {c.sourceLabel ?? "Source"}
+                      </a>
+                    )}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      ))}
+      {hasFooter && (
+        <tfoot>
+          <tr class="border-t border-white/[0.08]">
+            <td class="px-3 py-3 sm:px-5">
+              {footerLink && (
+                <a href={footerLink.href} class="inline-flex min-h-9 items-center gap-1 text-[13px] font-[510] text-fog hover:text-paper pointer-coarse:min-h-11">
+                  {footerLink.short ? (
+                    <>
+                      <span class="sm:hidden">{footerLink.short}</span><span class="max-sm:hidden">{footerLink.label}</span>
+                    </>
+                  ) : (
+                    footerLink.label
+                  )}
+                  <Icon name="arrowRight" class="size-3.5" />
+                </a>
+              )}
+            </td>
+            {columns.map((c) => (
+              <td class:list={["px-1.5 py-3 text-center sm:px-3", c.highlight && "cmpt-hl"]}>
+                {c.href && (
+                  <a href={c.href} class:list={["cmpt-cta", c.highlight ? "btn-primary" : "btn-secondary"]} aria-label={c.ctaLabel}>
+                    {c.cta ?? "Open"}
+                    <Icon name="arrowRight" class="size-3.5 max-sm:hidden" />
+                  </a>
+                )}
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      )}
+    </table>
+  </div>
+</div>
+
+<style>
+  .cmpt-hl { background: rgb(228 242 34 / 0.05); }
+  .cmpt-box { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; border-radius: 6px; vertical-align: middle; }
+  .cmpt-flag {
+    position: absolute; bottom: calc(100% + 8px); z-index: 2; translate: -50% 0;
+    white-space: nowrap; border-radius: 9999px; background: var(--color-lime); padding: 3px 10px;
+    font-size: 11.5px; line-height: 16px; font-weight: 590; color: var(--color-void);
+  }
+  @media (max-width: 639.98px) { .cmpt-flag { font-size: 10.5px; padding: 2px 8px; } }
+  /* Scrolling tables carry the tab inside the highlighted header cell, so it moves with the column. */
+  .cmpt-flag-in {
+    display: inline-block; margin-bottom: 8px; white-space: nowrap; border-radius: 9999px; background: var(--color-lime);
+    padding: 2px 9px; font-size: 11px; line-height: 16px; font-weight: 590; color: var(--color-void);
+  }
+  .cmpt-cta { display: inline-flex; width: 100%; max-width: 168px; height: 34px; align-items: center; justify-content: center; gap: 6px; border-radius: 9999px; padding-inline: 8px; font-size: 13px; }
+  @media (max-width: 639.98px) { .cmpt-cta { height: 32px; padding-inline: 4px; font-size: 12px; } }
+  @media (hover: hover) and (pointer: fine) {
+    .cmpt-row { transition: background-color 150ms ease; }
+    .cmpt-row:hover { background: rgb(255 255 255 / 0.02); }
+  }
+</style>

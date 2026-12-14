@@ -1,0 +1,8 @@
+# Keeps the SHA-pinned GitHub Actions current (docs/plan/04-security.md T66). npm dependencies are not
+# included: they are pinned in package.json and updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,0 +1,40 @@
+---
+/**
+ * Final CTA card (site-05 §2 row 11): two-tone heading, lead, the view's lime button plus a secondary,
+ * and the brand mark, large, faint and at an angle on the right (desktop only).
+ */
+import HomeSection from "./HomeSection.astro";
+import Button from "../ui/Button.astro";
+import Icon from "../marketing/Icon.astro";
+import Mark from "../brand/Mark.astro";
+import { SIGNUP_CTA } from "../../data/site";
+
+interface Props {
+  signupHref: string;
+}
+const { signupHref } = Astro.props;
+---
+<HomeSection aria-labelledby="cta-title">
+  <div data-spotlight class="relative overflow-hidden rounded-[16px] border border-white/[0.06] bg-white/[0.02] px-5 py-10 sm:px-10 sm:py-14 lg:px-14">
+    <div class="pointer-events-none absolute top-1/2 -right-10 hidden -translate-y-1/2 rotate-[-12deg] opacity-[0.10] lg:block" aria-hidden="true">
+      <Mark class="h-[260px] w-auto" />
+    </div>
+    <div class="relative max-w-[560px]">
+      <h2 id="cta-title" class="home-h2">
+        Add A Form To Your Site Today.
+        {" "}<span class="home-mark block">Free For 500 Submissions A Month.</span>
+      </h2>
+      <p class="mt-4 text-base leading-[26px] text-fog">
+        Sign in, copy your access key and paste the form. You can move to the self-hosted version later; it runs the
+        same code.
+      </p>
+      <div class="mt-7 flex flex-col gap-3 sm:flex-row">
+        <Button variant="primary" size="lg" href={signupHref}>
+          {SIGNUP_CTA}
+          <Icon name="arrowRight" />
+        </Button>
+        <Button size="lg" href="/pricing">Compare plans</Button>
+      </div>
+    </div>
+  </div>
+</HomeSection>

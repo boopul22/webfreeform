@@ -1,0 +1,34 @@
+node_modules/
+dist/
+.astro/
+.cloudflare/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+.env
+.DS_Store
+# Local agent tooling — not part of the product
+/rea/
+/.tools/
+# Browser automation artifacts (may contain third-party page captures)
+/.playwright-mcp/
+
+# Dashboard build output (copied into the Astro build)
+/public/_app/
+packages/*/dist/
+
+# Production resource IDs and one-off secrets files
+.deploy.env
+*.secrets.env
+
+# Local agent tooling: machine paths and third-party skills/agents, not part of the product
+/.mcp.json
+/.claude/
+
+# SEO audit working data (raw HTML, crawls, screenshots)
+/docs/audit/webfreeform.com-audit/raw/
+/docs/audit/webfreeform.com-audit/screenshots/
+
+# Internal notes (plans, research, audits) stay out of the public repo. Only the deploy runbook is public.
+/docs/*
+!/docs/runbooks/

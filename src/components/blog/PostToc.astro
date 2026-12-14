@@ -1,0 +1,80 @@
+---
+/**
+ * The post's H2s. Two forms:
+ *  - "rail" (default, lg up, in the post's side panel; numbered 01, 02 …): small text on a hairline; the section in view turns white with
+ *    a lime bar. Long headings wrap instead of being cut.
+ *  - "inline" (below lg, above the article): a folded <details> "In This Post" list.
+ * Hidden when a post has fewer than three H2s.
+ */
+interface Props {
+  /** depth 2 entries become the list; others are ignored. */
+  headings: { depth: number; slug: string; text: string }[];
+  variant?: "rail" | "inline";
+  /** Title of the folded list below lg ("In This Post" on blog posts, "On This Page" on site pages). */
+  inlineLabel?: string;
+}
+const { variant = "rail", inlineLabel = "In This Post" } = Astro.props;
+const items = Astro.props.headings.filter((h) => h.depth === 2);
+---
+{items.length >= 3 && (variant === "rail" ? (
+  <nav aria-label="On this page" class="post-toc">
+    <p class="text-[12px] font-[590] tracking-[0.06em] text-ash uppercase">On This Page</p>
+    <ul class="mt-3">
+      {items.map((h, i) => (
+        <li><a href={`#${h.slug}`} data-post-toc={h.slug}><span class="toc-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{h.text}</a></li>
+      ))}
+    </ul>
+    <a href="#main" class="mt-5 inline-block text-[12.5px] text-ash hover:text-paper">↑ Back to top</a>
+  </nav>
+) : (
+  <details class="post-toc-inline mt-8 rounded-[12px] border border-white/[0.08] lg:hidden">
+    <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[14px] font-[510] text-mist">
+      {inlineLabel} <span class="text-[12.5px] font-normal text-ash tabular-nums">{items.length} sections</span>
+    </summary>
+    <ol class="border-t border-white/[0.06] px-4 py-2">
+      {items.map((h, i) => (
+        <li class="flex gap-3 py-1.5 text-[14px] leading-5">
+          <span class="w-4 shrink-0 text-soft-lime tabular-nums" aria-hidden="true">{i + 1}</span>
+          <a href={`#${h.slug}`} class="text-fog hover:text-paper">{h.text}</a>
+        </li>
+      ))}
+    </ol>
+  </details>
+))}
+
+<style>
+  .post-toc ul { font-size: 13px; line-height: 18px; }
+  .post-toc li a {
+    position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); padding: 5px 0 5px 14px; color: var(--color-ash);
+    box-shadow: inset 1px 0 0 var(--color-graphite); transition: color 150ms ease;
+  }
+  .post-toc .toc-n { color: var(--color-smoke); font-variant-numeric: tabular-nums; transition: color 150ms ease; }
+  .post-toc li a.is-active .toc-n { color: var(--color-lime); }
+  @media (hover: hover) and (pointer: fine) { .post-toc li a:hover { color: var(--color-mist); } }
+  .post-toc li a.is-active { color: var(--color-paper); }
+  .post-toc li a.is-active::before {
+    content: ""; position: absolute; left: 0; top: 5px; bottom: 5px; width: 2px; border-radius: 1px; background: var(--color-lime);
+  }
+  .post-toc-inline summary::-webkit-details-marker { display: none; }
+  @media (prefers-reduced-motion: reduce) { .post-toc li a { transition: none; } }
+</style>
+
+<script>
+  const links = document.querySelectorAll<HTMLAnchorElement>("[data-post-toc]");
+  if (links.length && "IntersectionObserver" in window) {
+    const byId = new Map([...links].map((a) => [a.dataset.postToc ?? "", a]));
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (!top) return;
+        links.forEach((a) => a.classList.remove("is-active"));
+        byId.get(top.target.id)?.classList.add("is-active");
+      },
+      { rootMargin: "-80px 0px -65% 0px" },
+    );
+    byId.forEach((_a, id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  }
+</script>

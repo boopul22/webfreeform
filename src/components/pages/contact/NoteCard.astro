@@ -1,0 +1,36 @@
+---
+/**
+ * About, contact and demo pages: a quiet card of short notes, each a title and a paragraph, split by hairlines
+ * (the RowCard look for notes that need a sentence or two and inline links or code).
+ * Note bodies are trusted static strings and may hold inline <code> or <a>.
+ *
+ *   <NoteCard label="Ground Rules" items={[{ t: "Keep It Private", html: "…" }]} />
+ *
+ * Titles are h3 by default; headingAs="h2" when the card sits directly under the h1. tone="accent" tints the card.
+ */
+import Icon, { type IconName } from "../../marketing/Icon.astro";
+
+interface Props {
+  label?: string;
+  items: { t: string; html: string; icon?: IconName }[];
+  headingAs?: "h2" | "h3" | "h4";
+  tone?: "default" | "accent";
+  class?: string;
+}
+const { label, items, headingAs: H = "h3", tone = "default", class: cls } = Astro.props;
+---
+<div class:list={["card flex flex-col p-5 sm:p-6", tone === "accent" && "rc-accent", cls]}>
+  {label && <p class="rc-label mb-1">{label}</p>}
+  <ul class="divide-y divide-white/[0.05]">
+    {items.map((it) => (
+      <li class="py-4 first:pt-2 last:pb-0">
+        <div class="flex items-center gap-2.5">
+          {it.icon && <Icon name={it.icon} class="size-4 shrink-0 text-soft-lime" />}
+          <H class="t-title">{it.t}</H>
+        </div>
+        <p class="mt-1.5 t-body text-fog [&_a]:link [&_code]:code-inline" set:html={it.html} />
+      </li>
+    ))}
+  </ul>
+  {Astro.slots.has("footer") && <div class="mt-auto pt-4 t-body text-fog"><slot name="footer" /></div>}
+</div>

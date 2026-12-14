@@ -1,0 +1,185 @@
+---
+/**
+ * "Why WebfreeForm?" (site-05 §2 row 5): heading, two columns of intro, tag footnote, then the bento grid.
+ * Every claim is in docs/audit/site-02-content-gap.md §d or src/server/**.
+ */
+import HomeSection from "./HomeSection.astro";
+import BentoCard from "./BentoCard.astro";
+import { SITE } from "../../data/site";
+
+interface Props {
+  docs: Record<string, string>;
+}
+const { docs } = Astro.props;
+
+const inbox = [
+  { name: "Ada Lovelace", preview: "Could we book a call next week?", time: "2m", unread: true },
+  { name: "Grace Hopper", preview: "Is the workshop still open?", time: "1h", unread: true },
+  { name: "Alan Turing", preview: "Thanks, that solved it.", time: "Yesterday", unread: false },
+  { name: "Mary Somerville", preview: "Quick question about prices", time: "Mon", unread: false },
+];
+const row = "flex items-center justify-between gap-3 rounded-[8px] bg-white/[0.03] px-3";
+const chip = "inline-flex h-7 items-center rounded-[6px] bg-white/[0.06] px-2.5 font-mono text-[12.5px] text-bone";
+---
+<HomeSection id="why" aria-labelledby="why-title">
+  <h2 id="why-title" class="home-h2 max-w-[640px]">Why WebfreeForm? <span class="home-mark">What You Get On Day One.</span></h2>
+  <div class="mt-6 grid max-w-[960px] gap-4 t-read text-fog sm:grid-cols-2 sm:gap-10">
+    <p>
+      Before a submission is saved, we check the access key, the allowed domains, the rate limit, the honeypot and
+      your captcha if you set one. Then it goes on a queue and the visitor gets an answer straight away.
+    </p>
+    <p>
+      Saving and sending happen after that. Spam goes to its own folder and is never emailed. Everything else lands in
+      your dashboard and goes out as one plain email to each verified address.
+    </p>
+  </div>
+  <p class="mt-6 t-meta text-ash">
+    <span class="home-tag mr-1.5">No setup</span> works as soon as the access key is in your form.
+    <span class="home-tag mr-1.5 ml-3">Optional</span> you switch it on in the form's settings.
+  </p>
+
+  <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+    <BentoCard icon="inbox" title="Dashboard Inbox" fade tag="No setup" href={docs.dashboard} linkLabel="Tour the dashboard" class="lg:col-span-3">
+      Every submission lands in your dashboard. Search and filter it, star or archive messages, leave notes for your
+      team and track each enquiry as a lead.
+      <div slot="vignette" class="rounded-t-[10px] border border-b-0 border-white/[0.06] bg-carbon">
+        <div class="flex h-9 items-center gap-1 border-b border-white/[0.06] px-3 text-[13px]">
+          <span class="rounded-full bg-white/[0.06] px-2.5 py-0.5 font-[510] text-paper">Inbox <span class="text-fog tabular-nums">4</span></span>
+          <span class="px-2.5 py-0.5 text-fog">Spam</span>
+        </div>
+        <ul class="divide-y divide-white/[0.06]">
+          {inbox.map((r) => (
+            <li class="flex items-center justify-between gap-3 px-3 py-2.5">
+              <span class="flex min-w-0 items-center gap-2">
+                <span class:list={["size-1.5 shrink-0 rounded-full", r.unread ? "bg-soft-lime-dim" : "bg-transparent"]}></span>
+                <span class:list={["shrink-0 text-[13px] leading-5", r.unread ? "font-[510] text-paper" : "text-mist"]}>{r.name}</span>
+                <span class="truncate t-meta text-ash">{r.preview}</span>
+              </span>
+              <span class="shrink-0 t-meta text-ash">{r.time}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="userCheck" title="Verified Recipients Only" fade tag="No setup" href={docs.emailNotifications} linkLabel="How recipients work" class="lg:col-span-3">
+      Up to 2 addresses per form on Free, 5 on Pro. Each one clicks a confirmation link before it gets anything, so nobody can use your
+      form to email a stranger.
+      <div slot="vignette" class="space-y-1.5 pb-2">
+        <div class:list={[row, "h-10"]}><span class="truncate text-[13px] text-mist">you@example.com</span><span class="status-text"><span class="dot bg-soft-lime-dim"></span>Verified</span></div>
+        <div class:list={[row, "h-10"]}><span class="truncate text-[13px] text-mist">sales@example.com</span><span class="status-text"><span class="dot bg-soft-lime-dim"></span>Verified</span></div>
+        <div class:list={[row, "h-10"]}><span class="truncate text-[13px] text-fog">new@example.com</span><span class="badge-warning"><span class="dot bg-soft-amber"></span>Pending</span></div>
+        <div class:list={[row, "h-10"]}><span class="truncate text-[13px] text-fog">team@example.com</span><span class="status-text"><span class="dot bg-soft-lime-dim"></span>Verified</span></div>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="filter" title="Spam Folder, Honeypot And AI Check" fade tag="No setup" href={docs.spamProtection} linkLabel="Spam protection" class="lg:col-span-4">
+      A hidden botcheck field stops simple bots, a content filter catches posts with more than 3 links, and an AI check
+      reads the rest. Caught spam waits in its own folder, is never emailed and is deleted after 7 days.
+      <div slot="vignette" class="space-y-1.5 pb-2">
+        <div class:list={[row, "h-11"]}>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full bg-soft-red"></span>
+            <span class="shrink-0 text-[13px] font-[510] text-paper">Rank Booster</span>
+            <span class="truncate t-meta text-ash">Boost your ranking fast, see the links inside</span>
+          </span>
+          <span class="badge-danger shrink-0">More than 3 links</span>
+        </div>
+        <div class:list={[row, "h-11"]}>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full bg-transparent"></span>
+            <span class="truncate t-meta text-fog">Honeypot hit: dropped, not saved, not emailed</span>
+          </span>
+          <span class="shrink-0 t-meta text-ash">botcheck</span>
+        </div>
+        <div class:list={[row, "h-11"]}>
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="size-1.5 shrink-0 rounded-full bg-soft-red"></span>
+            <span class="shrink-0 text-[13px] font-[510] text-paper">Growth Team</span>
+            <span class="truncate t-meta text-ash">We can get your site to page one of Google</span>
+          </span>
+          <span class="badge-danger shrink-0">AI check</span>
+        </div>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="shield" title="Captchas" tag="Optional" href={docs.spamProtection} linkLabel="Add a captcha" class="lg:col-span-2">
+      Turnstile, hCaptcha or reCAPTCHA v3 with your own keys, on every plan.
+      <div slot="vignette" class="flex flex-wrap gap-1.5">
+        <span class="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-white/[0.08] px-2.5 text-[13px] font-[510] text-paper"><span class="dot bg-soft-lime"></span>Turnstile</span>
+        <span class="inline-flex h-8 items-center rounded-[6px] bg-white/[0.03] px-2.5 text-[13px] text-fog">hCaptcha</span>
+        <span class="inline-flex h-8 items-center rounded-[6px] bg-white/[0.03] px-2.5 text-[13px] text-fog">reCAPTCHA v3</span>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="globe" title="Allowed Domains" tag="Optional" class="lg:col-span-2">
+      List up to 20 sites that may post to a form. Posts from anywhere else get a 403.
+      <div slot="vignette" class="flex flex-wrap gap-1.5">
+        <span class={chip}>example.com</span>
+        <span class={chip}>*.example.com</span>
+        <span class="inline-flex h-7 items-center px-1 t-meta text-ash">localhost always works</span>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="redirect" title="Redirects And Thank-You Page" tag="Optional" href={docs.redirects} linkLabel="Set a redirect" class="lg:col-span-2">
+      After a plain HTML post, send visitors to your own page. Set it once per form, or per post with a redirect field.
+      <div slot="vignette">
+        <div class:list={[row, "h-9 font-mono text-[12.5px]"]}><span class="text-ash">303</span><span class="truncate text-bone">example.com/thanks</span></div>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="table" title="CSV And JSON Export" tag="No setup" class="lg:col-span-2">
+      Download up to 10,000 rows at a time. In a CSV, cells that look like spreadsheet formulas are escaped, so the
+      file opens safely.
+      <div slot="vignette">
+        <div class="overflow-hidden rounded-[8px] bg-white/[0.03] px-3 py-2 font-mono text-[12.5px] leading-5">
+          <p class="truncate text-ash">submitted_at,reply_to_email,name,message</p>
+          <p class="truncate text-mist">2026-12-12 09:41,ada@example.com,Ada Lovelace,Could we…</p>
+        </div>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="mail" title="One-Click Unsubscribe" tag="No setup" class="lg:col-span-2">
+      Every notification ends with an unsubscribe link. One click stops email to that address.
+      <div slot="vignette">
+        <p class="border-t border-white/[0.08] pt-3 text-[13px] text-ash">
+          Sent because this address is a verified recipient of this form. <span class="text-fog underline decoration-smoke underline-offset-2">Unsubscribe</span> from these emails.
+        </p>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="clock" title="Auto-Delete After 30 Days" tag="No setup" class="lg:col-span-2">
+      On the Free plan, submissions are deleted 30 days after they arrive, and spam after 7. Paid plans will keep them for 1 year.
+      <div slot="vignette">
+        <div class:list={[row, "h-9"]}><span class="truncate text-[13px] text-mist">Ada Lovelace</span><span class="shrink-0 t-meta text-fog tabular-nums">Deletes 12 Jan 2027</span></div>
+      </div>
+    </BentoCard>
+
+    <BentoCard icon="gauge" title="Rate Limits" tag="No setup" class="lg:col-span-2">
+      Each IP address can send 20 posts a minute and each access key 60. Past that, we answer 429.
+      <div slot="vignette">
+        <div class:list={[row, "h-9 font-mono text-[12.5px]"]}><span class="text-soft-amber">429</span><span class="truncate text-fog">Retry-After: 60</span></div>
+      </div>
+    </BentoCard>
+
+    {SITE.githubPublic ? (
+      <BentoCard icon="github" title="Open Source, AGPL-3.0" href={SITE.github} linkLabel="Source on GitHub" tilt="l" class="lg:col-span-2">
+        Read the code, run it and change it. The hosted service runs the same code you can download.
+      </BentoCard>
+    ) : (
+      <BentoCard icon="github" title="Open Source, AGPL-3.0" tilt="l" class="lg:col-span-2">
+        The hosted service and the self-hosted version run the same code. The source code will be published on GitHub.
+      </BentoCard>
+    )}
+
+    <BentoCard icon="cloud" title="Run It Yourself On Cloudflare" tag="Optional" href="/self-host" linkLabel="How self-hosting works" tilt="r" class="lg:col-span-2">
+      Deploy your own copy on Workers, D1, KV and Queues. Cloudflare's Workers Paid plan is about $5 a month and
+      includes 3,000 emails.
+    </BentoCard>
+
+    <BentoCard icon="code" title="Works With Any Framework" tag="No setup" href="#frameworks" linkLabel="Framework guides" class="sm:col-span-2 lg:col-span-2">
+      If your site can send an HTML form or a <code class="code-inline">fetch</code> request, it works, with or without a
+      build step.
+    </BentoCard>
+  </ul>
+</HomeSection>

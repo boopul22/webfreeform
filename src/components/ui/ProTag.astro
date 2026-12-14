@@ -1,0 +1,8 @@
+---
+/** "Pro" text label in soft lime (no pill). */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+<span class:list={["pro-tag", className]}><slot>Pro</slot></span>

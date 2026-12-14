@@ -1,0 +1,18 @@
+---
+/**
+ * A short aside inside a blog post. In MDX it is available without an import:
+ *   <Callout title="Turnstile Is Free">One or two sentences.</Callout>
+ */
+import Icon from "../marketing/Icon.astro";
+interface Props {
+  title?: string;
+}
+const { title } = Astro.props;
+---
+<aside class="not-prose my-6 flex gap-3 rounded-[12px] border border-soft-lime/20 bg-soft-lime/[0.04] px-4 py-3.5">
+  <Icon name="info" class="mt-0.5 size-[18px] shrink-0 text-soft-lime" />
+  <div class="min-w-0 text-[15px] leading-6 text-mist [&_a]:text-paper [&_a]:underline [&_a]:decoration-white/30 [&_a]:underline-offset-4 [&_code]:font-mono [&_code]:text-[13px] [&_p+p]:mt-2">
+    {title && <p class="font-[590] text-paper">{title}</p>}
+    <slot />
+  </div>
+</aside>

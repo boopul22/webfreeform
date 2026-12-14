@@ -1,0 +1,308 @@
+---
+/**
+ * Live demo: a real form that posts JSON to /submit.
+ * In development it seeds the demo form (DEMO_ACCESS_KEY, verified recipient owner@example.test)
+ * and links to /dev/inbox. In production there is no demo key yet, so the form is shown disabled.
+ */
+import { env } from "cloudflare:workers";
+import ReadingPage from "../layouts/ReadingPage.astro";
+import CodeCard from "../components/marketing/CodeCard.astro";
+import FormEnhancer from "../components/marketing/FormEnhancer.astro";
+import EmptyState from "../components/ui/EmptyState.astro";
+import Figure from "../components/site/Figure.astro";
+import Table from "../components/blog/Table.astro";
+import ProseFaq from "../components/reading/ProseFaq.astro";
+import { DEMO_ACCESS_KEY, DEMO_RECIPIENT, seedDemo } from "../server/dev";
+import { SITE } from "../data/site";
+import { faqPageLd, pageLd } from "../lib/seo";
+
+const dev = env.ENVIRONMENT === "development";
+let seedError = false;
+if (dev) {
+  try {
+    await seedDemo(env);
+  } catch (e) {
+    console.error("seedDemo failed", e);
+    seedError = true;
+  }
+}
+// TODO(owner): create a production demo form with a verified team inbox and put its access key here.
+const accessKey: string | null = dev ? DEMO_ACCESS_KEY : null;
+const thanksUrl = new URL("/thanks?form=Demo", Astro.url).toString();
+
+const snippet = `<form action="${SITE.endpoint}" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY">
+  <input type="hidden" name="subject" value="New message from the demo">
+  <input type="checkbox" name="botcheck" class="hidden" tabindex="-1">
+  <input name="name" required>
+  <input type="email" name="email" required>
+  <textarea name="message" required></textarea>
+  <button>Send</button>
+</form>`;
+
+const sampleResponse = `{
+  "success": true,
+  "message": "Form submitted successfully",
+  "data": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.com",
+    "message": "Hello! Just trying this out."
+  },
+  "body": { "message": "Form submitted successfully", "data": { ... } }
+}`;
+
+const steps = [
+  { t: "Create an account and a form", d: "Sign up with an email link, confirm your address, and create a form in the dashboard. Copy its access key." },
+  { t: "Send a test from the dashboard", d: "The form's Setup tab has a Send test submission button. It posts sample fields through the real endpoint, stores them and emails your verified recipients." },
+  { t: "Add the form to your page", d: "Paste the HTML on this page into your site with your key. Open the page from its real address, or from localhost while you build." },
+  { t: "Submit it as a visitor would", d: "Use an email address you can read, so you can test Reply-To too. Then try a blank required field and check the browser stops you." },
+  { t: "Check both ends", d: "The submission should appear in the dashboard inbox, and the notification in your email. If you set a redirect, check where you landed." },
+];
+
+/** What to check in the notification; sender, subject and footer follow src/server/consumer.ts and src/server/email/. */
+const emailParts: { t: string; d: string }[] = [
+  { t: "From", d: "Your from_name field, else the sender name in the form's settings, else WebfreeForm, at notifications@notify.webfreeform.com." },
+  { t: "Subject", d: "Your subject field, or New submission: followed by the form's name and the sender's name." },
+  { t: "Reply", d: "Pressing Reply should address the visitor's email, taken from replyto or the email field." },
+  { t: "Body", d: "Every visible field in the order your form sent them, then the time of the submission in UTC." },
+  { t: "Footer", d: "A line saying why you got the email, and an Unsubscribe link for your address." },
+  { t: "Authentication", d: "In Gmail, Show original should list SPF, DKIM and DMARC as PASS." },
+];
+
+const errors: { msg: string; fix: string }[] = [
+  { msg: "Missing access_key. Add a hidden access_key field to your form.", fix: "The hidden field is missing or misnamed. It must be called access_key." },
+  { msg: "Invalid access key. Copy it again from your dashboard.", fix: "The key has a typo, extra spaces in the wrong place, or belongs to a deleted form." },
+  { msg: "This website is not allowed to use this form. Add it to the form's allowed domains.", fix: "Your form has an allowed-domains list and this site isn't on it." },
+  { msg: "This form only accepts submissions from its allowed websites.", fix: "The request had no Origin or Referer header, which happens with curl or server code. Allow server-side posts in the form's settings, or test from a browser." },
+  { msg: "This form is not accepting submissions right now.", fix: "The form is paused. Resume it in the dashboard." },
+  { msg: "Captcha verification failed. Please complete the captcha and try again.", fix: "The captcha token is missing or expired, or the site key and secret key don't match." },
+  { msg: "This form has reached its monthly submission limit, so your message was not sent. Please try again next month or contact the site owner another way.", fix: "The account has used its plan's monthly allowance, 500 on Free. Spam doesn't count. The limit resets on the 1st (UTC)." },
+  { msg: "The form has no fields to send.", fix: "Only hidden settings were posted. Check that your inputs have name attributes." },
+  { msg: "Too many requests. Please wait a while and try again.", fix: "More than 20 posts a minute from one IP address, which blocks it for an hour. Slow your test script down." },
+];
+
+const faq = [
+  {
+    q: "Why Is The Public Demo Not Open Yet?",
+    a: "A public demo needs its own form and an inbox someone reads, and those aren't set up yet. Until then the form above is shown but switched off. If you run WebfreeForm on your own machine with <code>pnpm dev</code>, this page works against a ready-made demo form. Nothing is really sent there: the notification is written to a local outbox at <code>/dev/inbox</code>, where you can read it.",
+  },
+  {
+    q: "Can I Test On Our Contact Page Instead?",
+    a: `Please don't. The <a href="/contact">contact page</a> is a real form built the same way, and every message reaches our team. Use your own free account and the Send test submission button instead.`,
+  },
+  {
+    q: "Do Test Submissions Count Towards My Monthly Limit?",
+    a: "Yes. A test is a real submission, so it counts like any other, unless it is flagged as spam. The Free plan allows 500 a month, which leaves plenty of room for testing. You can delete test submissions from the dashboard.",
+  },
+  {
+    q: "Can I Test From Localhost?",
+    a: `Yes. If your form has no allowed-domains list, any site can post to it. If it has one, localhost is always accepted, so you can build and test before the site is live. The <a href="/docs/getting-started/quickstart">quick start</a> walks through the first test.`,
+  },
+];
+
+const toc = [
+  { slug: "contact-form", text: "Contact Form" },
+  { slug: "same-form-on-your-site", text: "The Same Form, On Your Site" },
+  { slug: "what-the-demo-shows", text: "What The Demo Shows" },
+  { slug: "test-your-contact-form", text: "How To Test Your Own Contact Form" },
+  { slug: "email-checks", text: "What To Look For In The Email" },
+  { slug: "troubleshooting", text: "Troubleshooting A Form Test" },
+  { slug: "demo-faq", text: "Contact Form Test Questions" },
+];
+
+const description =
+  "A live contact form demo: send a test submission, see the JSON response, then test your own contact form end to end and fix common errors.";
+---
+<ReadingPage
+  title="Contact Form Demo: Test A Submission | WebfreeForm"
+  description={description}
+  h1="Contact Form Demo: Send A Submission And See What Comes Back"
+  eyebrow="Live demo"
+  crumbs={[{ name: "Live demo", path: "/demo" }]}
+  headings={toc}
+  jsonLd={[...pageLd({ title: "WebfreeForm Live Demo", crumb: "Live demo", path: "/demo" }), faqPageLd(faq)]}
+>
+  <p slot="lead">
+    This contact form demo posts JSON to the same endpoint your forms will use. The response appears below the form,
+    exactly as the API sent it.
+  </p>
+
+  <div class="not-prose my-6">
+    <div class="card min-w-0 p-6 sm:p-8">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="contact-form" class="text-xl leading-7 font-[590] tracking-[-0.012em] text-paper">Contact Form</h2>
+        {dev ? <span class="coming-soon">Development</span> : <span class="coming-soon">Not open yet</span>}
+      </div>
+
+      {dev ? (
+        <p class="mt-2 t-body text-fog">
+          Running locally: submissions go to the demo form, whose verified recipient is
+          {" "}<code class="code-inline">{DEMO_RECIPIENT}</code>. No real email is sent; check the
+          {" "}<a href="/dev/inbox" class="link">dev inbox</a> afterwards.
+        </p>
+      ) : (
+        <p class="mt-2 t-body text-fog">
+          The public demo needs its own form and inbox, which aren't set up yet. Until then, read the example below
+          this form or
+          {" "}<a href="/docs" class="link">browse the docs</a>.
+        </p>
+      )}
+
+      {seedError && (
+        <p class="mt-4 rounded-[8px] border border-soft-red/20 bg-soft-red/[0.07] px-4 py-3 t-body text-soft-red">
+          The demo data could not be prepared. Check the dev server logs.
+        </p>
+      )}
+
+      <form
+        class="relative mt-6 space-y-5"
+        action="/submit"
+        method="POST"
+        data-wff-ajax
+        data-json-target="demo-json"
+        data-success-message="Sent. The response is shown below."
+      >
+        <input type="hidden" name="access_key" value={accessKey ?? ""} />
+        <input type="hidden" name="subject" value="New message from the WebfreeForm demo" />
+        <input type="hidden" name="from_name" value="WebfreeForm demo" />
+        <input type="hidden" name="redirect" value={thanksUrl} />
+        <div class="sr-trap" aria-hidden="true">
+          <label for="demo-botcheck">Leave this box unchecked</label>
+          <input type="checkbox" id="demo-botcheck" name="botcheck" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <fieldset disabled={!accessKey} class="space-y-5 disabled:opacity-60">
+          <div>
+            <label for="demo-name" class="label">Name</label>
+            <input id="demo-name" name="name" class="input" autocomplete="name" required maxlength="120" placeholder="Ada Lovelace" />
+          </div>
+          <div>
+            <label for="demo-email" class="label">Email</label>
+            <input id="demo-email" name="email" type="email" class="input" autocomplete="email" required placeholder="ada@example.com" />
+            <p class="hint">Used as the Reply-To address on the notification.</p>
+          </div>
+          <div>
+            <label for="demo-message" class="label">Message</label>
+            <textarea id="demo-message" name="message" rows="4" class="input h-auto! py-2 leading-6" required maxlength="5000" placeholder="Hello! Just trying this out."></textarea>
+            <p class="hint">Tip: paste a message with more than three links to see the spam filter at work.</p>
+          </div>
+          <button type="submit" class="btn-primary btn-lg w-full sm:w-auto">
+            Send test submission
+          </button>
+        </fieldset>
+        <p data-form-status aria-live="polite" class="hidden"></p>
+      </form>
+
+      <div data-json-panel class="mt-6 hidden">
+        <h3 class="t-body font-[590] text-mist">API Response</h3>
+        <pre id="demo-json" class="code-block mt-2 max-h-80 whitespace-pre-wrap break-words" tabindex="0" aria-live="polite"></pre>
+      </div>
+      <EmptyState icon="braces" title="No Response Yet" as="h3" class="demo-empty mt-6">
+        Send the form and the API's JSON reply appears here.
+      </EmptyState>
+    </div>
+  </div>
+
+  <h2 id="same-form-on-your-site">The Same Form, On Your Site</h2>
+  <p>
+    Put in your own access key and this markup works as it is, with no JavaScript. The
+    {" "}<a href="/docs/getting-started/quickstart">quick start</a> shows how to get a key and send a test.
+  </p>
+  <div class="not-prose my-6">
+    <CodeCard code={snippet} filename="contact.html" />
+  </div>
+  <ul>
+    <li>An HTML post redirects the visitor to your thank-you page, or to ours.</li>
+    <li>A JSON post returns <code>{`{ "success": true, ... }`}</code>, like the response in the demo.</li>
+    <li>A bot that ticks the hidden <code>botcheck</code> box gets a success reply, and the submission is dropped.</li>
+  </ul>
+
+  <h2 id="what-the-demo-shows">What The Demo Shows</h2>
+  <p>
+    The demo is an ordinary WebfreeForm contact form with a small script. Instead of letting the browser post and
+    follow a redirect, the script sends the fields as JSON and prints the API's reply.
+  </p>
+  <div class="not-prose my-6">
+    <CodeCard code={sampleResponse} filename="Response" lang="json" class="min-w-0" />
+  </div>
+  <ul>
+    <li>
+      <strong>A successful reply.</strong> It looks like the one above: <code>success</code> is true, and
+      {" "}<code>data</code> echoes the fields that will appear in the email.
+    </li>
+    <li>
+      <strong>Hidden settings stay out.</strong> Hidden settings such as <code>access_key</code>, <code>subject</code>,
+      {" "}<code>redirect</code> and <code>botcheck</code> are not in <code>data</code>. They control how the submission
+      is handled and never show up in the email body.
+    </li>
+    <li>
+      <strong>Success means accepted.</strong> A success reply means the submission was accepted and queued. It doesn't
+      mean it was emailed. Spam that the filter catches also gets a success reply, so a spammer can't learn what was
+      flagged. Send the demo a message with four links and the reply still says success, but the submission goes to the
+      Spam folder and no email is sent.
+    </li>
+  </ul>
+
+  <h2 id="test-your-contact-form">How To Test Your Own Contact Form</h2>
+  <p>
+    A contact form test is only done when you have seen the email arrive and replied to it. Check that the button
+    sends, the API answers with JSON, and the email reaches your inbox.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/demo/testing-contact-form-end-to-end"
+    alt="Testing a contact form end to end: send a test, read the JSON response, then confirm the email arrives"
+    width={1600}
+    height={900}
+    caption="A full test covers the button, the API reply and the email in your inbox."
+  />
+  <p>Check those three things in order. The five steps take a few minutes with a free account.</p>
+  <ol>
+    {steps.map((r) => <li><strong>{r.t}.</strong> {r.d}</li>)}
+  </ol>
+
+  <h2 id="email-checks">What To Look For In The Email</h2>
+  <p>Open the notification and check each part. Most setup mistakes show up here rather than in the API reply.</p>
+  <Table>
+    <thead><tr><th>Part</th><th>What to check</th></tr></thead>
+    <tbody>
+      {emailParts.map((e) => <tr><td>{e.t}</td><td>{e.d}</td></tr>)}
+    </tbody>
+  </Table>
+
+  <h2 id="troubleshooting">Troubleshooting A Form Test</h2>
+  <p>
+    Errors come back as JSON with <code>success: false</code> and a message. These are the ones you are most likely to
+    meet while testing, word for word.
+  </p>
+  <Table>
+    <thead><tr><th>The message</th><th>What it means</th></tr></thead>
+    <tbody>
+      {errors.map((e) => <tr><td>{e.msg}</td><td>{e.fix}</td></tr>)}
+    </tbody>
+  </Table>
+  <h3>Success, But No Email Arrived</h3>
+  <p>
+    Look in the dashboard first. If the submission is in the Spam folder, the filter flagged it: more than three links
+    or a common spam phrase. If it is in the inbox, check that the recipient address is verified and hasn't
+    unsubscribed. If all of that looks right, the email is probably in your spam folder, and
+    {" "}<a href="/docs/help/emails-in-spam">why form emails go to spam</a> goes through the fixes.
+    {" "}<a href="/deliverability">How we send</a> explains the email side.
+  </p>
+  <h3>Nothing Happens When I Press Send</h3>
+  <p>
+    A required field is probably empty, so the browser stopped the post before it left the page. If you send it with
+    your own JavaScript, open the browser's network tab and look at the request to <code>/submit</code> and its reply.
+  </p>
+
+  <ProseFaq id="demo-faq" title="Contact Form Test Questions" items={faq} />
+
+  <FormEnhancer />
+</ReadingPage>
+
+<style>
+  /* Hide the empty state once FormEnhancer reveals the response panel. */
+  [data-json-panel]:not(.hidden) ~ :global(.demo-empty) {
+    display: none;
+  }
+</style>

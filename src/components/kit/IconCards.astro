@@ -1,0 +1,26 @@
+---
+/**
+ * A grid of small cards: lime icon, title, one or two lines. The home page's spam and privacy cards.
+ *   <IconCards cols={3} items={[{ icon: "shield", t: "Honeypot", d: "…" }]} />
+ * `href` turns the title into a link. Titles are h3 by default; pass headingAs="h4" under an h3.
+ */
+import Icon, { type IconName } from "../marketing/Icon.astro";
+
+interface Props {
+  items: { icon: IconName; t: string; d: string; href?: string }[];
+  cols?: 2 | 3 | 4;
+  headingAs?: "h3" | "h4";
+  class?: string;
+}
+const { items, cols = 3, headingAs: H = "h3", class: cls } = Astro.props;
+const grid = { 2: "sm:grid-cols-2", 3: "sm:grid-cols-2 lg:grid-cols-3", 4: "sm:grid-cols-2 lg:grid-cols-4" }[cols];
+---
+<ul class:list={["grid gap-3", grid, cls]}>
+  {items.map((it) => (
+    <li class="card p-5 sm:p-6">
+      <Icon name={it.icon} class="size-5 text-soft-lime" />
+      <H class="mt-3 t-title">{it.href ? <a href={it.href} class="transition-colors hover:text-lime">{it.t}</a> : it.t}</H>
+      <p class="mt-1 t-body text-fog">{it.d}</p>
+    </li>
+  ))}
+</ul>

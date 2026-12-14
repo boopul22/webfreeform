@@ -1,0 +1,30 @@
+# Optional local development values. Copy to .dev.vars (gitignored). Everything works without this file:
+# emails go to /dev/inbox, captcha, AI spam check, Telegram, Google and billing stay off.
+
+# Google sign-in and Sheets
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# GOOGLE_SHEETS_ENABLED=false
+# GOOGLE_PICKER_API_KEY=
+# GOOGLE_PROJECT_NUMBER=
+
+# Platform captcha secrets (used when a form picks a provider without its own secret)
+# TURNSTILE_SECRET_KEY=
+# HCAPTCHA_SECRET_KEY=
+# RECAPTCHA_SECRET_KEY=
+
+# Telegram (all three needed)
+# TELEGRAM_BOT_TOKEN=
+# TELEGRAM_BOT_USERNAME=
+# TELEGRAM_WEBHOOK_SECRET=
+
+# AI spam check
+# OPENROUTER_API_KEY=
+# JEV_MODEL=
+
+# Dodo Payments billing, test mode only in development (see tools/dodo-setup.mjs)
+# DODO_MODE=test
+# DODO_API_KEY=
+# DODO_WEBHOOK_SECRET=
+# DODO_PRODUCTS=
+# BILLING_TESTERS=

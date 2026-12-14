@@ -1,0 +1,180 @@
+---
+import LegalPage from "../../components/marketing/LegalPage.astro";
+import LegalSection from "../../components/pages/legal/LegalSection.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import { SITE } from "../../data/site";
+import Figure from "../../components/site/Figure.astro";
+export const prerender = true;
+
+const s = {
+  account: "1. Your Account",
+  service: "2. What The Service Does",
+  "acceptable-use": "3. Acceptable Use",
+  data: "4. Your Data And Your Visitors' Data",
+  plans: "5. Plans And Limits",
+  availability: "6. Availability",
+  liability: "7. Liability",
+  ending: "8. Ending Your Account",
+  changes: "9. Changes To These Terms",
+  "terms-faq": "Questions About These Terms Of Service",
+};
+const toc = Object.entries(s).map(([slug, text]) => ({ slug, text }));
+
+const faq = [
+  {
+    q: "Do I Have To Pay Anything To Use WebfreeForm?",
+    a: `No. The Free plan costs nothing and paid plans are not on sale. The <a href="/pricing">pricing page</a> lists the Free plan's limits.`,
+  },
+  {
+    q: "Who Owns The Submissions My Forms Receive?",
+    a: "You do. We store and deliver them for you and delete them when the retention period ends: 30 days on Free, 1 year on paid plans, 7 days for spam.",
+  },
+  {
+    q: "Can You Switch My Form Off?",
+    a: `Yes, if it breaks the <a href="/legal/acceptable-use">acceptable use policy</a>, puts our sending reputation at risk or harms others. Where that is needed to stop harm, we may do it without notice.`,
+  },
+  {
+    q: "Do These Terms Apply If I Self-Host?",
+    a: "No. A copy you run yourself is covered by the AGPL-3.0 licence, not by these terms.",
+  },
+];
+---
+<LegalPage
+  title="WebfreeForm Terms Of Service"
+  slug="terms"
+  updated="2026-12-14"
+  headings={toc}
+  faq={faq}
+  description="The WebfreeForm terms of service for our hosted form backend: accounts, acceptable use, plan limits, data retention, availability and liability."
+>
+  <p slot="lead">
+    The WebfreeForm terms of service set out the deal between you and us when you use the hosted form backend. Each
+    numbered section has the formal text first and a plain-words summary after it, followed by a worked example of the
+    monthly limit and a short Q&amp;A.
+  </p>
+  <p slot="intro">
+    These terms cover your use of the hosted WebfreeForm service at webfreeform.com. The source code is licensed
+    separately under the <a href={SITE.licenseUrl} rel="noopener">GNU Affero General Public License v3.0</a>{" "}
+    (AGPL-3.0). These terms do not apply to copies you run yourself.
+  </p>
+  <Fragment slot="plain"><strong>In plain words:</strong> these terms are for the service we run at webfreeform.com. If you run your own copy of the code,
+    the AGPL-3.0 licence applies instead.</Fragment>
+
+  <LegalSection title={s.account} id="account">
+    <ul>
+      <li>You sign in with a link sent to your email address, or with Google if you choose. Keep access to that mailbox or Google account secure.</li>
+      <li>You must give accurate information and be old enough to enter a contract where you live.</li>
+      <li>You are responsible for the forms in your account and for how they are used.</li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> whoever controls your mailbox or Google account controls your WebfreeForm account, because
+    there is no password. What your forms collect is your responsibility.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.service} id="service">
+    <p>
+      We receive submissions from forms that carry your access key, store them, and email them to the recipients of that
+      form who have confirmed their addresses. We never email unconfirmed addresses. Submissions flagged as spam are
+      stored but not emailed. Every notification includes a one-click unsubscribe link; once a recipient uses it, that
+      address gets no more notifications from your account until it confirms again.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> we take in submissions, keep them, and email them to people who said yes. Anything flagged as
+    spam waits in the Spam tab instead of reaching your inbox.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s["acceptable-use"]} id="acceptable-use">
+    <p>
+      You must follow our <a href="/legal/acceptable-use">acceptable use policy</a>. We may pause or block a form or
+      account that breaks it, puts our sending reputation at risk, or harms others, without notice where that is needed to
+      stop harm.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> every hosted form shares one sending domain, so if one form is used for spam or phishing we can
+    switch it off quickly to protect everyone else's email.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.data} id="data">
+    <p>
+      You own the content submitted through your forms. You are responsible for telling your visitors how their data is
+      used and for having a lawful basis to collect it. We process it on your behalf as described in our
+      {" "}<a href="/legal/privacy">privacy policy</a>.
+    </p>
+    <p>
+      Submissions are deleted automatically when their retention period ends: 30 days on the Free plan, 1 year on paid
+      plans and 7 days for spam. WebfreeForm is not an archive, so export anything
+      you need to keep.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> the submissions are yours, and so is the job of telling your visitors what you do with them.
+    Export what you want to keep, because we delete submissions when their time is up.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.plans} id="plans">
+    <ul>
+      <li>The Free plan costs nothing. Its limits are on the <a href="/pricing">pricing page</a>.</li>
+      <li>
+        The Free plan accepts 500 submissions per account each calendar month; submissions flagged as spam don't count. After that, your forms reject new
+        submissions with an error (HTTP 429) until the count resets at 00:00 UTC on the 1st. Rejected submissions are not
+        stored. A few submissions already in progress may still go through after the limit is reached. We email you at
+        80% and at 100% of the limit.
+      </li>
+      <li>Paid plans are not on sale yet. Prices, billing and refund terms will be added here before they are.</li>
+      <li>We may change plan limits with reasonable notice. Changes will not apply retroactively to a paid period.</li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> Free gives each account 500 submissions a month. When they run out, forms refuse new ones until
+    the 1st, and you get an email before and when that happens.</Fragment>
+    <Fragment slot="full">
+      <h3>Worked Example: Reaching The Monthly Limit</h3>
+      <p>
+        Say your account has two forms on the Free plan. By 18 March they have received 400 submissions between them, which
+        is 80% of 500, so we email you. On 26 March the count reaches 500 and we email you again. From then on,
+        visitors who submit get an HTTP 429 error explaining that the form has reached its monthly limit, and their
+        submissions are not stored. One or two that were already being processed at that moment may still go through. Submissions flagged as spam in the meantime did not count. At 00:00 UTC on 1 April the count resets and
+        both forms accept submissions again.
+      </p>
+      <Figure
+        src="/images/legal/terms/terms-free-plan-monthly-limit"
+        alt="Free plan limit in the WebfreeForm terms of service: 500 a month, emails at 80% and 100%, resets on the 1st"
+        width={1600}
+        height={900}
+        sizes="(min-width: 768px) 720px, 100vw"
+        caption="The Free plan gives 500 submissions a month across all your forms, emails you at 80% and 100%, and resets on the 1st."
+      />
+    </Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.availability} id="availability">
+    <p>
+      We aim to keep the service running and to deliver every email, but we can't guarantee
+      uninterrupted service, or that an email reaches a particular inbox folder, because mail providers decide
+      placement. Don't rely on WebfreeForm as the only record of important information.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> we try hard, but we can't promise the service never goes down or that every email lands in the
+    inbox. Keep your own copy of anything important. If notifications land in junk, see{" "}
+    <a href="/docs/help/emails-in-spam">why emails go to spam</a>.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.liability} id="liability">
+    <p>
+      To the extent the law allows, the service is provided "as is", and our total liability for any claim is limited to
+      the amount you paid us in the twelve months before the claim.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> if something goes wrong, what we owe you is capped at what you paid us over the past year. On the
+    Free plan you have paid nothing.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.ending} id="ending">
+    <p>
+      You can delete your account from the dashboard at any time. Deletion is immediate and can't be undone from the
+      dashboard: your forms stop accepting submissions and you are signed out everywhere. We may close accounts that break
+      these terms. What happens to your data afterwards is set out in the
+      {" "}<a href="/legal/privacy">privacy policy</a>.
+    </p>
+    <Fragment slot="plain"><strong>In plain words:</strong> you can leave whenever you like, and deleting the account takes effect straight away. We can also
+    close accounts that break these terms.</Fragment>
+  </LegalSection>
+
+  <LegalSection title={s.changes} id="changes">
+    <p>We will post changes here and update the date at the top. For significant changes we will also email account holders.</p>
+    <Fragment slot="plain"><strong>In plain words:</strong> check the date at the top. If something important changes, you will hear from us by email.</Fragment>
+  </LegalSection>
+
+  <ProseFaq id="terms-faq" title={s["terms-faq"]} items={faq} />
+</LegalPage>

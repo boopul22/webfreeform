@@ -1,0 +1,9 @@
+---
+/** Renders a heading's text in the home style: the closing phrase in lime (see src/lib/markTitle.ts). */
+import { markTitle } from "../../lib/markTitle";
+interface Props {
+  text: string;
+}
+const [lead, mark] = markTitle(Astro.props.text);
+---
+{lead}<span class="home-mark">{mark}</span>

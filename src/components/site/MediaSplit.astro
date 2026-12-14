@@ -1,0 +1,26 @@
+---
+/**
+ * Text beside the image that illustrates it (owner, 13 Dec 2026: images must sit with the text they explain,
+ * aligned to the page, never dropped loose into a section). Stacks on small screens, image after the text.
+ *
+ *   <MediaSplit>
+ *     <h2 …>…</h2><p>…</p>
+ *     <Figure slot="media" sizes="(min-width: 1024px) 680px, 100vw" … />
+ *   </MediaSplit>
+ *
+ * reverse = image on the left from lg up. Text column 5/12, image 7/12, vertically centred.
+ */
+interface Props {
+  reverse?: boolean;
+  class?: string;
+}
+const { reverse = false, class: cls } = Astro.props;
+---
+<div class:list={["media-split grid items-center gap-10 lg:grid-cols-12 lg:gap-16", cls]}>
+  <div class:list={["min-w-0 lg:col-span-5", reverse && "lg:order-2"]}>
+    <slot />
+  </div>
+  <div class:list={["min-w-0 lg:col-span-7", reverse && "lg:order-1"]}>
+    <slot name="media" />
+  </div>
+</div>

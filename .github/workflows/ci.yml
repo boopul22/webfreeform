@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      # Supply chain (docs/plan/04-security.md T66): actions are pinned to full commit SHAs, never tags.
+      # Dependabot (.github/dependabot.yml) proposes updates; check the release before merging one.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 12.26.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type check (Astro site + Worker)
+        run: ./node_modules/.bin/astro check
+
+      - name: Unit tests
+        run: ./node_modules/.bin/vitest run
+
+      - name: Build dashboard SPA
+        # Built into public/_app so the Astro build ships it as static assets for app.<domain>.
+        run: pnpm --filter @webfreeform/dashboard build --base=/_app/ --outDir=../../public/_app --emptyOutDir
+
+      - name: Build site + Worker (production mode)
+        run: ./node_modules/.bin/astro build
+
+      - name: Validate the deploy bundle (no upload, no credentials)
+        run: ./node_modules/.bin/cf deploy --prebuilt --dry-run
+
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+        continue-on-error: true

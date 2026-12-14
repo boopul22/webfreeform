@@ -1,0 +1,31 @@
+---
+/**
+ * The page FAQ used across the inner pages: one calm card per question, every answer visible (no accordion).
+ * Two to a row on the home page's 1.4fr / 1fr edges (the same columns as <SplitHeader> and <SplitGrid>), so the
+ * second column lines up with the header intro above it. cols={3} is for a set of exactly three questions: three
+ * equal cards, like the home page's three-card rows. Cards in a row share their top and bottom edges.
+ * Answers are trusted static strings and may hold inline <code> or <a>.
+ *
+ *   <QaGrid items={[{ q: "Is It Free?", a: "Yes. …" }]} class="mt-10" />
+ */
+interface Props {
+  items: { q: string; a: string }[];
+  cols?: 2 | 3;
+  class?: string;
+}
+const { items, cols = 2, class: cls } = Astro.props;
+---
+<ul
+  class:list={[
+    "grid gap-3",
+    cols === 3 ? "md:grid-cols-2 lg:grid-cols-3" : "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-x-10",
+    cls,
+  ]}
+>
+  {items.map((it) => (
+    <li class="card p-5 sm:p-6">
+      <h3 class="t-title">{it.q}</h3>
+      <p class="mt-2 t-read text-fog [&_a]:link [&_code]:code-inline" set:html={it.a} />
+    </li>
+  ))}
+</ul>

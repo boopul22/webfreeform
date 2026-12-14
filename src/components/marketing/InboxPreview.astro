@@ -1,0 +1,87 @@
+---
+/**
+ * Product visual: a mock of the dashboard's submissions inbox, built in HTML. No bright lime here (the page's one
+ * lime is its primary button): unread dots are soft-lime-dim, the sent note uses a soft-lime check.
+ * Every name, address and message is invented sample content (example.com), labelled as such on screen.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className = "" } = Astro.props;
+
+const rows = [
+  { name: "Ada Lovelace", preview: "Hi! Could we book a call next week about the redesign?", time: "2m", unread: true },
+  { name: "Grace Hopper", preview: "Is the workshop on the 14th still open for sign-ups?", time: "1h", unread: true },
+  { name: "Alan Turing", preview: "Thanks for the quick reply, that solved it.", time: "Yesterday", unread: false },
+  { name: "Mary Somerville", preview: "Quick question about your prices for schools.", time: "Mon", unread: false },
+  { name: "Katherine Johnson", preview: "Can I bring two colleagues to the open day?", time: "Sun", unread: false },
+  { name: "Rosalind Franklin", preview: "Sent the files you asked for, let me know if they work.", time: "Fri", unread: false },
+];
+---
+<div class={`frame ${className}`} role="img" aria-label="Illustration of the WebfreeForm dashboard inbox with six sample submissions">
+  <div aria-hidden="true">
+    <!-- Window bar -->
+    <div class="flex h-10 items-center justify-between gap-3 border-b border-white/[0.06] px-4">
+      <div class="flex min-w-0 items-center gap-2 text-[13px] leading-5">
+        <span class="truncate text-fog">Contact form</span>
+        <span class="text-ash">/</span>
+        <span class="font-[510] text-paper">Submissions</span>
+      </div>
+      <span class="coming-soon shrink-0">Sample data</span>
+    </div>
+
+    <div class="grid grid-cols-[minmax(0,1fr)] @xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <!-- List -->
+      <div class="border-white/[0.06] @xl:border-r">
+        <div class="flex h-10 items-center gap-1 border-b border-white/[0.06] px-3 text-[13px]">
+          <span class="rounded-full bg-white/[0.06] px-2.5 py-0.5 font-[510] text-paper">Inbox <span class="text-fog tabular-nums">6</span></span>
+          <span class="px-2.5 py-0.5 text-fog">Spam <span class="text-ash tabular-nums">1</span></span>
+        </div>
+        <ul class="divide-y divide-white/[0.06]">
+          {rows.map((r, i) => (
+            <li class:list={["px-4 py-3", i === 0 && "bg-white/[0.03]"]}>
+              <div class="flex items-center justify-between gap-3">
+                <span class="flex min-w-0 items-center gap-2">
+                  <span class:list={["size-1.5 shrink-0 rounded-full", r.unread ? "bg-soft-lime-dim" : "bg-transparent"]}></span>
+                  <span class:list={["truncate text-[13px] leading-5", r.unread ? "font-[510] text-paper" : "text-mist"]}>{r.name}</span>
+                </span>
+                <span class="shrink-0 t-meta text-ash">{r.time}</span>
+              </div>
+              <p class="mt-1 truncate pl-3.5 t-meta text-fog">{r.preview}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Detail -->
+      <div class="hidden flex-col p-5 @xl:flex">
+        <div class="min-w-0">
+          <p class="truncate text-sm leading-5 font-[510] text-paper">New message from your site</p>
+          <p class="mt-0.5 truncate t-meta text-fog">Ada Lovelace · ada@example.com</p>
+        </div>
+        <dl class="mt-4 space-y-2 border-t border-white/[0.06] pt-4 t-meta">
+          <div class="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
+            <dt class="font-mono text-ash">name</dt>
+            <dd class="text-mist">Ada Lovelace</dd>
+          </div>
+          <div class="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
+            <dt class="font-mono text-ash">email</dt>
+            <dd class="truncate text-mist">ada@example.com</dd>
+          </div>
+          <div class="grid grid-cols-[5rem_minmax(0,1fr)] gap-2">
+            <dt class="font-mono text-ash">message</dt>
+            <dd class="text-mist">Hi! Could we book a call next week about the redesign?</dd>
+          </div>
+        </dl>
+        <div class="pt-5">
+          <div class="flex items-center gap-2 rounded-[8px] bg-white/[0.03] px-3 py-2 t-meta text-fog">
+            <svg class="size-3.5 shrink-0 text-soft-lime" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            Emailed to 2 verified recipients
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,24 @@
+---
+/**
+ * Page section on the shared column: container + vertical rhythm. No separator lines (owner, 13 Dec 2026):
+ * sections are set apart by space alone, like the home page. `dashed` is accepted and ignored.
+ *   <Section id="faq"> … </Section>
+ * dashed=false for the first section under a hero (PageHero already draws a dashed bottom edge).
+ */
+interface Props {
+  id?: string;
+  dashed?: boolean;
+  /** "page" = 1200 container (default), "wide" = 1280 (docs). */
+  width?: "page" | "wide";
+  /** Vertical padding: "lg" = 80/96px (default), "md" = 56/64px. */
+  space?: "lg" | "md";
+  class?: string;
+  "aria-labelledby"?: string;
+}
+const { id, dashed = false, width = "page", space = "lg", class: className, ...rest } = Astro.props;
+---
+<section id={id} class:list={[width === "wide" ? "container-wide" : "container-page", className]} {...rest}>
+  <div class:list={[space === "lg" ? "py-20 sm:py-24" : "py-14 sm:py-16"]}>
+    <slot />
+  </div>
+</section>

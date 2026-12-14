@@ -1,0 +1,143 @@
+---
+/**
+ * Decorative illustration for /pricing: a form posts through four spam layers into an inbox, which fans out to
+ * integrations; caught spam drops into a spam folder. Abstract shapes only (no real logos). Lime + greys.
+ * Pulses travel along the paths; with prefers-reduced-motion they stay still. The SVG is aria-hidden; the
+ * caption under it carries the meaning.
+ */
+const gates = [
+  { x: 220, label: "Honeypot" },
+  { x: 284, label: "Captcha" },
+  { x: 348, label: "Rules" },
+  { x: 412, label: "AI check" },
+];
+const outs = [
+  { y: 54, kind: "hook" },
+  { y: 118, kind: "chat" },
+  { y: 182, kind: "sheet" },
+  { y: 246, kind: "send" },
+];
+const main = "M168 150 H 452";
+---
+<svg class="flow-art mx-auto block h-auto w-full max-w-[840px]" viewBox="0 0 680 300" fill="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="fa-wire" gradientUnits="userSpaceOnUse" x1="168" y1="0" x2="452" y2="0">
+      <stop offset="0" stop-color="#e4f222" stop-opacity="0.5" />
+      <stop offset="1" stop-color="#e4f222" stop-opacity="0.15" />
+    </linearGradient>
+    <radialGradient id="fa-glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#e4f222" stop-opacity="0.22" />
+      <stop offset="1" stop-color="#e4f222" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- glow behind the spam layers -->
+  <ellipse cx="316" cy="150" rx="160" ry="110" fill="url(#fa-glow)" />
+
+  <!-- wires -->
+  <path d={main} stroke="url(#fa-wire)" stroke-width="1.5" />
+  <path class="fa-pulse" d={main} stroke="#e4f222" stroke-width="2.5" stroke-linecap="round" />
+  {outs.map((o, i) => (
+    <Fragment>
+      <path d={`M572 150 C 604 150, 600 ${o.y}, 632 ${o.y}`} stroke="#383b3f" stroke-width="1.5" />
+      <path class="fa-pulse fa-pulse-out" style={`animation-delay:${1.1 + i * 0.12}s`} d={`M572 150 C 604 150, 600 ${o.y}, 632 ${o.y}`} stroke="#e4f222" stroke-width="2" stroke-linecap="round" />
+    </Fragment>
+  ))}
+  <!-- spam drops out after the first layers -->
+  <path d="M252 150 C 252 210, 296 236, 316 262" stroke="#383b3f" stroke-width="1.5" stroke-dasharray="3 5" />
+  <path d="M380 150 C 380 210, 336 236, 316 262" stroke="#383b3f" stroke-width="1.5" stroke-dasharray="3 5" />
+  <circle class="fa-spam" cx="252" cy="186" r="3" fill="#80858e" />
+  <circle class="fa-spam fa-spam-2" cx="380" cy="190" r="3" fill="#80858e" />
+
+  <!-- form card -->
+  <g>
+    <rect x="16" y="66" width="152" height="168" rx="14" fill="#0f1011" stroke="#2a2c30" />
+    <circle cx="34" cy="86" r="3" fill="#383b3f" /><circle cx="45" cy="86" r="3" fill="#383b3f" /><circle cx="56" cy="86" r="3" fill="#383b3f" />
+    <rect x="32" y="104" width="54" height="6" rx="3" fill="#80858e" />
+    <rect x="32" y="118" width="120" height="20" rx="6" fill="#161718" stroke="#2a2c30" />
+    <rect x="32" y="146" width="120" height="20" rx="6" fill="#161718" stroke="#2a2c30" />
+    <rect x="32" y="174" width="120" height="26" rx="6" fill="#161718" stroke="#2a2c30" />
+    <rect x="40" y="125" width="40" height="5" rx="2.5" fill="#383b3f" />
+    <rect x="40" y="153" width="62" height="5" rx="2.5" fill="#383b3f" />
+    <rect x="32" y="208" width="58" height="16" rx="5" fill="#e4f222" />
+  </g>
+
+  <!-- spam layers -->
+  {gates.map((g, i) => (
+    <g class="fa-gate" style={`animation-delay:${0.35 + i * 0.18}s`}>
+      <rect x={g.x - 14} y="96" width="28" height="108" rx="14" fill="#0f1011" stroke={i === 3 ? "#e4f222" : "#3b3e43"} stroke-opacity={i === 3 ? 0.7 : 1} />
+      <rect x={g.x - 2} y="112" width="4" height="76" rx="2" fill={i === 3 ? "#e4f222" : "#a0a6b0"} fill-opacity={i === 3 ? 0.9 : 0.35} />
+      <text class="fa-label" x={g.x} y="84" text-anchor="middle">{g.label}</text>
+    </g>
+  ))}
+  {/* sparkle on the AI layer */}
+  <path d="M412 218 v10 M407 223 h10" stroke="#e4f222" stroke-width="1.5" stroke-linecap="round" />
+
+  <!-- spam folder -->
+  <g>
+    <rect x="284" y="262" width="64" height="26" rx="8" fill="#0f1011" stroke="#2a2c30" />
+    <text class="fa-label" x="316" y="279" text-anchor="middle">Spam</text>
+  </g>
+
+  <!-- inbox card -->
+  <g>
+    <rect x="452" y="88" width="120" height="124" rx="14" fill="#0f1011" stroke="#2a2c30" />
+    <text class="fa-label fa-label-strong" x="468" y="110">Inbox</text>
+    <circle cx="470" cy="132" r="3.5" fill="#e4f222" />
+    <rect x="480" y="128" width="70" height="7" rx="3.5" fill="#d0d6e0" fill-opacity="0.8" />
+    <rect x="480" y="152" width="58" height="7" rx="3.5" fill="#80858e" />
+    <rect x="480" y="176" width="64" height="7" rx="3.5" fill="#80858e" />
+    <rect x="466" y="144" width="92" height="1" fill="#23252a" />
+    <rect x="466" y="168" width="92" height="1" fill="#23252a" />
+  </g>
+
+  <!-- integrations (abstract glyphs) -->
+  {outs.map((o) => (
+    <g>
+      <rect x="632" y={o.y - 18} width="36" height="36" rx="10" fill="#0f1011" stroke="#2a2c30" />
+      {o.kind === "hook" && <path d={`M643 ${o.y - 6} q-4 6 0 12 M657 ${o.y - 6} q4 6 0 12 M648 ${o.y + 5} l4 -10`} stroke="#d3d9a4" stroke-width="1.6" stroke-linecap="round" />}
+      {o.kind === "chat" && <path d={`M641 ${o.y - 7} h18 a2 2 0 0 1 2 2 v9 a2 2 0 0 1 -2 2 h-10 l-5 4 v-4 h-3 a2 2 0 0 1 -2 -2 v-9 a2 2 0 0 1 2 -2z`} stroke="#d3d9a4" stroke-width="1.5" stroke-linejoin="round" />}
+      {o.kind === "sheet" && <path d={`M641 ${o.y - 8} h18 v16 h-18z M641 ${o.y - 2} h18 M641 ${o.y + 3} h18 M648 ${o.y - 8} v16`} stroke="#d3d9a4" stroke-width="1.4" />}
+      {o.kind === "send" && <path d={`M640 ${o.y} l20 -8 -6 18 -3 -7z M651 ${o.y + 3} l9 -11`} stroke="#d3d9a4" stroke-width="1.5" stroke-linejoin="round" />}
+    </g>
+  ))}
+</svg>
+
+<style>
+  .flow-art .fa-label { font: 590 12px/1 var(--font-sans); fill: #a0a6b0; letter-spacing: 0.01em; }
+  .flow-art .fa-label-strong { fill: #ffffff; font-size: 13px; }
+  .flow-art .fa-pulse { stroke-dasharray: 14 600; stroke-dashoffset: 14; opacity: 0; }
+  @media (max-width: 639.98px) {
+    .flow-art .fa-label { font-size: 13px; }
+    .flow-art .fa-label-strong { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .flow-art .fa-pulse { animation: fa-run 2.8s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+    .flow-art .fa-pulse-out { stroke-dasharray: 10 200; animation-name: fa-run-out; }
+    .flow-art .fa-gate rect:last-of-type { animation: fa-gate 2.8s ease-in-out infinite; animation-delay: inherit; }
+    .flow-art .fa-spam { animation: fa-drop 2.8s ease-in infinite; }
+    .flow-art .fa-spam-2 { animation-delay: 0.8s; }
+  }
+  @keyframes fa-run {
+    0% { stroke-dashoffset: 14; opacity: 0; }
+    6% { opacity: 1; }
+    40% { stroke-dashoffset: -290; opacity: 1; }
+    46%, 100% { stroke-dashoffset: -300; opacity: 0; }
+  }
+  @keyframes fa-run-out {
+    0%, 38% { stroke-dashoffset: 10; opacity: 0; }
+    42% { opacity: 1; }
+    62% { stroke-dashoffset: -80; opacity: 1; }
+    66%, 100% { stroke-dashoffset: -90; opacity: 0; }
+  }
+  @keyframes fa-gate {
+    0%, 100% { fill-opacity: 0.35; }
+    20% { fill-opacity: 0.9; }
+  }
+  @keyframes fa-drop {
+    0% { transform: translateY(-30px); opacity: 0; }
+    20% { opacity: 1; }
+    70% { transform: translateY(40px); opacity: 0.8; }
+    80%, 100% { transform: translateY(48px); opacity: 0; }
+  }
+</style>

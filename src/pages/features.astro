@@ -1,0 +1,285 @@
+---
+/**
+ * /features: every feature with its Built / In progress / Coming soon status, laid out as a reading page
+ * (src/layouts/ReadingPage.astro, owner 13 Dec 2026; reference conversion: src/pages/security.astro).
+ */
+import ReadingPage from "../layouts/ReadingPage.astro";
+import CodeCard from "../components/marketing/CodeCard.astro";
+import Figure from "../components/site/Figure.astro";
+import Table from "../components/blog/Table.astro";
+import StatusText from "../components/ui/StatusText.astro";
+import { SITE } from "../data/site";
+import { pageLd } from "../lib/seo";
+import { commonDocs, docHrefs } from "../components/pages/shared/docLinks";
+
+export const prerender = true;
+
+const docs = await commonDocs();
+const more = await docHrefs({
+  uploads: ["features/file-uploads"],
+  webhooks: ["features/webhooks"],
+  autoresponder: ["features/autoresponder"],
+  submissionsApi: ["reference/submissions-api"],
+  mcp: ["reference/mcp-server"],
+  spamRules: ["features/spam-rules"],
+  insights: ["features/insights"],
+});
+
+type Status = "built" | "in-progress" | "soon";
+const statusLabel = { built: "Built", "in-progress": "In progress", soon: "Coming soon" } as const;
+interface FeatureSection {
+  id: string;
+  title: string;
+  intro: string;
+  points: { t: string; d?: string; status: Status }[];
+  /** How it works, in plain words. */
+  how: string;
+  /** When to reach for it (or, for coming-soon items, what to do meanwhile). */
+  when: string;
+  more?: { label: string; href: string };
+  also?: { label: string; href: string };
+}
+
+const sections: FeatureSection[] = [
+  {
+    id: "verified-recipients",
+    title: "Email Notifications To Verified Recipients",
+    intro: "Notifications go only to addresses that confirmed by clicking a link. Paid plans follow the same rule.",
+    how: "When you add an address to a form, we email it a confirmation link. Nothing is sent to it until someone clicks that link, and an address already confirmed for another of your forms isn't asked twice. For each submission we queue one email per confirmed address and check its status again just before sending, so an address that unsubscribed a second ago is skipped. The email comes from our sending domain with the form's name as the sender, such as \"Contact form via WebfreeForm\", unless you set your own, and Reply-To is the visitor. It lists the fields with readable labels, leaves out empty ones, and ends with Reply, View in dashboard and Mark as spam links.",
+    when: "Use several recipients when more than one person handles enquiries, for example the shared sales inbox plus the owner. Each gets a separate email, so nobody sees the others' addresses and one bouncing address doesn't affect the rest. Add a routing rule when each person should only see their own kind of enquiry, and a daily digest for someone who wants one email a day.",
+    points: [
+      { t: "Confirmed First", d: "Every recipient, the account owner included, confirms by email first.", status: "built" },
+      { t: "Recipient Limits", d: "Up to 2 verified recipients per form on Free, 5 on Pro and 20 on Agency.", status: "built" },
+      { t: "Checked Before Sending", d: "Recipients are checked again right before each email is sent.", status: "built" },
+      { t: "Separate Emails", d: "One email per recipient. CC recipients are listed on the To copies; BCC is never shown.", status: "built" },
+      { t: "Reply-To, Subject And Intro", d: "A fixed Reply-To per form, and {field:name} tokens in the subject and intro text.", status: "built" },
+      { t: "Routing Rules", d: "Send a recipient only the submissions that match a field, such as department is Sales.", status: "built" },
+      { t: "Daily Digest", d: "One email a day per recipient instead of one per submission.", status: "built" },
+      { t: "Readable Emails", d: "Readable field labels, empty fields hidden, a preview line, and Reply, View in dashboard and Mark as spam links.", status: "built" },
+      { t: "Email Templates", d: "Four preset layouts, or your own HTML. We strip scripts and forms from it and always add our footer.", status: "built" },
+      { t: "Headers For Mail Filters", d: "Form and submission IDs in X- headers, and [Test] on test emails.", status: "built" },
+      { t: "Email Threading", d: "Optional: one Gmail thread per form.", status: "built" },
+      { t: "Visitor IP Line", d: "Off by default. Turn it on per form if you need it.", status: "built" },
+      { t: "One-Click Unsubscribe", d: "A link in every notification.", status: "built" },
+      { t: "Bounces Paused", d: "Addresses Cloudflare reports as undeliverable are paused.", status: "built" },
+    ],
+    more: { label: "Email notifications docs", href: docs.emailNotifications },
+    also: { label: "Email deliverability", href: "/deliverability" },
+  },
+  {
+    id: "spam",
+    title: "Form Spam Protection",
+    intro:
+      "Honeypot, content filter, your own spam rules, an AI spam check, optional captchas and rate limits run before anything is emailed. Flagged submissions go to the spam folder and are never emailed. All of it is on the Free plan.",
+    how: "Checks run in a fixed order. Rate limits and allowed domains come first, then the honeypot, then your captcha if the form has one, then the content filter. A ticked honeypot gets a fake success answer and nothing is stored. The content filter flags messages with more than three links or known spam phrases. Your spam rules come next, and last an AI model reads what is left and flags it when it is at least 85% sure it is spam. Flagged messages go to the Spam folder, where you can mark a false positive as not spam.",
+    when: "Start with the defaults: the honeypot, the content filter and the AI check cost your visitors nothing. Add allowed domains once your site is live, and spam rules when the same words, senders or countries keep coming back. Turn on a captcha when bots start getting through, and pick Turnstile if you'd rather most visitors never see a challenge.",
+    points: [
+      { t: "Honeypot", d: "A botcheck field. Bots that fill it are dropped.", status: "built" },
+      { t: "Content Filter", d: "Catches link-stuffed and keyword spam.", status: "built" },
+      { t: "Spam Folder", d: "In the dashboard, kept 7 days.", status: "built" },
+      { t: "Cloudflare Turnstile", d: "With your own keys.", status: "built" },
+      { t: "hCaptcha And reCAPTCHA v3", d: "With your own keys.", status: "built" },
+      { t: "Rate Limits", d: "20 posts a minute per IP address, 60 per access key.", status: "built" },
+      { t: "Allowed Domains", d: "Up to 20 sites per form.", status: "built" },
+      { t: "Strict Spam Level", d: "Tighter rules per form, such as links in name fields and posts sent too fast.", status: "built" },
+      { t: "Spam Rules", d: "Your own blocked words, emails, domains and countries, plus a duplicate filter.", status: "built" },
+      { t: "AI Spam Check", d: "On by default. Jev by TypeSafe, through OpenRouter with zero data retention. If it fails, the message goes through.", status: "built" },
+    ],
+    more: { label: "Spam protection docs", href: docs.spamProtection },
+    also: { label: "Spam rules and AI check", href: more.spamRules },
+  },
+  {
+    id: "redirects",
+    title: "Redirects And Thank-You Pages",
+    intro: "A plain HTML form needs somewhere to land after it is sent. Use our default thank-you page or your own.",
+    how: "After a plain HTML post we answer with a 303 redirect. If the form sends a redirect field with a full URL on the same site as the form, the visitor goes there. Otherwise they go to the redirect URL saved in the form's settings, and failing that to our own thank-you page with a link back.",
+    when: "Set a redirect when you want the thank-you page to match your site or to count conversions in your own analytics. Leave it out while you're testing; the default page is fine for that.",
+    points: [
+      { t: "Redirect Field", d: "Per submission, limited to your own site.", status: "built" },
+      { t: "Redirect URL Per Form", d: "Set in the dashboard.", status: "built" },
+      { t: "Default Thank-You Page", d: "With a link back to your site.", status: "built" },
+    ],
+    more: { label: "Redirects docs", href: docs.redirects },
+  },
+  {
+    id: "api",
+    title: "JSON, AJAX And The Submit API",
+    intro:
+      "Post JSON or FormData with fetch and get a JSON answer back, so you can show the result on the page. HTML posts get a 303 redirect instead.",
+    how: "The submit endpoint accepts JSON, URL-encoded and multipart bodies. Send Accept: application/json (or a JSON body) and you get a JSON answer instead of a redirect: success true with your fields echoed back, or success false with a message you can show. CORS is open and no cookies are involved, so it works from any page.",
+    when: "Use fetch when you want the visitor to stay on the page, for single-page apps built with React, Vue or Svelte, or to show inline errors. To read submissions back from your own server, create an API key in the dashboard and call the submissions REST API. To ask an AI assistant about your submissions, give it the same kind of key through the MCP server.",
+    points: [
+      { t: "Three Body Types", d: "Accepts JSON, URL-encoded and multipart bodies.", status: "built" },
+      { t: "Open CORS", d: "On the submit endpoint, with no cookies.", status: "built" },
+      { t: "Per-Submission Settings", d: "Subject, sender name and Reply-To.", status: "built" },
+      { t: "Submissions REST API", d: "List, fetch and create submissions with a scoped API key. On every plan.", status: "built" },
+      { t: "OpenAPI Spec", d: "An OpenAPI 3.1 file for the REST API at /v1/openapi.json.", status: "built" },
+      { t: "MCP Server", d: "Claude Code, Codex, Cursor, VS Code, OpenCode and other MCP clients can create forms, add them to your site, set them up and read submissions. Copy a setup prompt from the dashboard, then sign in through your browser.", status: "built" },
+    ],
+    more: { label: "Submissions API reference", href: more.submissionsApi },
+    also: { label: "MCP server", href: more.mcp },
+  },
+  {
+    id: "uploads",
+    title: "File Uploads",
+    intro: "Visitors can attach files to a form. Files are stored privately on Cloudflare R2, and the notification and dashboard link to them. Uploads are off until you switch them on for a form.",
+    how: "Turn on uploads in the form's settings, then add a file input to a multipart form. We check each file's type from its first bytes as well as its name, and refuse programs, scripts, HTML, SVG and macro documents. Download links are signed and expire, and files are deleted with their submission when its retention period ends.",
+    when: "Use it for CVs on a careers form, screenshots on a support form or photos on a quote request. Keep uploads off on forms that don't need them, so nobody can use your access key to store files.",
+    points: [
+      { t: "File Inputs", d: "In multipart forms, or with the uploader in our client script.", status: "built" },
+      { t: "Size Limits", d: "Up to 5 files and 10 MB per submission, and 1 GB of storage a month on Free.", status: "built" },
+      { t: "Blocked File Types", d: "Executables, scripts, HTML, SVG, macro documents and disk images.", status: "built" },
+      { t: "Signed Download Links", d: "In the email and the dashboard. Links expire.", status: "built" },
+    ],
+    more: { label: "File uploads docs", href: more.uploads },
+  },
+  {
+    id: "integrations",
+    title: "Webhooks And Integrations",
+    intro: "Send each submission somewhere else as well as your inbox, and optionally email the visitor a short reply.",
+    how: "Add an integration on the form's Integrations page. Each clean submission is delivered once per integration, signed for webhooks, and retried for up to about 15 hours if your endpoint is down. A delivery log shows every attempt. Webhook URLs are checked so they can't point at private networks. The autoresponder only writes to the form's email field after every spam check has passed, needs a captcha on the form, and has a daily cap.",
+    when: "Use a webhook to feed Zapier, Make, n8n or your own code, Slack or Discord to tell your team in chat, and the autoresponder to confirm to visitors that their message arrived.",
+    points: [
+      { t: "Webhooks", d: "A signed JSON POST to your own endpoint, with retries.", status: "built" },
+      { t: "Chat Messages", d: "Slack and Discord.", status: "built" },
+      { t: "Telegram", d: "Messages to a chat or channel. Built, switching on soon.", status: "soon" },
+      { t: "Google Sheets", d: "A row per submission, in a spreadsheet we create or one you pick. Free, no Zapier needed.", status: "built" },
+      { t: "Autoresponder", d: "An email back to the visitor, in our fixed layout.", status: "built" },
+    ],
+    more: { label: "Webhooks docs", href: more.webhooks },
+    also: { label: "Autoresponder docs", href: more.autoresponder },
+  },
+  {
+    id: "dashboard",
+    title: "Dashboard And Export",
+    intro: "One place to manage forms, recipients and the submissions they receive.",
+    how: "The dashboard is where you create forms, copy keys, add recipients and read submissions. Each form has Inbox and Spam tabs, views for unread, starred and archived submissions, search and filters by date, field, lead status and assignee. You can leave notes for your team, track each enquiry as a lead, fix a typo in a submission and act on many rows at once. CSV and JSON export download up to 10,000 rows. An Insights card shows submissions per day, top countries and where visitors came from, using UTM tags and the referrer. When your account reaches 90% and then 100% of its monthly submissions we email you, and a short report arrives at the start of each month.",
+    when: "Use it to find an old message by name or email, keep track of who is following up on which enquiry, see which campaign brought in the most messages, or export a month of enquiries before the 30-day history on Free removes them.",
+    points: [
+      { t: "Forms", d: "Create, duplicate, pause and delete them; copy access keys.", status: "built" },
+      { t: "Recipients", d: "Add and verify them.", status: "built" },
+      { t: "Inbox And Spam Tabs", d: "With unread, starred and archived views.", status: "built" },
+      { t: "Search And Filters", d: "By text, date, field, lead status and assignee.", status: "built" },
+      { t: "Notes, Leads And Editing", d: "Team notes, a lead status, assignee and follow-up date, and corrections to a submission.", status: "built" },
+      { t: "Bulk Actions And Shortcuts", d: "Star, archive or delete many rows at once. J, K, S and E on the keyboard.", status: "built" },
+      { t: "CSV And JSON Export", d: "Up to 10,000 rows.", status: "built" },
+      { t: "Insights And Source Tracking", d: "Submissions per day, top countries, and UTM tags and referrers from our client script.", status: "built" },
+      { t: "Usage Emails", d: "At 90% and 100% of your monthly limit. You can turn them off.", status: "built" },
+      { t: "Monthly Report", d: "Last month's submissions, spam and emails sent.", status: "built" },
+      { t: "Team Seats", d: "Admins manage forms; members read submissions. 3 people on Free.", status: "built" },
+      { t: "Time Zone", d: "Dates in the dashboard and your report use the zone you pick.", status: "built" },
+    ],
+    more: { label: "Dashboard docs", href: docs.dashboard },
+    also: { label: "Insights docs", href: more.insights },
+  },
+  {
+    id: "privacy",
+    title: "Privacy And Retention",
+    intro: "We keep what you need to read your messages and delete it on a schedule.",
+    how: "We store the submitted fields plus the time, the page, the browser name and the country. IP addresses are kept only as a keyed hash for rate limits, unless you turn on the visitor IP line for a form. Captcha secret keys are encrypted at rest. A scheduled job deletes submissions when their retention period ends.",
+    when: "This matters if your privacy notice has to say what a contact form keeps and for how long. You can point to fixed numbers: 30 days for submissions on Free and 7 days for spam.",
+    points: [
+      { t: "No Raw IP Addresses", d: "Rate limits use a keyed hash. Storing the IP is an opt-in per form.", status: "built" },
+      { t: "Plain Emails", d: "No tracking pixels or click tracking.", status: "built" },
+      { t: "One Login Cookie", d: "No advertising cookies; analytics only with consent.", status: "built" },
+      { t: "Automatic Deletion", d: "30 days on Free, spam after 7 days.", status: "built" },
+      { t: "Longer Retention On Paid Plans", d: "1 year, or forever if you choose, on Pro and Agency.", status: "soon" },
+      { t: "Account Deletion", d: "From the dashboard. Sign in within 30 days to undo it.", status: "built" },
+    ],
+    more: { label: "Security and privacy", href: "/security" },
+  },
+  {
+    id: "open-source",
+    title: "Open Source And Self-Hosting",
+    intro:
+      "The hosted service and the self-hosted version share one code base. Run it on your own Cloudflare account, with your own sending domain and your own database.",
+    how: "The code is one Cloudflare Worker: Astro for the site, Hono for the API, D1 for data, KV for caching, Queues for sending and Cloudflare Email Sending for delivery. Self-hosting means deploying that Worker to your own account with your own sending domain.",
+    when: "Self-host when you want your data in your own database, no submission limit from us, or to change how it works. Otherwise the hosted service runs the same code and saves you the upkeep.",
+    points: [
+      { t: "Licence", d: `${SITE.license}.`, status: "built" },
+      { t: "Cloudflare Stack", d: "Workers, D1, KV, Queues and Email Sending.", status: "built" },
+      { t: "Self-Hosting Guide", status: "built" },
+      { t: "Public Source Repository", status: "in-progress" },
+      { t: "Deploy To Cloudflare Button", status: "soon" },
+    ],
+    more: { label: "Self-hosting", href: "/self-host" },
+  },
+];
+
+const linksFor = (s: FeatureSection) => [s.more, s.also].filter((l): l is { label: string; href: string } => !!l);
+const allSoon = (s: FeatureSection) => s.points.every((p) => p.status === "soon");
+const toc = sections.map((s) => ({ slug: s.id, text: s.title }));
+
+const ajaxSnippet = `const res = await fetch("${SITE.endpoint}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Accept: "application/json" },
+  body: JSON.stringify({
+    access_key: "YOUR_ACCESS_KEY",
+    name: "Ada",
+    email: "ada@example.com",
+    message: "Hello!",
+  }),
+});
+const result = await res.json(); // { success: true, message: "Form submitted successfully", ... }`;
+---
+<ReadingPage
+  title="Form Backend Features: Spam Protection, Email, API"
+  description="Form backend features in WebfreeForm: email to verified recipients, spam protection with an AI check, file uploads, integrations, an inbox with leads and insights, an API and an MCP server."
+  h1="Form Backend Features: What Works Today And What's Next"
+  eyebrow="Features"
+  crumbs={[{ name: "Features", path: "/features" }]}
+  headings={toc}
+  jsonLd={pageLd({ title: "WebfreeForm Features", crumb: "Features", path: "/features" })}
+>
+  <p slot="lead">
+    These are the form backend features in WebfreeForm, each marked Built, In progress or Coming soon. The Free plan
+    has every built feature, with fair limits: 500 submissions a month, 2 verified recipients per form and 30 days of
+    history. That includes file uploads, webhooks, Slack, Discord, Google Sheets, the autoresponder, the AI spam
+    check, the API, the MCP server and team seats. Telegram is built and switches on soon.
+  </p>
+
+  {sections.map((s) => (
+    <Fragment>
+      <h2 id={s.id}>{s.title}</h2>
+      <p>{s.intro}</p>
+      {s.id === "spam" && (
+        <Figure
+          sizes="(min-width: 768px) 720px, 100vw"
+          src="/images/features/form-spam-protection-layers"
+          alt="Form spam protection checks in the order they run: rate limits, allowed domains, honeypot, captcha and content filter."
+          width={1600}
+          height={900}
+          caption="The five built-in checks in the order they run. Your spam rules and the AI check run after them."
+        />
+      )}
+      {s.id === "api" && (
+        <div class="not-prose my-6"><CodeCard code={ajaxSnippet} lang="js" filename="submit.js" /></div>
+      )}
+      <Table>
+        <colgroup><col class="w-[31%]" /><col /><col class="w-[148px]" /></colgroup>
+        <thead><tr><th>Feature</th><th>Details</th><th>Status</th></tr></thead>
+        <tbody>
+          {s.points.map((p) => (
+            <tr>
+              <td>{p.t}</td>
+              <td>{p.d}</td>
+              <td class="whitespace-nowrap"><StatusText tone={p.status === "built" ? "ok" : "off"}>{statusLabel[p.status]}</StatusText></td>
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      <h3>How It Works</h3>
+      <p>{s.how}</p>
+      <h3>{allSoon(s) ? "Until It Ships" : "When To Use It"}</h3>
+      <p>{s.when}</p>
+      {linksFor(s).length > 0 && (
+        <p>
+          Read more:{" "}
+          {linksFor(s).map((l, i) => (
+            <Fragment>{i > 0 && " · "}<a href={l.href}>{l.label}</a></Fragment>
+          ))}
+        </p>
+      )}
+    </Fragment>
+  ))}
+</ReadingPage>

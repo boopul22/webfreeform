@@ -1,0 +1,280 @@
+---
+/**
+ * Compare hub, laid out as a reading page (src/layouts/ReadingPage.astro), owner 13 Dec 2026.
+ * Every competitor value comes from src/components/pages/compare/data.ts (sourced, dated).
+ */
+import ReadingPage from "../layouts/ReadingPage.astro";
+import Table from "../components/blog/Table.astro";
+import ProseFaq from "../components/reading/ProseFaq.astro";
+import CodeCard from "../components/marketing/CodeCard.astro";
+import ComparisonTable from "../components/marketing/ComparisonTable.astro";
+import Figure from "../components/site/Figure.astro";
+import { compareGroups, freeFigure } from "../components/pages/compare/cells";
+import { SITE, appUrl, SIGNUP_PATH } from "../data/site";
+import { faqPageLd, pageLd } from "../lib/seo";
+import { competitors, profiles, formatDate, type CriterionId } from "../components/pages/compare/data";
+import { commonDocs } from "../components/pages/shared/docLinks";
+
+export const prerender = true;
+
+const docs = await commonDocs();
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+const names = competitors.map((c) => c.name);
+const competitorList = `${names.slice(0, -1).join(", ")} And ${names.at(-1)}`;
+const reviewed = competitors.map((c) => c.reviewed).sort().at(-1)!;
+const heroTitle = `Alternatives To ${competitorList}`;
+
+const criteria: { t: string; d: string }[] = [
+  { t: "Who Can Receive Email", d: "Can anyone who knows your key send mail to any address, or only to addresses that confirmed? The second protects you and the service's sending reputation." },
+  { t: "The Free Allowance", d: "Count the submissions you expect in a busy month, not an average one, and check what happens when you go over." },
+  { t: "Spam Controls", d: "A honeypot stops simple bots. Check whether captchas, rate limits, allowed domains and a spam folder are on the plan you'll use." },
+  { t: "What Is Stored", d: "Look for a stated retention period, whether raw IP addresses are kept, and whether you can export or delete your data." },
+  { t: "Lock-In", d: "Standard field names and a plain HTTP endpoint make it easy to leave. With open-source code you can also run your own copy." },
+  { t: "Maturity", d: "A young project can move fast but may lack features you need today. Weigh its changelog against what you need this month." },
+];
+
+const hubRows: { id: CriterionId; label: string }[] = [
+  { id: "freeTier", label: "Free tier" },
+  { id: "host", label: "Where your site can be hosted" },
+  { id: "openSource", label: "Open source" },
+  { id: "captcha", label: "Captcha options" },
+  { id: "uploads", label: "File uploads" },
+];
+
+/** Free allowances, each from the source shown (read 2026-12-13). Competitor values mirror data.ts. */
+const freeTiers: { name: string; allowance: string; forms: string; source: string }[] = [
+  { name: "WebfreeForm", allowance: "500 submissions a month", forms: "Unlimited", source: "/pricing" },
+  { name: "Web3Forms", allowance: "250 submissions a month", forms: "Unlimited", source: "https://web3forms.com/llms.txt" },
+  { name: "Formspree", allowance: "50 submissions a month", forms: "Unlimited", source: "https://formspree.io/plans" },
+  { name: "Netlify Forms", allowance: "Free and unlimited on credit-based plans; 100 per site a month on legacy plans", forms: "Any form on a Netlify site", source: "https://docs.netlify.com/manage/forms/usage-and-billing/" },
+  { name: "FormSubmit", allowance: "No limit stated; its docs mention unlimited submissions", forms: "Unlimited", source: "https://formsubmit.co/documentation" },
+  { name: "Forminit (formerly Getform)", allowance: "250 submissions a month", forms: "1", source: "https://forminit.com/pricing" },
+  { name: "Basin", allowance: "50 submissions a month", forms: "1", source: "https://usebasin.com/pricing" },
+  { name: "Formcarry", allowance: "50 submissions a month", forms: "1", source: "https://formcarry.com/pricing" },
+];
+const hostOf = (url: string) => (url.startsWith("/") ? "webfreeform.com" + url : url.replace(/^https?:\/\//, "").replace(/\/$/, ""));
+
+const migrate = `<!-- Before -->
+<form action="https://your-current-provider.example/submit" method="POST">
+  <input type="hidden" name="access_key" value="OLD_KEY">
+
+<!-- After -->
+<form action="${SITE.endpoint}" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_NEW_KEY">`;
+
+/** "How to choose" answers, each from the profiles and data above. */
+const choices: { t: string; d: string }[] = [
+  {
+    t: "Your Form Takes Files",
+    d: "WebfreeForm takes up to 5 files and 10 MB per submission on its Free plan, once you switch uploads on for the form. For bigger files, Formspree allows 25 MB per file on Personal and up; Web3Forms Pro, Netlify Forms, Forminit and Basin also take uploads, and so does FormSubmit within its 10 MB total.",
+  },
+  {
+    t: "Your Site Lives On Netlify",
+    d: "Netlify Forms needs no key or second account. If you might move hosts, an endpoint-based service saves you rewriting the form later.",
+  },
+  {
+    t: "You Want No Account At All",
+    d: "FormSubmit works without registration: you confirm your address on the first submission. The trade-off is that its settings live in underscore fields in your HTML.",
+  },
+  {
+    t: "You Need Webhooks, Sheets Or An API",
+    d: "Forminit lists webhooks and Slack on its free plan. Basin, Formspree and Web3Forms offer them on paid tiers, and Formcarry lists webhooks and Zapier. WebfreeForm has webhooks, Slack, Discord, Google Sheets, a submissions API and an MCP server on its Free plan.",
+  },
+  {
+    t: "You Want To Own The Code",
+    d: "WebfreeForm is open source under AGPL-3.0 and runs on your own Cloudflare account. We didn't find a self-hosted version documented by any of the other services here.",
+  },
+];
+
+const fits = [
+  "You run a static or Jamstack site and want submissions by email without writing a backend.",
+  `You want an open-source (AGPL-3.0) backend, and the option to <a href="/self-host">self-host on Cloudflare</a>.`,
+  "You want a strict rule that only confirmed addresses receive mail.",
+];
+const notYet = [
+  "You need a Telegram integration today. Ours is coming soon.",
+  "You need a drag-and-drop form builder. We run the backend; you bring the HTML.",
+];
+
+const faq = [
+  {
+    q: "What Happened To Getform?",
+    a: "Getform has been renamed Forminit. getform.io now redirects to forminit.com, and the site says so on its home page. Its free plan lists 1 form and 250 submissions a month.",
+  },
+  {
+    q: "Which Formspree Alternative Has The Biggest Free Plan?",
+    a: "Among the plans above with a stated monthly cap, WebfreeForm's is the largest at 500 submissions. Netlify Forms doesn't charge for submissions on credit-based plans but only works on Netlify, and FormSubmit states no limit.",
+  },
+  {
+    q: "Is It Hard To Switch Form Backends?",
+    a: `Usually not. Most services take a standard HTML post, so you change the form's <code>action</code>, add the new key and rename any special fields. Our guides for <a href="${docs.migrateWeb3forms}">migrating from Web3Forms</a> and <a href="${docs.migrateFormspree}">migrating from Formspree</a> walk through each field.`,
+  },
+];
+
+const description =
+  "Formspree, Web3Forms and Netlify Forms alternatives compared, plus sourced, dated profiles of FormSubmit, Forminit (Getform), Basin and Formcarry.";
+
+const toc = [
+  { slug: "detailed-comparisons", text: "Detailed Comparisons" },
+  { slug: "free-plans", text: "Free Plans At A Glance" },
+  { slug: "more-alternatives", text: "More Form Backend Alternatives" },
+  { slug: "worth-comparing", text: "Six Things Worth Comparing" },
+  { slug: "how-to-choose", text: "How To Choose A Form Backend" },
+  { slug: "where-webfreeform-fits", text: "Where WebfreeForm Fits" },
+  { slug: "switching", text: "Switching Takes Two Edits" },
+  { slug: "alternatives-faq", text: "Questions About Form Backend Alternatives" },
+];
+---
+<ReadingPage
+  title="Formspree, Web3Forms And Netlify Forms Alternatives"
+  description={description}
+  h1={heroTitle}
+  eyebrow="Compare"
+  crumbs={[{ name: "Compare", path: "/alternatives" }]}
+  headings={toc}
+  jsonLd={[
+    ...pageLd({ title: "Form Backend Alternatives", crumb: "Compare", path: "/alternatives", type: "CollectionPage" }),
+    faqPageLd(faq),
+  ]}
+>
+  <p slot="lead">
+    Looking for a Formspree, Web3Forms or Netlify Forms alternative? This guide covers the main hosted form backends,
+    what each one's free plan includes, what is worth comparing, and where WebfreeForm fits and where it doesn't yet.
+    Every claim about another service links to its source.
+  </p>
+  <p slot="header" class="mt-5 text-[13.5px] leading-5 text-ash">Reviewed <time datetime={reviewed}>{formatDate(reviewed)}</time></p>
+
+  <h2 id="detailed-comparisons">Detailed Comparisons</h2>
+  <p>Each comparison is written by us, with a public source and a date for every claim about the other service.</p>
+  <ul>
+    {competitors.map((c) => (
+      <li>
+        <strong><a href={`/compare/${c.slug}`}>WebfreeForm Vs {c.name}</a>.</strong> Free tier: {c.facts.freeTier.value}.
+        Reviewed {formatDate(c.reviewed)}.
+      </li>
+    ))}
+  </ul>
+  <p>Here is how the four services line up on the basics:</p>
+  <div class="not-prose my-7">
+    <ComparisonTable
+      caption="Summary of WebfreeForm and the services we compare"
+      columns={[
+        { name: "WebfreeForm", highlight: true, figure: "500", figureLabel: "free a month", href: signup, cta: "Get a key" },
+        ...competitors.map((c) => ({
+          name: c.name,
+          figure: freeFigure(c.facts.freeTier.value),
+          figureLabel: freeFigure(c.facts.freeTier.value) ? "free a month" : "credit based",
+          href: `/compare/${c.slug}`,
+          cta: "Compare",
+          ctaLabel: `WebfreeForm vs ${c.name}, full comparison`,
+        })),
+      ]}
+      groups={compareGroups(competitors, [{ title: "At A Glance", ids: hubRows.map((r) => r.id) }])}
+      minWidth="44rem"
+      labelWidth={20}
+    />
+  </div>
+  <p>Sources for every value are on each comparison page.</p>
+
+  <h2 id="free-plans">Free Plans At A Glance</h2>
+  <p>The free plan is usually where people start, so here is what each service lists, read on 13 December 2026.</p>
+  <Table>
+    <caption class="sr-only">Free plans of form backends as of 13 December 2026</caption>
+    <thead><tr><th class="w-[22%]">Service</th><th>Free allowance</th><th class="w-[18%]">Forms</th><th class="w-[24%]">Source</th></tr></thead>
+    <tbody>
+      {freeTiers.map((t) => (
+        <tr>
+          <td>{t.name}</td>
+          <td>{t.allowance}</td>
+          <td>{t.forms}</td>
+          <td class="[overflow-wrap:anywhere]"><a href={t.source} rel={t.source.startsWith("/") ? undefined : "nofollow noopener"}>{hostOf(t.source).split("/").map((seg, i) => <Fragment>{i > 0 && <Fragment>/<wbr /></Fragment>}{seg}</Fragment>)}</a></td>
+        </tr>
+      ))}
+    </tbody>
+  </Table>
+  <p>
+    Numbers alone don't tell the whole story: a service with a small allowance may include uploads or integrations
+    that a larger one leaves out, and a one-form limit matters if you run a contact form and a newsletter signup.
+  </p>
+
+  <h2 id="more-alternatives">More Form Backend Alternatives</h2>
+  <p>
+    Most of these don't have a full comparison page yet. Each short profile comes from the service's own website on
+    the date shown. All four are hosted services that accept a post from your own HTML form.
+  </p>
+  {profiles.map((p) => (
+    <Fragment>
+      <h3>{p.name}</h3>
+      <p>{p.what}</p>
+      <ul>
+        <li><strong>Free tier:</strong> {p.freeTier}.</li>
+        <li><strong>Notable:</strong> {p.notable}.</li>
+        {p.caveat && <li><strong>Worth knowing:</strong> {p.caveat}</li>}
+      </ul>
+      {p.compare && <p><a href={`/compare/${p.compare}`}>WebfreeForm vs {p.name}, compared in full</a></p>}
+      <p>
+        Source:{" "}
+        {p.sources.map((src, i) => (
+          <Fragment>{i > 0 && ", "}<a href={src} rel="nofollow noopener">{hostOf(src)}</a></Fragment>
+        ))}
+        , as of <time datetime={p.read}>{formatDate(p.read)}</time>.
+      </p>
+    </Fragment>
+  ))}
+
+  <h2 id="worth-comparing">Six Things Worth Comparing</h2>
+  <p>Before you move a form, check each service against these six points. The free allowance is only one of them.</p>
+  <ol>
+    {criteria.map((c) => (
+      <li><strong>{c.t}.</strong> {c.d}</li>
+    ))}
+  </ol>
+
+  <h2 id="how-to-choose">How To Choose A Form Backend</h2>
+  <p>
+    Start from what your form has to do this month, then rule services out. Most people can narrow eight options
+    to two in a few minutes.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/alternatives/form-backend-alternatives-decision-guide"
+    alt="Decision guide for picking a form backend alternative: whether you need uploads, host on Netlify or want to self-host."
+    width={1600}
+    height={900}
+    caption="Three questions settle most choices: files, hosting and who runs the code."
+  />
+  <p>
+    Three questions settle most choices: does the form take files, is the site staying on Netlify, and do you
+    want to run the code yourself? The answers below cover those and two more.
+  </p>
+  {choices.map((c) => (
+    <Fragment>
+      <h3>{c.t}</h3>
+      <p>{c.d}</p>
+    </Fragment>
+  ))}
+
+  <h2 id="where-webfreeform-fits">Where WebfreeForm Fits</h2>
+  <p>WebfreeForm suits some sites better than others. Here is where it fits today, and where it may not yet.</p>
+  <h3>Where It Fits</h3>
+  <ul>
+    {fits.map((f) => <li set:html={f} />)}
+  </ul>
+  <h3>Where It May Not Fit Yet</h3>
+  <ul>
+    {notYet.map((f) => <li>{f}</li>)}
+  </ul>
+
+  <h2 id="switching">Switching Takes Two Edits</h2>
+  <p>
+    Common field names such as <code>access_key</code>, <code>subject</code>, <code>redirect</code> and{" "}
+    <code>botcheck</code> work as they are. You change the form's action and the key:
+  </p>
+  <CodeCard code={migrate} filename="contact.html" class="not-prose my-6" />
+  <p>
+    <code>ccemail</code>, file inputs and the <code>webhook</code> field are ignored for now. See the migration guides
+    for <a href={docs.migrateWeb3forms}>Web3Forms</a> and <a href={docs.migrateFormspree}>Formspree</a>.
+  </p>
+
+  <ProseFaq id="alternatives-faq" title="Questions About Form Backend Alternatives" items={faq} />
+</ReadingPage>

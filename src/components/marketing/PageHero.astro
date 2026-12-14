@@ -1,0 +1,40 @@
+---
+/**
+ * Header for inner marketing pages, in the home page's split layout (owner, 13 Dec 2026): eyebrow and a two-line
+ * h1 on the left (closing phrase in lime), the lead on the right, actions under the lead. align="center" keeps the
+ * old centred stack for short utility pages (404, thanks).
+ */
+import MarkedTitle from "../site/MarkedTitle.astro";
+import SplitHeader from "../kit/SplitHeader.astro";
+
+interface Props {
+  eyebrow?: string;
+  title: string;
+  lead?: string;
+  align?: "center" | "left";
+  /** Override the automatic lime phrase (see src/lib/markTitle.ts). */
+  mark?: string;
+}
+const { eyebrow, title, lead, align = "left", mark } = Astro.props;
+const markLead = mark && title.endsWith(mark) ? title.slice(0, -mark.length) : undefined;
+const hasActions = Astro.slots.has("default");
+---
+<section class="container-page">
+  {align === "center" ? (
+    <div class="pt-16 pb-6 text-center sm:pt-24 sm:pb-10">
+      <div class="mx-auto max-w-3xl">
+        {eyebrow && <p class="eyebrow-pill mx-auto"><span class="size-1.5 rounded-full bg-lime" aria-hidden="true"></span>{eyebrow}</p>}
+        <h1 class:list={["h-page", eyebrow && "mt-4"]}><MarkedTitle text={title} /></h1>
+        {lead && <p class="lead mx-auto mt-5 max-w-2xl">{lead}</p>}
+        <slot />
+      </div>
+    </div>
+  ) : (
+    <div class="pt-14 pb-4 sm:pt-20 sm:pb-6">
+      <SplitHeader as="h1" title={title} eyebrow={eyebrow} lead={markLead} mark={mark}>
+        {lead && <p>{lead}</p>}
+        {hasActions && <div slot="actions"><slot /></div>}
+      </SplitHeader>
+    </div>
+  )}
+</section>

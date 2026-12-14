@@ -1,0 +1,45 @@
+---
+/** Setup tab: the form's access key and endpoint, and the form to paste. Sample key, not a real one. */
+import WindowChrome from "./WindowChrome.astro";
+import { SITE } from "../../../data/site";
+interface Props { class?: string }
+const { class: className = "" } = Astro.props;
+const key = "3f6c1e2a-8b4d-4c7e-9a1f-5d2b7c9e0a41";
+// Hand-coloured lines (decorative): tags fog, attributes ash, values soft-lime.
+const lines: [string, string][][] = [
+  [["t", "<form "], ["a", "action="], ["v", `"${SITE.endpoint}"`], ["a", " method="], ["v", '"POST"'], ["t", ">"]],
+  [["t", "  <input "], ["a", "type="], ["v", '"hidden"'], ["a", " name="], ["v", '"access_key"'], ["a", " value="], ["v", `"${key.slice(0, 8)}…"`], ["t", ">"]],
+  [["t", "  <input "], ["a", "name="], ["v", '"email"'], ["a", " type="], ["v", '"email"'], ["t", ">"]],
+  [["t", "  <textarea "], ["a", "name="], ["v", '"message"'], ["t", "></textarea>"]],
+  [["t", "  <button>"], ["p", "Send"], ["t", "</button>"]],
+  [["t", "</form>"]],
+];
+const tone: Record<string, string> = { t: "text-fog", a: "text-ash", v: "text-soft-lime", p: "text-mist" };
+---
+<WindowChrome page="Setup" label="Illustration of a form's setup page: its access key, the endpoint and the HTML to paste" class={className}>
+  <div class="grid grid-cols-[minmax(0,1fr)] flex-1 gap-0 @xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+    <div class="space-y-5 border-white/[0.06] p-5 @xl:border-r">
+      <div>
+        <p class="text-[13px] leading-5 font-[510] text-mist">Access key</p>
+        <div class="mt-2 flex h-9 items-center justify-between gap-2 rounded-[6px] border border-white/[0.08] bg-white/[0.02] pr-1 pl-3">
+          <span class="truncate font-mono text-[12.5px] text-bone">{key}</span>
+          <span class="inline-flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[13px] text-mist">Copy</span>
+        </div>
+        <p class="mt-2 t-meta text-fog">Safe to put in your HTML. It only says which form a post belongs to.</p>
+      </div>
+      <div>
+        <p class="text-[13px] leading-5 font-[510] text-mist">Endpoint</p>
+        <p class="mt-2 truncate rounded-[6px] bg-white/[0.03] px-3 py-2 font-mono text-[12.5px] text-mist">POST {SITE.endpoint}</p>
+      </div>
+      <p class="flex items-center gap-2 t-meta text-fog">
+        <span class="dot bg-soft-lime-dim"></span>Waiting for your first submission
+      </p>
+    </div>
+    <div class="hidden min-w-0 flex-col @xl:flex">
+      <div class="flex h-10 items-center border-b border-white/[0.06] px-4 font-mono text-[12.5px] text-fog">contact.html</div>
+      <div class="overflow-hidden p-4 font-mono text-[12.5px] leading-6">{lines.map((l) => (
+        <div class="overflow-hidden text-ellipsis whitespace-pre">{l.map(([k, s]) => <span class={tone[k]}>{s}</span>)}</div>
+      ))}</div>
+    </div>
+  </div>
+</WindowChrome>

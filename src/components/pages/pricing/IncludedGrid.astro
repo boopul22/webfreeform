@@ -1,0 +1,94 @@
+---
+/**
+ * "What every plan includes": the flow illustration, then six feature tiles with soft-lime "Included" chips.
+ * Facts from src/server/app/features.ts (FREE_LIMITS). Telegram shows as "soon" until it is
+ * switched on (src/server/integrations/availability.ts).
+ */
+import Icon, { type IconName } from "../../marketing/Icon.astro";
+import MarkedTitle from "../../site/MarkedTitle.astro";
+import FlowArt from "./FlowArt.astro";
+
+interface Props {
+  id: string;
+  title: string;
+}
+const { id, title } = Astro.props;
+
+type Chip = { t: string; soon?: boolean };
+const tiles: { icon: IconName; t: string; d: string; chips: Chip[] }[] = [
+  {
+    icon: "shield",
+    t: "Spam Protection In Layers",
+    d: "A honeypot and content filter on every form. Add Turnstile, hCaptcha or reCAPTCHA v3 with your own keys, block lists and a duplicate filter. An AI check runs last and is on by default.",
+    chips: [{ t: "Honeypot" }, { t: "Captchas" }, { t: "Allowed domains" }, { t: "Block lists" }, { t: "AI check" }],
+  },
+  {
+    icon: "webhook",
+    t: "Integrations",
+    d: "Send each real submission to a webhook, Slack, Discord or Google Sheets, up to 5 per form. Spam is never forwarded. Telegram is built and switches on soon.",
+    chips: [{ t: "Webhooks" }, { t: "Slack" }, { t: "Discord" }, { t: "Telegram", soon: true }, { t: "Google Sheets" }],
+  },
+  {
+    icon: "inbox",
+    t: "An Inbox For Leads",
+    d: "Search, star and archive submissions, add notes, set a lead status and fix typos. A chart shows submissions per day, with the source and UTM tags of each one.",
+    chips: [{ t: "Notes" }, { t: "Lead status" }, { t: "Insights" }, { t: "CSV and JSON export" }],
+  },
+  {
+    icon: "send",
+    t: "Routing And Replies",
+    d: "Routing rules send a submission to a recipient only when a field matches. Any recipient can get a daily digest instead, and you can write your own HTML email. The autoresponder needs a captcha on the form.",
+    chips: [{ t: "Routing rules" }, { t: "Daily digest" }, { t: "Custom HTML" }, { t: "Autoresponder" }],
+  },
+  {
+    icon: "code",
+    t: "REST API And MCP Server",
+    d: "Read submissions from your own code, or let Claude Code, Codex or Cursor create and set up forms through the MCP server. Keys are scoped, and each gets 1,000 requests an hour.",
+    chips: [{ t: "Scoped keys" }, { t: "REST API" }, { t: "MCP server" }],
+  },
+  {
+    icon: "upload",
+    t: "File Uploads And A Team",
+    d: "Take up to 5 files and 10 MB per submission. Invite people to help with the inbox as admins or members: 3 on Free, 5 on Pro and 20 on Agency.",
+    chips: [{ t: "5 files, 10 MB" }, { t: "Team seats" }],
+  },
+];
+---
+<section id={id} class="container-page scroll-mt-20" aria-labelledby={`${id}-title`}>
+  <div class="py-14 sm:py-20">
+    <div class="max-w-[640px]">
+      <h2 id={`${id}-title`} class="h-section"><MarkedTitle text={title} /></h2>
+      <p class="lead mt-4">
+        The features are the same on Free, Pro and Agency. Plans differ in how much you can use, so you never pay to
+        switch something on.
+      </p>
+    </div>
+
+    <figure class="mt-10 overflow-hidden rounded-[16px] border border-white/[0.06] bg-[linear-gradient(180deg,rgb(255_255_255/0.02),rgb(255_255_255/0.005))] px-3 pt-6 pb-3 sm:px-8 sm:pt-8">
+      <FlowArt />
+      <figcaption class="mt-4 border-t border-white/[0.06] px-1 pt-3 pb-1 text-[13px] leading-5 text-fog sm:px-0">
+        A submission passes four spam layers before it reaches your inbox and integrations. Anything caught goes to the
+        spam folder and is never emailed.
+      </figcaption>
+    </figure>
+
+    <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {tiles.map((x) => (
+        <li class="card flex flex-col p-6">
+          <span class="icon-tile tile-accent size-10 rounded-[10px] [&_svg]:size-[18px]"><Icon name={x.icon} /></span>
+          <h3 class="mt-5 home-h3 text-[18px]!">{x.t}</h3>
+          <p class="mt-2 flex-1 t-read text-fog">{x.d}</p>
+          <ul class="mt-5 flex flex-wrap gap-1.5" aria-label={`${x.t}: what's included`}>
+            {x.chips.map((c) => (
+              <li class:list={["inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[12px] font-[510]", c.soon ? "border border-white/[0.08] text-ash" : "bg-soft-lime/[0.09] text-soft-lime"]}>
+                {!c.soon && <Icon name="check" class="size-3" strokeWidth={3} />}
+                {c.t}
+                {c.soon && <span class="text-ash">· Soon</span>}
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

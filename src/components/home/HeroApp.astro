@@ -1,0 +1,103 @@
+---
+/**
+ * Hero app window: the dashboard's sidebar plus one screen at a time (the screens are the tab panels for the
+ * chips in Hero.astro). On desktop it runs off the right edge of the page and fades out at the bottom.
+ * Everything inside is sample content and decorative; the sidebar is hidden from assistive tech.
+ */
+import Icon, { type IconName } from "../marketing/Icon.astro";
+import Mark from "../brand/Mark.astro";
+import InboxPreview from "../marketing/InboxPreview.astro";
+import SpamPanel from "./window/SpamPanel.astro";
+import EmailPanel from "./window/EmailPanel.astro";
+import SetupPanel from "./window/SetupPanel.astro";
+import RecipientsPanel from "./window/RecipientsPanel.astro";
+import SettingsPanel from "./window/SettingsPanel.astro";
+import { heroScreens } from "./heroScreens";
+
+const side: { id?: string; label: string; icon?: IconName; count?: string; sub?: boolean }[] = [
+  { label: "Overview", icon: "home" },
+  { label: "Forms", icon: "layers" },
+  { id: "form", label: "Contact form", count: "6", sub: true },
+  { label: "Newsletter", sub: true },
+  { label: "Waitlist", sub: true },
+  { id: "emails", label: "Linked emails", icon: "mail" },
+  { label: "Settings", icon: "key" },
+];
+---
+<div class="hero-app relative pt-12">
+  <!-- A deck: two full-size cards behind the current screen, peeking out above it. On hover (fine pointers) the
+       deck unfolds sideways, one card to the left and one to the right, like a hand of cards being spread
+       (the container-hover "spread cards" pattern, in plain CSS; see .hero-deck in global.css). Each card carries
+       a faint outline of another screen, so the unfolded edges read as more of the app. -->
+  {[
+    { cls: "hero-deck-back inset-x-10 top-6 border-white/[0.05] bg-[#0b0c0d]", rows: 5 },
+    { cls: "hero-deck-mid inset-x-5 top-9 border-white/[0.07] bg-[#0e0f10]", rows: 6 },
+  ].map((c) => (
+    <div aria-hidden="true" class:list={["hero-deck absolute bottom-0 overflow-hidden rounded-card border", c.cls]}>
+      <div class="flex h-10 items-center gap-2 border-b border-white/[0.05] px-4">
+        <span class="h-2 w-16 rounded-full bg-white/[0.06]"></span>
+        <span class="ml-auto h-2 w-10 rounded-full bg-white/[0.04]"></span>
+      </div>
+      <div class="space-y-3 p-4">
+        {Array.from({ length: c.rows }, (_, i) => (
+          <div class="space-y-1.5">
+            <span class="block h-2 rounded-full bg-white/[0.05]" style={`width:${[38, 52, 30, 46, 34, 42][i]}%`}></span>
+            <span class="block h-2 rounded-full bg-white/[0.03]" style={`width:${[70, 58, 76, 64, 72, 60][i]}%`}></span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ))}
+  <!-- The window sits on a page-coloured backing, so the cards behind never show through its faded bottom. -->
+  <div class="hero-deck-front relative rounded-card bg-void">
+  <div class="hero-fade frame relative grid h-[420px] grid-cols-[minmax(0,1fr)] sm:h-[480px] sm:grid-cols-[184px_minmax(0,1fr)] lg:h-[520px]">
+    <aside aria-hidden="true" class="flex flex-col gap-0.5 border-r border-white/[0.06] bg-white/[0.015] p-2 text-[13px] max-sm:hidden">
+      <div class="flex h-9 items-center gap-2 px-2">
+        <Mark class="h-[11px] w-auto shrink-0" />
+        <span class="font-[590] text-paper">WebfreeForm</span>
+        <Icon name="chevronDown" class="size-3 text-fog" />
+      </div>
+      <div class="mb-2 flex h-8 items-center gap-2 rounded-[6px] bg-white/[0.03] px-2 text-ash">
+        <Icon name="search" class="size-3.5" /> Search
+      </div>
+      {side.map((s) => (
+        <div
+          data-side={s.id}
+          data-on={s.id === "form" ? "" : undefined}
+          class:list={["hero-side flex h-8 items-center gap-2 rounded-[6px] text-fog", s.sub ? "pl-8 pr-2" : "px-2", !s.icon && !s.sub && "mt-2"]}
+        >
+          {s.icon && <Icon name={s.icon} class="size-4 shrink-0" />}
+          <span class="truncate">{s.label}</span>
+          {s.count && <span class="ml-auto text-xs text-ash tabular-nums">{s.count}</span>}
+        </div>
+      ))}
+      <div class="mt-auto rounded-[8px] border border-white/[0.06] p-3">
+        <div class="flex items-baseline justify-between text-xs"><span class="text-fog">This month</span><span class="text-mist tabular-nums">9 / 500</span></div>
+        <div class="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]"><div class="h-full w-[2%] rounded-full bg-soft-lime-dim"></div></div>
+      </div>
+    </aside>
+
+    <div class="@container grid min-w-0 grid-cols-[minmax(0,1fr)] [&_.frame]:rounded-none [&_.frame]:border-0 [&_.frame]:bg-transparent [&_.frame]:shadow-none">
+      {heroScreens.map((t, i) => (
+        <div
+          id={`home-panel-${t.id}`}
+          role="tabpanel"
+          aria-labelledby={`home-tab-${t.id}`}
+          tabindex="0"
+          class="col-start-1 row-start-1 min-w-0 focus-visible:outline-offset-[-2px]"
+          data-home-panel
+          data-side-for={t.side}
+          data-inactive={i === 0 ? undefined : ""}
+        >
+          {t.id === "inbox" && <InboxPreview class="h-full" />}
+          {t.id === "spam" && <SpamPanel class="h-full" />}
+          {t.id === "email" && <EmailPanel class="h-full" />}
+          {t.id === "setup" && <SetupPanel class="h-full" />}
+          {t.id === "recipients" && <RecipientsPanel class="h-full" />}
+          {t.id === "settings" && <SettingsPanel class="h-full" />}
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+</div>

@@ -1,0 +1,77 @@
+---
+/**
+ * Home page, rebuilt from docs/audit/site-05-seline-patterns.md (sections 1, 2, 3, 5, 6, 7, 8, 10, 11).
+ * Sections live in src/components/home/. Every product claim is in the site-02 facts sheet or src/server/**.
+ */
+import Marketing from "../layouts/Marketing.astro";
+import Hero from "../components/home/Hero.astro";
+import FactsSentence from "../components/home/FactsSentence.astro";
+import Bento from "../components/home/Bento.astro";
+import Setup from "../components/home/Setup.astro";
+import HomeFormExample from "../components/home/HomeFormExample.astro";
+import HomeJourney from "../components/home/HomeJourney.astro";
+import HomeAudience from "../components/home/HomeAudience.astro";
+import Comparison from "../components/home/Comparison.astro";
+import Frameworks from "../components/home/Frameworks.astro";
+import HomeMcp from "../components/home/HomeMcp.astro";
+import HomeFaq from "../components/home/HomeFaq.astro";
+import FinalCta from "../components/home/FinalCta.astro";
+import { appUrl, SIGNUP_PATH } from "../data/site";
+import { homeFaq, type FaqItem } from "../data/faq";
+import { faqPageLd, softwareApplicationLd } from "../lib/seo";
+import { commonDocs, docHrefs } from "../components/pages/shared/docLinks";
+
+export const prerender = true;
+
+const signupHref = appUrl(SIGNUP_PATH, Astro.url);
+const docs = await commonDocs();
+
+// Framework cards: each name links to its guide. Guides that don't exist yet are left out.
+const fwLinks = await docHrefs(
+  {
+    HTML: "frameworks/plain-js",
+    React: "frameworks/react",
+    "Next.js": "frameworks/nextjs",
+    Astro: "frameworks/astro",
+    Vue: "frameworks/vue",
+    Nuxt: "frameworks/nuxt",
+    Svelte: "frameworks/svelte",
+    Hugo: "frameworks/hugo",
+    Jekyll: "frameworks/jekyll",
+    Eleventy: "frameworks/eleventy",
+  },
+  "",
+);
+const frameworks = Object.entries(fwLinks)
+  .filter(([, href]) => href !== "")
+  .map(([name, href]) => ({ name, href }));
+
+const faq: FaqItem[] = [
+  ...homeFaq,
+  {
+    q: "Which Licence Is The Code Under?",
+    a: "AGPL-3.0. You can read, run and change the code. If you run a modified copy as a service for other people, you have to publish your changes under the same licence.",
+  },
+];
+
+const jsonLd = [softwareApplicationLd(), faqPageLd(faq)];
+---
+<Marketing
+  title="Free Contact Form For Your Website, No Server | WebfreeForm"
+  description="Add a contact form to your website with plain HTML. Messages go to email addresses you verified. 500 free a month, open source, no server needed."
+  jsonLd={jsonLd}
+>
+  <Hero signupHref={signupHref} frameworks={frameworks} />
+  <FactsSentence />
+  <Bento docs={docs} />
+  <Setup signupHref={signupHref} migrateHref={docs.migrateWeb3forms} />
+  <Comparison />
+  <Frameworks frameworks={frameworks} />
+  <HomeMcp setupHref={appUrl("/ai", Astro.url)} docsHref="/docs/reference/mcp-server" />
+  {/* Longer guide-style sections (search content) sit after the main pitch (owner, 13 Dec 2026). */}
+  <HomeFormExample docs={docs} />
+  <HomeJourney docs={docs} />
+  <HomeAudience />
+  <HomeFaq items={faq} docsFaq={docs.faq} />
+  <FinalCta signupHref={signupHref} />
+</Marketing>

@@ -1,0 +1,238 @@
+---
+/**
+ * /about: why WebfreeForm exists, how it runs on Cloudflare, the rules we build by and where it stands today.
+ * Laid out as a reading page (src/layouts/ReadingPage.astro, owner 13 Dec 2026), following src/pages/security.astro.
+ */
+import ReadingPage from "../layouts/ReadingPage.astro";
+import Icon from "../components/marketing/Icon.astro";
+import Button from "../components/ui/Button.astro";
+import Figure from "../components/site/Figure.astro";
+import Table from "../components/blog/Table.astro";
+import KeyFacts from "../components/reading/KeyFacts.astro";
+import { SITE } from "../data/site";
+import { pageLd } from "../lib/seo";
+
+export const prerender = true;
+
+const toc = [
+  { slug: "why-we-built-webfreeform", text: "Why We Built WebfreeForm" },
+  { slug: "why-open-source", text: "Why An Open-Source Form Backend" },
+  { slug: "runs-on-cloudflare", text: "How WebfreeForm Runs On Cloudflare" },
+  { slug: "rules-we-build-by", text: "The Rules We Build By" },
+  { slug: "where-it-stands", text: "Where WebfreeForm Stands Today" },
+  { slug: "not-built", text: "What We Chose Not To Build" },
+  { slug: "get-in-touch", text: "Get In Touch" },
+];
+
+const facts: { label: string; value: string }[] = [
+  { label: "Status", value: `Version 0.1, live` },
+  { label: "Licence", value: SITE.license },
+  { label: "Runs on", value: "Cloudflare Workers, D1, KV, Queues and Email Sending" },
+  { label: "Free plan", value: "Every feature, 500 submissions a month, 2 verified recipients per form" },
+];
+
+/** Version 0.1 and the next steps, from the changelog and the features page. */
+const roadmap: { t: string; built: boolean }[] = [
+  { t: "Submit Button To Inbox", built: true },
+  { t: "Multiple Verified Recipients", built: true },
+  { t: "Captchas", built: true },
+  { t: "Automatic Deletion", built: true },
+  { t: "The Dashboard", built: true },
+  { t: "Webhooks", built: true },
+  { t: "File Uploads", built: true },
+  { t: "Slack, Discord And Google Sheets", built: true },
+  { t: "An Autoresponder", built: true },
+  { t: "AI Spam Check And Spam Rules", built: true },
+  { t: "Inbox With Leads, Notes And Insights", built: true },
+  { t: "Email Routing And Daily Digest", built: true },
+  { t: "REST API And MCP Server", built: true },
+  { t: "Telegram", built: false },
+  { t: "One-Click Deploy To Cloudflare", built: false },
+  { t: "Paid Plans", built: false },
+];
+---
+<ReadingPage
+  title="About WebfreeForm: The Open-Source Form Backend"
+  description="Why we built WebfreeForm, an open-source form backend for static sites: the story, how it runs on Cloudflare, and the rules we build by."
+  h1="About WebfreeForm, A Form Backend You Can Read And Run"
+  eyebrow="About"
+  crumbs={[{ name: "About", path: "/about" }]}
+  headings={toc}
+  jsonLd={pageLd({ title: "About WebfreeForm", crumb: "About", path: "/about", type: "AboutPage" })}
+>
+  <p slot="lead">
+    WebfreeForm is an open-source form backend for static sites. It receives your form, stores the submission and
+    emails it to the people you verified, and the code that does it is yours to read.
+  </p>
+
+  <h2 id="why-we-built-webfreeform">Why We Built WebfreeForm</h2>
+  <p>
+    A static site needs a contact form, the form needs somewhere to post, and running a server for one form is a lot
+    of upkeep.
+  </p>
+  <p>
+    People who build with a static site generator tend to hit that same problem. Hosted form backends solve it, but
+    you can't see how they work or take them with you.
+  </p>
+  <p>
+    We wanted a form backend that is open source from the first commit and runs entirely on Cloudflare, so anyone can
+    deploy their own copy. We built it around deliverability: one plain email per verified recipient, Reply-To set to
+    your visitor, no tracking.
+  </p>
+  <p>
+    The promise at the centre is simple to say and harder to keep: once an address is verified, submissions should
+    reach that inbox. Verification is what makes it possible. If we only ever email people who asked for the mail,
+    complaints stay rare, and complaint rates are a large part of how inbox providers judge a sender. It also means
+    nobody can use our endpoint to send mail to strangers.
+  </p>
+  <KeyFacts title="WebfreeForm At A Glance" items={facts} />
+
+  <h2 id="why-open-source">Why An Open-Source Form Backend</h2>
+  <p>
+    A form backend sits between your visitors and your inbox, so it sees everything they write to you. We think you
+    should be able to check what it does with that.
+  </p>
+  <ul>
+    <li>
+      <strong>Check what it does.</strong> Read the code that stores a submission, see exactly when it gets deleted,
+      and confirm that notifications carry no tracking.
+    </li>
+    <li>
+      <strong>Take your forms with you.</strong> The hosted service and the self-hosted version are one code base with
+      the same form fields, so moving a form between them is a change to its action URL. If we stop being the right
+      choice, your forms carry on running on your own Cloudflare account.
+    </li>
+    <li>
+      <strong>Licensed {SITE.license}.</strong> You can read, run and change the code. If you run a modified copy as a
+      service for other people, you publish your changes under the same licence. That keeps the project open while
+      still letting a paid hosted version pay for its upkeep.{!SITE.githubPublic && " The repository isn't public on GitHub yet; publishing it is in progress."}
+    </li>
+  </ul>
+
+  <h2 id="runs-on-cloudflare">How WebfreeForm Runs On Cloudflare</h2>
+  <p>
+    The whole service is one Cloudflare Worker. Running everything on one platform is what makes a self-hosted copy
+    realistic: the <a href="/self-host">self-hosting guide</a> sets up the same pieces on your own account.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/about/form-backend-on-cloudflare"
+    alt="Diagram of the WebfreeForm open-source form backend: one Cloudflare Worker connected to D1, KV, Queues and Email Sending."
+    width={1600}
+    height={900}
+    caption="A submission reaches the Worker, which uses D1, KV, Queues and Email Sending."
+  />
+  <h3>The Pieces</h3>
+  <ul>
+    <li><strong>Astro and Hono.</strong> Astro serves this website and the docs. Hono handles the API at api.webfreeform.com/submit.</li>
+    <li><strong>D1 and KV.</strong> Form settings live in D1, with a KV cache in front so most submissions never wait on a database read.</li>
+    <li><strong>Rate limits.</strong> Handled by Cloudflare's rate limiting binding.</li>
+    <li><strong>Queues.</strong> The submit endpoint runs the checks, puts the submission on a queue and answers the visitor. It never sends email itself.</li>
+    <li><strong>Email Sending.</strong> A queue consumer saves the submission and sends one email per verified recipient, retrying any send that fails.</li>
+  </ul>
+  <h3>Why A Queue</h3>
+  <p>
+    A burst of submissions waits in the queue instead of slowing your visitors down, and one bad address never holds
+    up the others. A scheduled job runs every five minutes to delete submissions whose retention period has ended.
+    The dashboard is a separate single-page app that talks to the same Worker.
+  </p>
+  <h3>What It Costs</h3>
+  <p>
+    On the Workers Paid plan, about $5 a month includes 3,000 emails, and further email costs roughly $0.35 per 1,000.
+    Each notification costs a fraction of a cent to send, which is why the hosted Free plan can include 500
+    submissions a month and why a self-hosted copy for a small site costs little more than the base plan.
+  </p>
+
+  <h2 id="rules-we-build-by">The Rules We Build By</h2>
+  <p>
+    Four rules shape how the product works and what this site says about it. How we handle data in detail:{" "}
+    <a href="/security">security and privacy</a>.
+  </p>
+  <ol>
+    <li>
+      <strong>Only email people who asked.</strong> Every recipient confirms by email first, and every notification
+      has an unsubscribe link. That keeps inboxes trusting our mail and stops anyone using a form to reach strangers.
+    </li>
+    <li>
+      <strong>Collect less.</strong> No tracking pixels, no advertising cookies, no raw IP addresses. Submissions are
+      deleted automatically: after 30 days on Free, 1 year on paid plans and 7 days for spam.
+    </li>
+    <li>
+      <strong>Work in the open.</strong> The hosted service runs the same code anyone can read and self-host, so your
+      forms can move to your own Cloudflare account at any time.
+    </li>
+    <li>
+      <strong>Be honest about status.</strong> Features are labelled Built, In progress or Coming soon. We don't
+      publish user counts or logos we can't back up.
+    </li>
+  </ol>
+
+  <h2 id="where-it-stands">Where WebfreeForm Stands Today</h2>
+  <p>
+    WebfreeForm is at version 0.1 and live. The hosted Free plan is open and has every feature: you can sign in,
+    create forms, verify recipients and receive submissions by email, with fair limits.
+  </p>
+  <p>Here is version 0.1 and what comes next:</p>
+  <Table>
+    <thead><tr><th>Feature</th><th>Status</th></tr></thead>
+    <tbody>
+      {roadmap.map((r) => (
+        <tr><td>{r.t}</td><td>{r.built ? "Built" : "Coming soon"}</td></tr>
+      ))}
+    </tbody>
+  </Table>
+  <h3>No Dates, Just Status</h3>
+  <p>
+    Webhooks, file uploads, Slack, Discord, Google Sheets, an autoresponder, the AI spam check, the API and the MCP
+    server have shipped, and all of them are on the Free plan. Still to come are Telegram, a one-click deploy to Cloudflare and paid plans. We don't put dates on these. Each one is marked coming soon until it works, and the <a href="/changelog">WebfreeForm
+    changelog</a> records what shipped and when.
+  </p>
+  <h3>Familiar Field Names</h3>
+  <p>
+    Field names and responses follow the conventions most form backends use, such as <code>access_key</code>,{" "}
+    <code>subject</code>, <code>redirect</code> and <code>botcheck</code>, so a form built for another service usually
+    needs only a new action URL and key.
+  </p>
+  <h3>The Trade-Offs Of Being Early</h3>
+  <p>
+    We don't have years of track record yet, and our sending reputation is still being built. In return you get a
+    small, readable code base and a Free plan with every feature included.
+  </p>
+
+  <h2 id="not-built">What We Chose Not To Build</h2>
+  <p>
+    Three things we left out on purpose. Everything else on the way is marked coming soon across the site until it
+    ships.
+  </p>
+  <ul>
+    <li>
+      <strong>No drag-and-drop builder.</strong> Your form is your own HTML, styled by your own CSS, and we only handle
+      what happens after Send.
+    </li>
+    <li>
+      <strong>No unconfirmed addresses.</strong> We don't send to addresses that haven't confirmed, even when that
+      makes setup take a minute longer.
+    </li>
+    <li>
+      <strong>No tracking in emails.</strong> We don't add tracking to notification emails, because it would tell us
+      nothing you need and makes mail look more like marketing.
+    </li>
+  </ul>
+  <p>
+    Some things are planned but not live yet: the Telegram integration, a one-click deploy to Cloudflare and paid
+    plans. See{" "}
+    <a href="/features">form backend features</a> for the current status of each, and <a href="/pricing">pricing</a>{" "}
+    for the plans.
+  </p>
+
+  <h2 id="get-in-touch">Get In Touch</h2>
+  <p>
+    Questions, ideas and bug reports are all welcome through the contact form, which runs on WebfreeForm itself.
+    Security problems go through the <a href="/security">security page</a>, and a form being misused through the{" "}
+    <a href="/report">abuse report</a> page.
+  </p>
+  <div class="not-prose my-6 flex flex-wrap gap-3">
+    <Button href="/contact">Contact us</Button>
+    {SITE.githubPublic && <Button variant="ghost" href={`${SITE.github}/issues`}><Icon name="github" />Open an issue on GitHub</Button>}
+  </div>
+</ReadingPage>

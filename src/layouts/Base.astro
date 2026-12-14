@@ -1,0 +1,111 @@
+---
+/**
+ * Root HTML shell for every page: meta, SEO, Open Graph/Twitter, canonical, mobile meta, one JSON-LD @graph.
+ * Marketing and Docs layouts wrap this one.
+ *
+ * SEO rules (src/lib/seo.ts): title ≤ 60 and description ≤ 155 characters (guarded; overruns are logged at build).
+ * noindex: `index={false}`, any path in NOINDEX_PATTERN (/report, /thanks, /dev/*, /404 …), development, and
+ * self-hosted builds (WFF_SITE_HOST ≠ webfreeform.com, unless WFF_SITE_INDEXABLE=true).
+ */
+import "../styles/global.css";
+import { env } from "cloudflare:workers";
+import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
+import { SITE } from "../data/site";
+import Consent from "../components/site/Consent.astro";
+import { buildGraph, guardDescription, guardTitle, type JsonLdNode } from "../lib/seo";
+import { isNoindexPath } from "../lib/seo-config.mjs";
+
+declare const __WFF_SITE_INDEXABLE__: boolean;
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Set false for pages that must stay out of search. */
+  index?: boolean;
+  /** Social image path. Defaults to /og.png (1200×630). */
+  ogImage?: string;
+  ogImageAlt?: string;
+  /** "article" for docs and guides. */
+  ogType?: "website" | "article";
+  /** JSON-LD nodes (with or without @context). Merged into one @graph; see buildGraph(). */
+  jsonLd?: JsonLdNode | JsonLdNode[];
+}
+
+const {
+  index = true,
+  ogType = "website",
+  jsonLd,
+} = Astro.props;
+
+const pathname = Astro.url.pathname.replace(/\/$/, "") || "/";
+const title = guardTitle(Astro.props.title, pathname);
+const description = guardDescription(
+  Astro.props.description ??
+    "WebfreeForm is an open-source form backend for static sites. Add one hidden field to your HTML form and get every submission by email.",
+  pathname,
+);
+// Old pages pass SITE.ogImage, which used to be an SVG; social sites only render PNG/JPEG previews.
+const ogPath = !Astro.props.ogImage || Astro.props.ogImage.endsWith(".svg") ? SITE.ogImage : Astro.props.ogImage;
+const ogImageAlt = Astro.props.ogImageAlt ?? SITE.ogImageAlt;
+
+const dev = env.ENVIRONMENT === "development";
+const indexable = typeof __WFF_SITE_INDEXABLE__ === "undefined" ? true : __WFF_SITE_INDEXABLE__;
+const site = Astro.site ?? new URL(SITE.url);
+const canonical = new URL(pathname, site).toString();
+const ogImage = new URL(ogPath, site).toString();
+const robots = index && !dev && indexable && !isNoindexPath(pathname) ? "index, follow" : "noindex, nofollow";
+const graph = buildGraph(jsonLd, { site: pathname === "/", description });
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Motion gate: content waits for its entrance only when motion is allowed and the motion script runs.
+         If that script has not started within 2.5s, the gate lifts and everything simply shows. -->
+    <script is:inline>
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("motion-ok");
+        setTimeout(function () { if (!window.__wffMotion) document.documentElement.classList.remove("motion-ok"); }, 2500);
+      }
+    </script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonical} />
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#08090a" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content={/\.jpe?g$/i.test(ogImage) ? "image/jpeg" : /\.webp$/i.test(ogImage) ? "image/webp" : "image/png"} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+    {graph && <script type="application/ld+json" set:html={JSON.stringify(graph)} />}
+    <link rel="alternate" type="application/rss+xml" title="WebfreeForm changelog" href="/rss.xml" />
+    <link rel="alternate" type="application/rss+xml" title="WebfreeForm Blog" href="/blog/rss.xml" />
+    <slot name="head" />
+  </head>
+  <body class="min-h-svh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+    <slot />
+    <Consent />
+    <script>
+      import "../scripts/motion";
+    </script>
+  </body>
+</html>

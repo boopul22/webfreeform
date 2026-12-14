@@ -1,0 +1,52 @@
+---
+/**
+ * A post's cover at 16:9: the 800/1600 WebP pair from frontmatter `cover`, or (until a post has one) a quiet
+ * placeholder in the same frame: hairline grid, the post's first tag and a lime mark. Decorative in cards (the title
+ * is the link text), so cards pass alt="" and the post page passes the real coverAlt.
+ */
+import type { Post } from "../../lib/blog";
+interface Props {
+  post: Post;
+  /** Rendered width hint for srcset. */
+  sizes?: string;
+  eager?: boolean;
+  /** Pass the post's coverAlt where the image carries meaning; cards leave it decorative. */
+  alt?: string;
+  class?: string;
+}
+const { post, sizes = "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw", eager = false, alt = "", class: cls } = Astro.props;
+const d = post.data;
+---
+<div class:list={["post-cover relative aspect-video overflow-hidden bg-carbon", cls]}>
+  {d.cover ? (
+    <img
+      src={`${d.cover}-800.webp`}
+      srcset={`${d.cover}-800.webp 800w, ${d.cover}-1600.webp 1600w`}
+      sizes={sizes}
+      alt={alt}
+      width="1600"
+      height="900"
+      loading={eager ? "eager" : "lazy"}
+      fetchpriority={eager ? "high" : undefined}
+      decoding="async"
+      class="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+    />
+  ) : (
+    <div class="post-cover-fallback absolute inset-0 grid place-items-center" aria-hidden="true">
+      <span class="flex items-center gap-2 rounded-full border border-soft-lime/25 bg-void/70 px-3 py-1 text-[12.5px] font-[510] text-soft-lime">
+        <span class="size-1.5 rounded-full bg-lime"></span>{d.tags[0] ?? "Blog"}
+      </span>
+    </div>
+  )}
+</div>
+
+<style>
+  .post-cover-fallback {
+    background-image:
+      radial-gradient(60% 80% at 30% 40%, rgb(228 242 34 / 0.06), transparent 70%),
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: auto, 32px 32px, 32px 32px;
+  }
+  @media (prefers-reduced-motion: reduce) { .post-cover img { transition: none; } }
+</style>

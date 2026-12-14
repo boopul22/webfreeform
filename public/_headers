@@ -1,0 +1,8 @@
+# Hashed build assets are served straight from static assets without running the Worker, so they miss the
+# headers src/server/headers.ts adds. The Astro adapter prepends its own immutable Cache-Control rule for
+# /_astro/* at build time; keep Cache-Control out of these rules so the two do not merge into one header.
+/_astro/*
+  X-Content-Type-Options: nosniff
+
+/_app/assets/*
+  X-Content-Type-Options: nosniff

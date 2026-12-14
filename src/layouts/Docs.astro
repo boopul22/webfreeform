@@ -1,0 +1,541 @@
+---
+/**
+ * Documentation layout on the same column system as marketing: header, docs grid and footer all use
+ * container-wide (1280), so the logo, the sidebar group labels and the mobile "Docs menu" glyph share one edge.
+ * Sidebar rows bleed 8px into the gutter (Linear style) so their text sits on that edge too.
+ *
+ * SEO: the entry's frontmatter is read here by `currentId`, so pages don't have to pass anything new:
+ *   seoTitle (≤ 60, falls back to "<title> | WebfreeForm Docs"), navTitle (sidebar, falls back to title),
+ *   updated (dateModified + "Last updated" line). Emits TechArticle + BreadcrumbList (docs home: CollectionPage +
+ *   BreadcrumbList). Each page links its raw Markdown (/docs/<slug>.md) as rel="alternate".
+ */
+import type { MarkdownHeading } from "astro";
+import { getEntry } from "astro:content";
+import Base from "./Base.astro";
+import DocsHeader from "../components/docs/DocsHeader.astro";
+import Icon from "../components/marketing/Icon.astro";
+import SiteFooter from "../components/site/SiteFooter.astro";
+import { docHref, getDocsNav, getOrderedDocs } from "../components/docs/nav";
+import { GITHUB_REPO, tabForSection, titleCase } from "../components/docs/sections";
+import { breadcrumbLd, techArticleLd, webPageLd } from "../lib/seo";
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Collection id of the current page, e.g. "frameworks/react". Omit on the docs home. */
+  currentId?: string;
+  section?: string;
+  status?: "available" | "coming-soon";
+  headings?: MarkdownHeading[];
+  /** Repository-relative source path, used for the "Edit on GitHub" link. */
+  filePath?: string;
+  /** Wrap the slot in typography styles. Turn off for custom pages such as the docs home. */
+  prose?: boolean;
+  /** <title> override. Defaults to the entry's `seoTitle`, then "<title> | WebfreeForm Docs". */
+  seoTitle?: string;
+  /** Last content change. Defaults to the entry's `updated`. */
+  updated?: Date;
+}
+
+const { title, description, currentId, section, status = "available", headings = [], filePath, prose = true } = Astro.props;
+
+const entry = currentId ? await getEntry("docs", currentId) : undefined;
+const seoTitle = Astro.props.seoTitle ?? entry?.data.seoTitle;
+const updated = Astro.props.updated ?? entry?.data.updated;
+
+const allNav = await getDocsNav();
+// Deepgram-style tabs: the sidebar shows only the current tab's sections (the docs home shows all of them).
+const tab = tabForSection(currentId ? section : undefined);
+const nav = allNav.filter((g) => tab.sections.includes(g.section));
+const ordered = await getOrderedDocs();
+const index = currentId ? ordered.findIndex((d) => d.id === currentId) : -1;
+const prev = index > 0 ? ordered[index - 1] : undefined;
+const next = index >= 0 && index < ordered.length - 1 ? ordered[index + 1] : undefined;
+const navLabel = (d: (typeof ordered)[number]) => d.data.navTitle ?? d.data.title;
+
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+/** "On this page" tree: each h2 with the h3s under it. h3s before the first h2 form a group with no parent. */
+const tocTree: { h?: MarkdownHeading; kids: MarkdownHeading[] }[] = [];
+for (const h of toc) {
+  if (h.depth === 2 || !tocTree.length) tocTree.push(h.depth === 2 ? { h, kids: [] } : { kids: [h] });
+  else tocTree[tocTree.length - 1].kids.push(h);
+}
+const isHome = !currentId;
+const pageTitle = isHome ? "Form Backend Documentation: Guides And API | WebfreeForm" : (seoTitle ?? `${title} | WebfreeForm Docs`);
+// Hidden while the repo is private (GITHUB_REPO is undefined until SITE.githubPublic is true).
+const editUrl = filePath && GITHUB_REPO ? `${GITHUB_REPO}/edit/main/${filePath.replace(/^\.?\//, "")}` : undefined;
+const path = currentId ? docHref(currentId) : "/docs";
+
+const jsonLd = isHome
+  ? [webPageLd({ title: "WebfreeForm Docs", path: "/docs", type: "CollectionPage" }), breadcrumbLd([{ name: "Docs", path: "/docs" }])]
+  : [
+      techArticleLd({ title, description, path, updated, section }),
+      breadcrumbLd([
+        { name: "Docs", path: "/docs" },
+        { name: title, path },
+      ]),
+    ];
+// Markdown for "Copy page", as JSON with "<" escaped so code samples (<!--, <textarea>, </script>) can't break the page.
+const pageMd = JSON.stringify(entry?.body ? `# ${title}\n\n${description ?? ""}\n\n${entry.body}` : "").replace(/</g, "\\u003c");
+const updatedLabel = updated?.toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+---
+<Base title={pageTitle} description={description} jsonLd={jsonLd} ogType={isHome ? "website" : "article"}>
+  {!isHome && <link slot="head" rel="alternate" type="text/markdown" href={`${path}.md`} />}
+  <!-- The docs header has two rows (56 + 44px), so sticky offsets use 100px here. -->
+  <div class="flex min-h-svh flex-col" style="--header-h: 100px; --header-top: calc(100px + env(safe-area-inset-top, 0px));">
+    <DocsHeader activeTab={tab.id} />
+
+    <div class="container-wide flex-1">
+      <!-- Mobile docs menu toggle: full-bleed sticky bar, its glyph on the content edge. -->
+      <div class="bleed sticky top-(--header-top) z-30 border-b border-white/[0.06] bg-void/90 px-gutter backdrop-blur-md lg:hidden">
+        <button
+          type="button"
+          class="flex h-11 w-full items-center justify-between gap-3 text-sm font-[510] text-mist hover:text-paper"
+          aria-controls="docs-sidebar"
+          aria-expanded="false"
+          data-docs-toggle
+        >
+          <span class="flex items-center gap-2">
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h10" />
+            </svg>
+            Docs menu
+          </span>
+          <span class="min-w-0 truncate text-[13px] font-normal text-fog">{isHome ? "Home" : (entry?.data.navTitle ?? title)}</span>
+        </button>
+      </div>
+
+      <div class="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[15rem_minmax(0,1fr)_13rem]">
+        <!-- Sidebar -->
+        <nav
+          id="docs-sidebar"
+          aria-label="Documentation"
+          class="docs-sidebar hidden overscroll-contain pt-4 pb-8 lg:sticky lg:top-(--header-top) lg:block lg:h-[calc(100dvh-var(--header-top))] lg:-mx-2 lg:overflow-x-hidden lg:overflow-y-auto lg:px-2 lg:pt-8"
+        >
+          <ul class="-mx-2 mb-3">
+            <li>
+              <a
+                href="/docs"
+                class:list={[
+                  "flex h-11 items-center gap-2 rounded-[8px] px-2 text-[13px] font-[510] lg:h-7",
+                  isHome ? "bg-white/[0.06] text-paper" : "text-mist hover:bg-white/[0.03] hover:text-paper",
+                ]}
+                aria-current={isHome ? "page" : undefined}
+              >
+                <Icon name="home" class="size-4 shrink-0" />
+                Docs home
+              </a>
+            </li>
+          </ul>
+          {
+            nav.map((group, gi) => {
+              const hasCurrent = group.items.some((i) => i.id === currentId);
+              const open = hasCurrent || (isHome && gi === 0);
+              // A tab with one group has nothing to fold: show a plain heading, always open.
+              const single = nav.length === 1;
+              return (
+                <details class:list={["docs-group", single && "docs-group--single"]} open={open || single}>
+                  <summary class="docs-group-head" tabindex={single ? -1 : undefined}>
+                    <span class="truncate">{titleCase(group.section)}</span>
+                    <span class="docs-group-meta" aria-hidden="true">
+                      <span class="docs-group-count">{group.items.length}</span>
+                      <svg viewBox="0 0 16 16" width="12" height="12"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </span>
+                  </summary>
+                  <ul class="-mx-2 pb-3">
+                    {group.items.map((item) => {
+                      const active = item.id === currentId;
+                      return (
+                        <li>
+                          <a
+                            href={docHref(item.id)}
+                            aria-current={active ? "page" : undefined}
+                            class:list={[
+                              "flex h-11 items-center justify-between gap-2 rounded-[8px] px-2 text-[13px] font-[510] lg:h-7",
+                              active ? "bg-white/[0.06] text-paper" : "text-fog hover:bg-white/[0.03] hover:text-paper",
+                            ]}
+                          >
+                            <span class="truncate">{navLabel(item)}</span>
+                            {item.data.status === "coming-soon" && <span class="coming-soon">Soon</span>}
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </details>
+              );
+            })
+          }
+        </nav>
+
+        <!-- Article -->
+        <main id="main" class:list={["min-w-0 py-8 lg:py-10", toc.length <= 1 && "xl:col-span-2"]}>
+          {
+            !isHome && (
+              <header class="mb-10">
+                {section && <p class="font-mono text-xs text-ash">{titleCase(section)}</p>}
+                <div class="mt-2 flex items-start justify-between gap-4">
+                  <h1 class="text-[30px] leading-9 font-[590] tracking-[-0.025em] text-paper sm:text-[40px] sm:leading-[46px]">{title}</h1>
+                  <div class="relative mt-1 flex shrink-0 max-sm:hidden" data-copy-page>
+                    <button type="button" class="docs-copy-btn rounded-l-[8px]" data-copy-page-btn>
+                      <Icon name="copy" class="size-3.5" />
+                      <span class="inline-grid" aria-live="polite"><span class="col-start-1 row-start-1" data-idle>Copy page</span><span class="invisible col-start-1 row-start-1" data-done>Copied</span></span>
+                    </button>
+                    <button type="button" class="docs-copy-btn -ml-px rounded-r-[8px] px-2" aria-haspopup="menu" aria-expanded="false" aria-label="More page actions" data-copy-page-more>
+                      <Icon name="chevronDown" class="size-3.5" />
+                    </button>
+                    <div role="menu" class="absolute top-full right-0 z-20 mt-1 hidden w-64 rounded-[10px] border border-white/[0.08] bg-obsidian p-1 shadow-[0_16px_40px_rgb(0_0_0/0.5)]" data-copy-page-menu>
+                      <button type="button" role="menuitem" class="docs-menu-item" data-copy-page-btn>Copy as Markdown</button>
+                      {editUrl && <a role="menuitem" class="docs-menu-item" href={editUrl} rel="noopener">Edit on GitHub</a>}
+                      <a role="menuitem" class="docs-menu-item" href={`${path}.md`}>View as Markdown</a>
+                      <a role="menuitem" class="docs-menu-item" href="/llms-full.txt">All docs as Markdown (llms-full.txt)</a>
+                    </div>
+                    <script type="application/json" data-page-md set:html={pageMd} />
+                  </div>
+                </div>
+                {status === "coming-soon" && <p class="coming-soon mt-3">Coming soon</p>}
+                {description && <p class="mt-3 text-[17px] leading-7 text-fog">{description}</p>}
+                {status === "coming-soon" && (
+                  <p class="docs-callout mt-5">
+                    This feature is not live yet. The page describes how it will work so you can plan ahead, and details
+                    may change before release.
+                  </p>
+                )}
+              </header>
+            )
+          }
+
+          {
+            prose ? (
+              <div class="docs-prose prose prose-wff max-w-none">
+                <slot />
+              </div>
+            ) : (
+              <slot />
+            )
+          }
+
+          {
+            !isHome && (
+              <footer class="mt-14 border-t border-white/[0.06] pt-6">
+                <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+                {updatedLabel && (
+                  <p class="t-meta text-ash">
+                    Last updated <time datetime={updated!.toISOString().slice(0, 10)}>{updatedLabel}</time>
+                  </p>
+                )}
+                {editUrl && (
+                  <a href={editUrl} class="inline-flex min-h-11 items-center gap-2 text-[13px] text-fog hover:text-paper" rel="noopener">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3z" />
+                      <path d="m13.5 6.5 3 3" />
+                    </svg>
+                    Edit this page on GitHub
+                  </a>
+                )}
+                </div>
+                {(prev || next) && (
+                  <nav aria-label="Previous and next pages" class="mt-6 grid gap-3 sm:grid-cols-2">
+                    {prev ? (
+                      <a href={docHref(prev.id)} class="card block px-5 py-4 hover:bg-white/[0.03]">
+                        <span class="t-meta text-fog">Previous</span>
+                        <span class="mt-1 flex items-center gap-1 t-title">
+                          <span aria-hidden="true">&larr;</span> {navLabel(prev)}
+                        </span>
+                      </a>
+                    ) : (
+                      <span class="hidden sm:block" />
+                    )}
+                    {next && (
+                      <a href={docHref(next.id)} class="card block px-5 py-4 text-right hover:bg-white/[0.03]">
+                        <span class="t-meta text-fog">Next</span>
+                        <span class="mt-1 flex items-center justify-end gap-1 t-title">
+                          {navLabel(next)} <span aria-hidden="true">&rarr;</span>
+                        </span>
+                      </a>
+                    )}
+                  </nav>
+                )}
+              </footer>
+            )
+          }
+        </main>
+
+        <!-- On this page -->
+        {
+          toc.length > 1 ? (
+            <aside class="hidden xl:block" aria-label="On this page">
+              <div class="toc-scroll sticky top-(--header-top) max-h-[calc(100dvh-var(--header-top))] overflow-y-auto py-10">
+                <p class="mb-3 text-[13px] leading-5 font-[510] text-fog">On this page</p>
+                <ul class="toc">
+                  {tocTree.map((g, gi) => (
+                    <li class="toc-group" data-toc-group>
+                      {g.h && (
+                        <div class="toc-row">
+                          <a href={`#${g.h.slug}`} data-toc-link={g.h.slug} class="toc-link" title={g.h.text}>{g.h.text}</a>
+                          {g.kids.length > 0 && (
+                            <button type="button" class="toc-toggle" aria-expanded="false" aria-controls={`toc-g-${gi}`} aria-label={`Show the ${g.kids.length} parts of ${g.h.text}`} data-toc-toggle>
+                              <span class="toc-count" aria-hidden="true">{g.kids.length}</span>
+                              <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                      {g.kids.length > 0 && (
+                        <ul id={`toc-g-${gi}`} class:list={["toc-sub", !g.h && "toc-sub--first"]} hidden={g.h ? true : undefined}>
+                          {g.kids.map((k) => (
+                            <li><a href={`#${k.slug}`} data-toc-link={k.slug} class="toc-link" title={k.text}>{k.text}</a></li>
+                          ))}
+                        </ul>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <noscript><style is:inline set:html=".toc-sub[hidden]{display:block!important}.toc-toggle{display:none!important}"></style></noscript>
+              </div>
+            </aside>
+          ) : null
+        }
+      </div>
+    </div>
+
+    <SiteFooter wide />
+  </div>
+</Base>
+
+<script>
+  // Docs tables scroll sideways on narrow screens (.prose-wff table is display:block; overflow-x:auto). A scrolling
+  // region must be reachable by keyboard (WCAG 2.1.1), so make each table focusable. Done here because Astro 7's
+  // default Markdown processor takes no rehype plugins without an extra dependency.
+  document.querySelectorAll<HTMLTableElement>(".prose-wff table").forEach((t) => (t.tabIndex = 0));
+
+  // Mobile sidebar toggle.
+  const toggle = document.querySelector<HTMLButtonElement>("[data-docs-toggle]");
+  const sidebar = document.getElementById("docs-sidebar");
+  if (toggle && sidebar) {
+    const setOpen = (open: boolean) => {
+      toggle.setAttribute("aria-expanded", String(open));
+      sidebar.classList.toggle("hidden", !open);
+    };
+    toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    window.addEventListener("pageshow", () => setOpen(false));
+  }
+
+  // Clipboard with a fallback for non-secure origins (LAN preview), so "Copied" only shows after a real copy.
+  const copyText = async (text: string) => {
+    try {
+      if (navigator.clipboard) return await navigator.clipboard.writeText(text), true;
+    } catch { /* fall through */ }
+    const t = document.createElement("textarea");
+    t.value = text;
+    t.setAttribute("readonly", "");
+    t.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+    document.body.appendChild(t);
+    t.select();
+    const ok = document.execCommand("copy");
+    t.remove();
+    return ok;
+  };
+
+  // "Copy page": copies the page as Markdown (for pasting into AI tools or notes). The menu opens instantly.
+  const cp = document.querySelector<HTMLElement>("[data-copy-page]");
+  if (cp) {
+    const text: string = JSON.parse(cp.querySelector("script[data-page-md]")?.textContent || '""');
+    const main = cp.querySelector<HTMLButtonElement>("button[data-copy-page-btn]");
+    const more = cp.querySelector<HTMLButtonElement>("[data-copy-page-more]");
+    const menu = cp.querySelector<HTMLElement>("[data-copy-page-menu]");
+    const setMenu = (open: boolean) => { menu?.classList.toggle("hidden", !open); more?.setAttribute("aria-expanded", String(open)); };
+    const flash = () => {
+      if (!main) return;
+      main.querySelector("[data-idle]")?.classList.add("invisible");
+      main.querySelector("[data-done]")?.classList.remove("invisible");
+      setTimeout(() => {
+        main.querySelector("[data-idle]")?.classList.remove("invisible");
+        main.querySelector("[data-done]")?.classList.add("invisible");
+      }, 1500);
+    };
+    cp.querySelectorAll<HTMLButtonElement>("[data-copy-page-btn]").forEach((b) =>
+      b.addEventListener("click", async () => { const ok = await copyText(text); setMenu(false); if (ok) flash(); }),
+    );
+    more?.addEventListener("click", () => setMenu(menu?.classList.contains("hidden") ?? false));
+    document.addEventListener("click", (e) => { if (!cp.contains(e.target as Node)) setMenu(false); });
+    cp.addEventListener("keydown", (e) => { if (e.key === "Escape") { setMenu(false); more?.focus(); } });
+  }
+
+  // Copy buttons on every code block in the article.
+  document.querySelectorAll<HTMLPreElement>(".docs-prose pre").forEach((pre) => {
+    const wrap = document.createElement("div");
+    wrap.className = "docs-code";
+    pre.replaceWith(wrap);
+    wrap.appendChild(pre);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "docs-code-copy";
+    btn.textContent = "Copy";
+    btn.setAttribute("aria-label", "Copy code");
+    btn.addEventListener("click", async () => {
+      if (!(await copyText(pre.innerText))) return;
+      btn.textContent = "Copied";
+      setTimeout(() => (btn.textContent = "Copy"), 1500);
+    });
+    wrap.appendChild(btn);
+  });
+
+  // "On this page": highlight the heading in view and open its group. Groups the reader opened by hand stay open;
+  // groups opened automatically close again when the reader moves on.
+  const links = document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]");
+  const pinned = new Set<HTMLElement>();
+  const setOpen = (group: HTMLElement, open: boolean) => {
+    const sub = group.querySelector<HTMLElement>(".toc-sub");
+    const btn = group.querySelector<HTMLButtonElement>("[data-toc-toggle]");
+    if (!sub || !btn) return;
+    sub.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", btn.getAttribute("aria-label")!.replace(/^(Show|Hide)/, open ? "Hide" : "Show"));
+  };
+  document.querySelectorAll<HTMLButtonElement>("[data-toc-toggle]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = btn.closest<HTMLElement>("[data-toc-group]")!;
+      const open = btn.getAttribute("aria-expanded") !== "true";
+      setOpen(group, open);
+      if (open) pinned.add(group); else pinned.delete(group);
+    });
+  });
+  if (links.length && "IntersectionObserver" in window) {
+    const byId = new Map<string, HTMLAnchorElement>();
+    links.forEach((a) => byId.set(a.dataset.tocLink ?? "", a));
+    let current: HTMLElement | null = null;
+    const setActive = (id: string) => {
+      const link = byId.get(id);
+      if (!link) return;
+      links.forEach((a) => a.classList.remove("toc-active"));
+      link.classList.add("toc-active");
+      const group = link.closest<HTMLElement>("[data-toc-group]");
+      if (group && group !== current) {
+        if (current && !pinned.has(current)) setOpen(current, false);
+        setOpen(group, true);
+        current = group;
+      }
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]) setActive(visible[0].target.id);
+      },
+      { rootMargin: "-80px 0px -65% 0px" },
+    );
+    byId.forEach((_a, id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  }
+</script>
+
+<style is:global>
+  /* "On this page": a thin rail. h2 links sit on the outer rail; each group of h3s sits on an inner rail that
+     curves in from the outer one and back out. The section in view gets a white bar and white text. */
+  .toc { font-size: 13.5px; line-height: 20px; }
+  .toc-scroll { scrollbar-width: none; }
+  .toc-scroll::-webkit-scrollbar { display: none; }
+  .toc-row { display: flex; align-items: center; gap: 4px; }
+  .toc-row .toc-link { flex: 1; }
+  .toc-link {
+    position: relative;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 4px 0 4px 14px;
+    color: var(--color-fog);
+    box-shadow: inset 1px 0 0 var(--color-graphite);
+    transition: color 150ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) { .toc-link:hover { color: var(--color-paper); } }
+  .toc-link.toc-active { color: var(--color-paper); }
+  .toc-link.toc-active::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 1px; background: var(--color-paper); }
+  .toc-sub { position: relative; margin: 6px 0 6px 12px; }
+  .toc-sub::before, .toc-sub::after {
+    content: ""; position: absolute; left: -12px; width: 13px; height: 6px; border: 0 solid var(--color-graphite);
+  }
+  /* Curve in: down the outer rail, then right onto the inner one. */
+  .toc-sub::before { top: -6px; border-left-width: 1px; border-bottom-width: 1px; border-bottom-left-radius: 6px; }
+  /* Curve out: left from the inner rail, then down the outer one. */
+  .toc-sub::after { bottom: -6px; border-left-width: 1px; border-top-width: 1px; border-top-left-radius: 6px; }
+  .toc > li:last-child > .toc-sub::after { display: none; }
+  .toc-sub--first::before { display: none; }
+  .toc-sub .toc-link { padding-left: 12px; }
+  .toc-sub[hidden] { display: none; }
+  .toc-toggle {
+    display: inline-flex; flex-shrink: 0; align-items: center; gap: 4px; height: 22px; padding-inline: 6px; border-radius: 6px;
+    color: var(--color-ash); font-size: 11.5px; font-variant-numeric: tabular-nums;
+  }
+  @media (hover: hover) and (pointer: fine) { .toc-toggle:hover { color: var(--color-paper); background: rgb(255 255 255 / 0.05); } }
+  .toc-toggle:focus-visible { outline: 2px solid rgb(228 242 34 / 0.6); outline-offset: 1px; }
+  .toc-toggle svg { transition: transform 150ms ease; }
+  .toc-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+  .toc-toggle[aria-expanded="true"] .toc-count { display: none; }
+  @media (prefers-reduced-motion: reduce) { .toc-link, .toc-toggle svg { transition: none; } }
+  /* Prose colours, code blocks and tables come from .prose-wff in global.css. */
+  /* Sidebar: scrolls when it must, but no visible scrollbar (owner, 13 Dec 2026). */
+  .docs-sidebar { scrollbar-width: none; }
+  .docs-sidebar::-webkit-scrollbar { display: none; }
+  /* Sidebar groups open and close (<details>); the group holding the current page starts open. */
+  .docs-group + .docs-group { margin-top: 2px; }
+  .docs-group-head {
+    display: flex; height: 32px; align-items: center; justify-content: space-between; gap: 8px; margin-inline: -8px; padding-inline: 8px;
+    border-radius: 8px; cursor: pointer; list-style: none; font-size: 13px; line-height: 20px; font-weight: 590; color: var(--color-mist);
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+  .docs-group-head::-webkit-details-marker { display: none; }
+  .docs-group--single > .docs-group-head { pointer-events: none; }
+  .docs-group--single .docs-group-meta { display: none; }
+  @media (hover: hover) and (pointer: fine) { .docs-group-head:hover { color: var(--color-paper); background: rgb(255 255 255 / 0.03); } }
+  .docs-group-head:focus-visible { outline: 2px solid rgb(228 242 34 / 0.6); outline-offset: -2px; }
+  .docs-group[open] > .docs-group-head { color: var(--color-paper); }
+  .docs-group-meta { display: inline-flex; flex-shrink: 0; align-items: center; gap: 6px; color: var(--color-ash); font-size: 11.5px; font-weight: 510; font-variant-numeric: tabular-nums; }
+  .docs-group-meta svg { transition: transform 150ms ease; }
+  .docs-group[open] .docs-group-meta svg { transform: rotate(90deg); }
+  .docs-group[open] .docs-group-count { display: none; }
+  @media (prefers-reduced-motion: reduce) { .docs-group-head, .docs-group-meta svg { transition: none; } }
+  .docs-copy-btn {
+    display: inline-flex; height: 32px; align-items: center; gap: 6px; border: 1px solid rgb(255 255 255 / 0.10);
+    background: rgb(255 255 255 / 0.02); padding-inline: 10px; font-size: 13px; font-weight: 510; color: var(--color-mist);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) { .docs-copy-btn:hover { background: rgb(255 255 255 / 0.06); color: var(--color-paper); } }
+  .docs-menu-item { display: flex; width: 100%; height: 34px; align-items: center; border-radius: 6px; padding-inline: 10px; font-size: 13px; color: var(--color-mist); text-align: left; }
+  .docs-menu-item:focus-visible { background: rgb(255 255 255 / 0.06); color: var(--color-paper); outline: none; }
+  .docs-code { position: relative; }
+  .docs-code-copy {
+    position: absolute; top: 8px; right: 8px; height: 26px; border-radius: 6px; border: 1px solid rgb(255 255 255 / 0.10);
+    background: var(--color-obsidian); padding-inline: 8px; font-size: 12px; font-weight: 510; color: var(--color-fog); opacity: 0;
+    transition: opacity 150ms ease, color 150ms ease;
+  }
+  .docs-code-copy:focus-visible { opacity: 1; }
+  /* Touch: the copy button is always visible (there is no hover to reveal it). */
+  @media (hover: none), (pointer: coarse) { .docs-code-copy { opacity: 1; } }
+  @media (hover: hover) and (pointer: fine) {
+    .docs-menu-item:hover { background: rgb(255 255 255 / 0.06); color: var(--color-paper); outline: none; }
+    .docs-code:hover .docs-code-copy { opacity: 1; }
+    .docs-code-copy:hover { color: var(--color-paper); }
+  }
+  /* Callouts: blockquotes in docs read as info boxes with an icon. */
+  .docs-prose blockquote, .docs-callout {
+    position: relative; margin-block: 1.5rem; border: 1px solid rgb(228 242 34 / 0.18) !important; border-radius: 10px !important;
+    background: rgb(228 242 34 / 0.04) !important; padding: 12px 16px 12px 44px !important; color: var(--color-mist);
+    font-size: 14.5px; line-height: 23px;
+  }
+  .docs-prose blockquote::before, .docs-callout::before {
+    content: ""; position: absolute; top: 14px; left: 16px; width: 18px; height: 18px; background: var(--color-soft-lime);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .docs-prose blockquote p { margin: 0 !important; }
+</style>

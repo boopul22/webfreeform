@@ -1,0 +1,31 @@
+---
+/**
+ * Changelog entry header: <SplitHeader>'s layout (two-line h2 left, intro right, 1.4fr / 1fr) with the title as a
+ * link to the entry's own anchor, which SplitHeader's string title can't carry. Meta line (date, version, Latest)
+ * sits above the summary in the right column.
+ */
+import { markTitle } from "../../../lib/markTitle";
+
+interface Props {
+  title: string;
+  href: string;
+  id?: string;
+  /** Override the lime phrase; must be the end of the title. */
+  mark?: string;
+}
+const { title, href, id } = Astro.props;
+const [lead, mark] = Astro.props.mark && title.endsWith(Astro.props.mark) ? [title.slice(0, -Astro.props.mark.length), Astro.props.mark] : markTitle(title);
+---
+<div class="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+  <div class="min-w-0 lg:self-center">
+    <h2 id={id} class="home-h2 text-balance">
+      <a href={href} class="hover:underline hover:decoration-1 hover:underline-offset-4">
+        {lead.trim() && <Fragment>{lead.trim()}{" "}<br class="hidden lg:block" /></Fragment>}<span class="home-mark">{mark}</span>
+      </a>
+    </h2>
+  </div>
+  <div class="min-w-0 lg:self-center">
+    <slot name="meta" />
+    <div class="mt-2 t-read text-fog"><slot /></div>
+  </div>
+</div>

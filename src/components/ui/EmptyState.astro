@@ -1,0 +1,27 @@
+---
+/**
+ * Centred empty state inside a DashedFrame: 44px soft-lime tile, title, one sentence, then the actions slot
+ * (one btn-primary at most). Used by 404, the demo's pre-response panel and "coming soon" docs.
+ */
+import DashedFrame from "./DashedFrame.astro";
+import Icon, { type IconName } from "../marketing/Icon.astro";
+
+interface Props {
+  icon?: IconName;
+  title: string;
+  /** Heading level for the title (default h2). */
+  as?: "h1" | "h2" | "h3" | "p";
+  class?: string;
+}
+const { icon = "inbox", title, as: Tag = "h2", class: className } = Astro.props;
+---
+<DashedFrame class={className}>
+  <div class="flex flex-col items-center px-6 py-12 text-center">
+    <span class="grid size-11 place-items-center rounded-[10px] bg-soft-lime/[0.08] text-soft-lime">
+      <Icon name={icon} class="size-5" />
+    </span>
+    <Tag class="mt-4 text-base leading-6 font-[590] text-paper">{title}</Tag>
+    <div class="mt-1 max-w-sm t-body text-fog"><slot /></div>
+    {Astro.slots.has("actions") && <div class="mt-6 flex flex-wrap items-center justify-center gap-2"><slot name="actions" /></div>}
+  </div>
+</DashedFrame>

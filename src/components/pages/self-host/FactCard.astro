@@ -1,0 +1,33 @@
+---
+/**
+ * A quiet card with a RowCard-style label and hairline rows of term / value (prices, limits). Same frame and
+ * padding as <RowCard>, so it sits level beside one. Optional intro line under the label and a footer slot.
+ *
+ *   <FactCard label="What It Costs" facts={[["Workers Paid plan", "about $5 a month"]]}>
+ *     <Fragment slot="footer">Small print.</Fragment>
+ *   </FactCard>
+ */
+interface Props {
+  label: string;
+  /** Heading level for the label. */
+  labelAs?: "h3" | "p";
+  intro?: string;
+  facts: [string, string][];
+  tone?: "default" | "accent";
+  class?: string;
+}
+const { label, labelAs: L = "h3", intro, facts, tone = "default", class: cls } = Astro.props;
+---
+<div class:list={["card flex flex-col p-5 sm:p-6", tone === "accent" && "rc-accent", cls]}>
+  <L class="rc-label">{label}</L>
+  {intro && <p class="mt-2 t-body text-fog">{intro}</p>}
+  <dl class="mt-2 t-body">
+    {facts.map(([k, v]) => (
+      <div class="flex items-baseline justify-between gap-4 border-b border-white/[0.05] py-3 last:border-b-0 last:pb-0">
+        <dt class="text-fog">{k}</dt>
+        <dd class="text-right font-[510] text-paper tabular-nums">{v}</dd>
+      </div>
+    ))}
+  </dl>
+  {Astro.slots.has("footer") && <div class="mt-auto pt-4 text-[13px] leading-5 text-ash"><slot name="footer" /></div>}
+</div>

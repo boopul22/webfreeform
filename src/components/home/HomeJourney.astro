@@ -1,0 +1,175 @@
+---
+/**
+ * What happens to one submission, then spam and privacy. Order and behaviour follow src/server/submit.ts,
+ * src/server/consumer.ts, src/server/spam.ts, src/server/quota.ts and src/server/retention.ts.
+ */
+import HomeSection from "./HomeSection.astro";
+import SplitHeader from "../kit/SplitHeader.astro";
+import SplitGrid from "../kit/SplitGrid.astro";
+import RowCard from "../kit/RowCard.astro";
+import IconCards from "../kit/IconCards.astro";
+import Icon, { type IconName } from "../marketing/Icon.astro";
+
+interface Props {
+  docs: Record<string, string>;
+}
+const { docs } = Astro.props;
+
+/** One submission, in the order src/server/submit.ts and src/server/consumer.ts handle it. */
+const checks: { icon: IconName; t: string; d: string }[] = [
+  { icon: "globe", t: "Door Checks", d: "Rate limits, a valid key, an active form and your allowed domains." },
+  { icon: "eyeOff", t: "Honeypot", d: "Bots tick a hidden box, get a fake success, and we keep nothing." },
+  { icon: "gauge", t: "Monthly Allowance", d: "Over the limit, posts wait until the 1st of next month." },
+  { icon: "userCheck", t: "Captcha", d: "Checked with the provider, and only if you turned one on." },
+  { icon: "filter", t: "Content Filter", d: "Link-stuffed and known spam messages go to your Spam folder." },
+];
+const after: { icon: IconName; t: string; d: string }[] = [
+  { icon: "sparkle", t: "Spam Rules And AI Check", d: "Your own block lists run, then an AI model reads what's left. Anything flagged goes to Spam." },
+  { icon: "database", t: "Saved", d: "Stored for your dashboard and export." },
+  { icon: "mail", t: "Emailed", d: "One email per verified recipient, with Reply-To set to the visitor. A failed send retries on its own." },
+];
+
+const spam: { icon: IconName; t: string; d: string }[] = [
+  { icon: "shield", t: "Honeypot", d: "On for every form. Catches most simple bots and costs your visitors nothing." },
+  { icon: "filter", t: "Content Filter", d: "Link-stuffed and keyword spam goes to a Spam folder you can review, kept for 7 days." },
+  { icon: "globe", t: "Allowed Domains", d: "Lock a key to up to 20 sites. Other origins are refused; localhost always works for testing." },
+  { icon: "userCheck", t: "Captchas, Your Choice", d: "Turnstile, hCaptcha or reCAPTCHA v3 with your own keys, on the Free plan too." },
+  { icon: "sparkle", t: "AI Spam Check", d: "On by default. Reads what gets past the other checks and flags SEO offers, link-building pitches and scams." },
+  { icon: "flag", t: "Your Own Rules", d: "Block words, email addresses, domains and countries, and filter duplicate posts." },
+];
+---
+<HomeSection id="journey" aria-labelledby="journey-title">
+  <SplitHeader id="journey-title" title="What Happens When Someone Presses Send" lead="What Happens When Someone" mark="Presses Send">
+    Every message passes a few checks before it reaches you. Nothing is emailed until it passes them all, and the
+    slow part happens after the visitor already has their answer.
+  </SplitHeader>
+  <SplitGrid class="mt-10">
+    <RowCard label="Before The Visitor's Answer" numbered rows={checks} />
+    <RowCard slot="aside" label="After, In The Background" numbered start={checks.length + 1} rows={after} tone="accent">
+      <p slot="top" class="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-soft-lime/[0.08] px-3 py-1 text-[13px] text-soft-lime">
+        <Icon name="check" class="size-3.5" /> The visitor already has their answer
+      </p>
+      <Fragment slot="footer">
+        Spam is never emailed and never counts towards your allowance. The
+        {" "}<a href={docs.emailNotifications} class="link">email notification guide</a> has the details.
+      </Fragment>
+    </RowCard>
+  </SplitGrid>
+</HomeSection>
+
+<HomeSection id="spam" aria-labelledby="spam-title">
+  <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-14">
+    <div class="min-w-0">
+      <h2 id="spam-title" class="home-h2 text-balance">Contact Form Spam, <span class="home-mark">Stopped Early</span></h2>
+      <p class="mt-4 t-read text-fog">
+        Bots look for public forms, so yours will get junk sooner or later. You don't need a puzzle in front of every
+        visitor to deal with it. The honeypot, the content filter and an AI spam check are on from the start, and they
+        catch the common stuff quietly.
+      </p>
+      <p class="mt-3 t-read text-fog">
+        If a form starts getting targeted, add a captcha in the form's settings. Turnstile often shows people nothing at
+        all. Spam never reaches your inbox and never uses your monthly submissions. Read more in the
+        {" "}<a href={docs.spamProtection} class="link">spam protection guide</a>.
+      </p>
+    </div>
+    <ul class="grid min-w-0 gap-3 sm:grid-cols-2">
+      {spam.map((s) => (
+        <li class="card p-5">
+          <Icon name={s.icon} class="size-5 text-soft-lime" />
+          <h3 class="mt-3 t-title">{s.t}</h3>
+          <p class="mt-1 t-body text-fog">{s.d}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</HomeSection>
+
+<HomeSection id="privacy" aria-labelledby="privacy-title">
+  <SplitHeader id="privacy-title" title="What We Keep, And When It Goes">
+    Your visitors trust you with their message, so we keep as little around it as we can, and delete it on a
+    schedule you can see. The full picture is on the <a href="/security" class="link">security and privacy page</a>.
+  </SplitHeader>
+
+  <div class="mt-10 grid gap-3 lg:grid-cols-3">
+    <!-- 1. The record itself: what is stored, and what never is. -->
+    <article class="card flex flex-col p-5 sm:p-6 lg:row-span-2">
+      <Icon name="database" class="size-5 text-soft-lime" />
+      <h3 class="mt-3 t-title">What One Submission Stores</h3>
+      <p class="mt-1 t-body text-fog">This is the whole record. Nothing else rides along.</p>
+      <ul class="keep-record mt-5" aria-label="Stored with each submission">
+        {[
+          ["Fields", "What the visitor typed"],
+          ["Time", "When it arrived"],
+          ["Page", "Where the form was"],
+          ["Browser", "Its name only"],
+          ["Country", "From the request"],
+        ].map(([k, v]) => (
+          <li>
+            <Icon name="check" class="size-3.5 shrink-0 text-soft-lime" />
+            <span class="w-[4.5rem] shrink-0 font-mono text-[12.5px] text-mist">{k}</span>
+            <span class="min-w-0 text-fog">{v}</span>
+          </li>
+        ))}
+        <li class="keep-record-no">
+          <Icon name="x" class="size-3.5 shrink-0 text-soft-red" />
+          <span class="w-[4.5rem] shrink-0 font-mono text-[12.5px] text-ash line-through">IP</span>
+          <span class="min-w-0 text-fog">Never stored. Rate limits use a keyed hash of it.</span>
+        </li>
+      </ul>
+      <div class="mt-auto flex items-center gap-3 rounded-tile border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 pt-3">
+        <Icon name="lock" class="size-4 shrink-0 text-soft-lime" />
+        <span class="min-w-0 t-body text-fog">Captcha secret keys are <span class="text-mist">encrypted at rest</span>.</span>
+      </div>
+    </article>
+
+    <!-- 2. The clock: when things are deleted on the Free plan. -->
+    <article class="card p-5 sm:p-6 lg:col-span-2">
+      <div class="flex items-start justify-between gap-4">
+        <div>
+          <Icon name="clock" class="size-5 text-soft-lime" />
+          <h3 class="mt-3 t-title">Deleted On A Timer</h3>
+          <p class="mt-1 t-body text-fog">On the Free plan, nobody has to remember to clean up.</p>
+        </div>
+        <span class="shrink-0 rounded-full border border-white/[0.08] px-2.5 py-1 text-[12px] font-[510] text-fog">Free plan</span>
+      </div>
+      <div class="keep-timeline mt-6" role="img" aria-label="Spam is deleted after 7 days and submissions after 30 days.">
+        <div class="keep-bar-row">
+          <span class="keep-bar-label">Spam</span>
+          <span class="keep-track"><span class="keep-bar keep-bar--spam" style="width:23.3%"><span>7 days</span></span></span>
+        </div>
+        <div class="keep-bar-row">
+          <span class="keep-bar-label">Submissions</span>
+          <span class="keep-track"><span class="keep-bar keep-bar--clean" style="width:100%"><span>30 days</span></span></span>
+        </div>
+        <div class="keep-scale" aria-hidden="true">
+          <span>0</span><span style="left:23.3%">7</span><span style="left:100%">30 days</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3. Taking it with you. -->
+    <article class="card p-5 sm:p-6">
+      <Icon name="table" class="size-5 text-soft-lime" />
+      <h3 class="mt-3 t-title">Keep Your Own Copy</h3>
+      <p class="mt-1 t-body text-fog">Export to CSV any time if you want a record that outlasts the timer.</p>
+      <div class="mt-4 inline-flex items-center gap-2 rounded-tile border border-white/[0.08] bg-white/[0.03] px-3 py-2 font-mono text-[12.5px] text-mist">
+        <Icon name="upload" class="size-3.5 rotate-180 text-soft-lime" />
+        submissions.csv
+      </div>
+    </article>
+
+    <!-- 4. The notification email. -->
+    <article class="card p-5 sm:p-6">
+      <Icon name="mail" class="size-5 text-soft-lime" />
+      <h3 class="mt-3 t-title">Clean Notification Emails</h3>
+      <p class="mt-1 t-body text-fog">What lands in your inbox doesn't report back on you.</p>
+      <ul class="mt-4 flex flex-wrap gap-2">
+        {["No tracking pixels", "No rewritten links"].map((t) => (
+          <li class="inline-flex items-center gap-1.5 rounded-full border border-soft-lime/25 bg-soft-lime/[0.08] px-2.5 py-1 text-[12.5px] font-[510] text-soft-lime">
+            <Icon name="check" class="size-3.5" />{t}
+          </li>
+        ))}
+      </ul>
+    </article>
+  </div>
+</HomeSection>

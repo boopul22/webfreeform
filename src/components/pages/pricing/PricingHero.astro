@@ -1,0 +1,57 @@
+---
+/**
+ * /pricing hero: breadcrumb, the page's one H1, a one-line promise and a trust row. Centred over a faint dot grid
+ * with a lime glow (decoration only, aria-hidden). Reveals on load, like the home hero.
+ */
+import Icon, { type IconName } from "../../marketing/Icon.astro";
+import { SITE } from "../../../data/site";
+
+const trust: { icon: IconName; text: string }[] = [
+  { icon: "code", text: `Open source, ${SITE.license}` },
+  { icon: "cloud", text: "Runs on Cloudflare" },
+  { icon: "lock", text: "No card needed" },
+];
+---
+<section class="pricing-hero relative isolate" aria-labelledby="pricing-title">
+  <div class="pricing-hero-bg" aria-hidden="true"></div>
+  <div class="container-page pt-8 pb-12 sm:pt-10 sm:pb-16">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 text-[13px] text-ash">
+      <a href="/" class="hover:text-paper">Home</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page" class="text-fog">Pricing</span>
+    </nav>
+
+    <div class="mx-auto mt-10 max-w-[760px] text-center sm:mt-14">
+      <p class="eyebrow-pill mx-auto" data-reveal><span class="size-1.5 rounded-full bg-lime" aria-hidden="true"></span>Pricing</p>
+      <h1 id="pricing-title" class="h-page mt-5 text-balance" data-reveal style="--rv-d: 80ms">
+        Form Backend Pricing With <span class="home-mark">Every Feature On Free</span>
+      </h1>
+      <p class="mx-auto mt-5 max-w-[600px] text-balance text-[17px] leading-7 text-fog" data-reveal style="--rv-d: 180ms">
+        Start with 500 submissions a month, unlimited forms and the whole product switched on. Pro and Agency
+        only raise the limits.
+      </p>
+      <ul class="mt-7 flex flex-wrap items-center justify-center gap-2" data-reveal style="--rv-d: 260ms">
+        {trust.map((t) => (
+          <li class="inline-flex h-8 items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.02] px-3 text-[13px] font-[510] text-mist">
+            <Icon name={t.icon} class="size-3.5 text-soft-lime" />
+            {t.text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pricing-hero-bg {
+    position: absolute;
+    inset: 0 0 -120px;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(50% 55% at 50% 30%, rgb(228 242 34 / 0.09), transparent 70%),
+      radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 0) 0 0 / 22px 22px;
+    -webkit-mask-image: radial-gradient(70% 70% at 50% 35%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(70% 70% at 50% 35%, #000 30%, transparent 75%);
+  }
+</style>

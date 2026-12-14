@@ -1,0 +1,95 @@
+---
+/**
+ * Shared layout for /legal/* pages, laid out as a reading page (src/layouts/ReadingPage.astro), owner 13 Dec 2026:
+ *  - header: eyebrow "Legal", breadcrumb Home / page, h1, the page's opening paragraph (slot "lead"), the date and
+ *    the draft notice;
+ *  - article: any further opening text (slot "intro") and the opening plain-words summary (slot "plain") at the
+ *    top, then the <LegalSection> blocks (default slot) and an optional FAQ (prop "faq", rendered with ProseFaq and
+ *    added to the JSON-LD as FAQPage);
+ *  - rail: "On This Page" from `headings`, then the list of the four legal pages instead of the signup CTA.
+ *
+ * `headings` must list every <LegalSection> (id → slug, title → text) and the FAQ, in page order.
+ */
+import ReadingPage from "../../layouts/ReadingPage.astro";
+import Callout from "../blog/Callout.astro";
+import { breadcrumbLd, faqPageLd, webPageLd } from "../../lib/seo";
+
+interface Props {
+  title: string;
+  description: string;
+  updated: string;
+  slug: string;
+  headings: { slug: string; text: string }[];
+  /** Q&A items; when given, the page must render them with <ProseFaq> and they are added as FAQPage JSON-LD. */
+  faq?: { q: string; a: string }[];
+}
+const { title, description, updated, slug, headings, faq } = Astro.props;
+const others = [
+  { href: "/legal/terms", label: "Terms of service" },
+  { href: "/legal/privacy", label: "Privacy policy" },
+  { href: "/legal/acceptable-use", label: "Acceptable use" },
+  { href: "/legal/cookies", label: "Cookie policy" },
+];
+const path = `/legal/${slug}`;
+const jsonLd = [
+  webPageLd({ title, description, path, updated: new Date(`${updated}T00:00:00Z`) }),
+  breadcrumbLd([{ name: title, path }]),
+  ...(faq?.length ? [faqPageLd(faq)] : []),
+];
+const hasIntro = Astro.slots.has("intro");
+const hasPlain = Astro.slots.has("plain");
+---
+<ReadingPage
+  title={`${title} | WebfreeForm`}
+  description={description}
+  h1={title}
+  eyebrow="Legal"
+  crumbs={[{ name: title, path }]}
+  updated={updated}
+  headings={headings}
+  jsonLd={jsonLd}
+  cta={false}
+>
+  <Fragment slot="lead"><slot name="lead" /></Fragment>
+
+  <div slot="header" role="note" class="mt-6 flex gap-3 rounded-[12px] border border-soft-amber/25 bg-soft-amber/[0.05] px-4 py-3.5">
+    <svg class="mt-0.5 size-[18px] shrink-0 text-soft-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 4l9 16H3l9-16zM12 10v4M12 17h.01" />
+    </svg>
+    <p class="min-w-0 text-[15px] leading-6 text-mist">
+      <strong class="font-[590] text-paper">Draft, not legal advice.</strong> This page is a plain-language draft written while
+      WebfreeForm is in development. It describes how the service is built today, but it has not been reviewed by a
+      lawyer and is not yet a binding agreement. A reviewed version will replace it before public launch.
+    </p>
+  </div>
+
+  {hasIntro && <slot name="intro" />}
+  {hasPlain && (
+    <Callout><p class="[&_strong]:font-[590] [&_strong]:text-paper"><slot name="plain" /></p></Callout>
+  )}
+
+  <slot />
+
+  <nav slot="aside" aria-label="Legal pages" class="mt-8 border-t border-white/[0.06] pt-5">
+    <p class="text-[13.5px] leading-5 font-[510] text-paper">Legal Pages</p>
+    <ul class="mt-2 space-y-1">
+      {others.map((o) => {
+        const current = o.href === path;
+        return (
+          <li>
+            <a
+              href={o.href}
+              aria-current={current ? "page" : undefined}
+              class:list={[
+                "block py-1 text-[13px] leading-5 transition-colors",
+                current ? "font-[510] text-lime" : "text-ash hover:text-paper",
+              ]}
+            >
+              {o.label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </nav>
+</ReadingPage>

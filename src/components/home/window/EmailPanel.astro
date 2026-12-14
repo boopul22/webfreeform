@@ -1,0 +1,41 @@
+---
+/**
+ * Email tab: the notification a verified recipient gets, laid out like a mail client. Wording follows
+ * renderNotification() in src/server/email/templates/notification.ts (readable labels, header line with the time
+ * and short ID, Reply / View in dashboard / Mark as spam links), defaultSenderName() in src/server/mailer.ts and
+ * the default subject plus subjectRef() in src/server/consumer.ts. Sample content only.
+ */
+import WindowChrome from "./WindowChrome.astro";
+interface Props { class?: string }
+const { class: className = "" } = Astro.props;
+const fields = [
+  ["Name", "Ada Lovelace"],
+  ["Email", "ada@example.com"],
+  ["Message", "Hi! Could we book a call next week about the redesign?"],
+];
+const actions = ["Reply", "View in dashboard", "Mark as spam"];
+---
+<WindowChrome page="Notification email" label="Illustration of the notification email a verified recipient receives: readable field labels, the time and a short ID, Reply, View in dashboard and Mark as spam links, and an unsubscribe link in the footer" class={className}>
+  <div class="flex flex-1 flex-col px-5 py-4 @xl:px-6">
+    <p class="text-[15px] leading-6 font-[590] text-paper">New submission: Contact form from Ada Lovelace #324C4D</p>
+    <dl class="mt-3 grid grid-cols-[72px_minmax(0,1fr)] gap-y-1 text-[13px] leading-5">
+      <dt class="text-ash">From</dt><dd class="truncate text-mist">Contact form via WebfreeForm</dd>
+      <dt class="text-ash">Reply-To</dt><dd class="truncate text-mist">ada@example.com</dd>
+      <dt class="text-ash">To</dt><dd class="truncate text-mist">you@example.com</dd>
+    </dl>
+    <div class="mt-4 border-t border-white/[0.08] pt-4">
+      <p class="text-[13px] leading-5 text-mist">New submission on <span class="font-[590] text-paper">Contact form</span></p>
+      <p class="text-xs leading-[18px] text-ash">Received 14 Dec 2026, 09:41 UTC · ID 8X324C4D</p>
+      <dl class="mt-3 grid grid-cols-[88px_minmax(0,1fr)] gap-y-2 text-[13px] leading-5">
+        {fields.map(([k, v]) => (<><dt class="text-ash">{k}</dt><dd class="text-paper [overflow-wrap:anywhere]">{v}</dd></>))}
+      </dl>
+      <p class="mt-4 flex flex-wrap items-center gap-x-2 text-[13px] leading-5">
+        {actions.map((a, i) => (<>{i > 0 && <span class="text-ash">·</span>}<span class="font-[590] text-soft-lime">{a}</span></>))}
+      </p>
+    </div>
+    <p class="pt-4 text-xs leading-[18px] text-ash">
+      Sent by WebfreeForm because this address is a verified recipient of this form.
+      <span class="text-fog underline decoration-smoke underline-offset-2">Unsubscribe</span> from these emails.
+    </p>
+  </div>
+</WindowChrome>

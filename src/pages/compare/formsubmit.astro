@@ -1,0 +1,311 @@
+---
+/**
+ * WebfreeForm vs FormSubmit. Rules: docs/plan/05-website-and-seo.md §4. Data and sources:
+ * src/components/pages/compare/data.ts (read 2026-12-14 from https://formsubmit.co/,
+ * https://formsubmit.co/documentation and https://formsubmit.co/help).
+ * Same reading-page layout as src/pages/compare/formspree.astro. FormSubmit lists no paid plans, so there is no
+ * pricing table; the "Is FormSubmit Free?" section covers its limits instead.
+ * Target searches (OpenSEO, 14 Dec 2026): "formsubmit" 1,600 US a month, difficulty 1.
+ */
+import ReadingPage from "../../layouts/ReadingPage.astro";
+import CodeCard from "../../components/marketing/CodeCard.astro";
+import Table from "../../components/blog/Table.astro";
+import Callout from "../../components/blog/Callout.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import ComparisonTable from "../../components/marketing/ComparisonTable.astro";
+import { compareGroups } from "../../components/pages/compare/cells";
+import { formsubmit as c, formatDate } from "../../components/pages/compare/data";
+import { commonDocs } from "../../components/pages/shared/docLinks";
+import { SITE, appUrl, SIGNUP_PATH } from "../../data/site";
+import { breadcrumbLd, faqPageLd, webPageLd } from "../../lib/seo";
+
+export const prerender = true;
+
+const REVIEWED = "2026-12-14";
+if (REVIEWED !== c.reviewed) throw new Error(`REVIEWED (${REVIEWED}) does not match data for ${c.slug} (${c.reviewed})`);
+const docs = await commonDocs();
+
+const path = `/compare/${c.slug}`;
+const shortH1 = `WebfreeForm Vs ${c.name}`;
+const reviewedLabel = formatDate(REVIEWED);
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+
+const title = "FormSubmit Alternative: Limits, Privacy And WebfreeForm";
+const description =
+  "Looking for a FormSubmit alternative? How FormSubmit works, its limits and where your email address ends up, next to WebfreeForm's open-source form backend.";
+
+const formsubmitForm = `<form action="https://formsubmit.co/you@example.com" method="POST">
+  <input type="hidden" name="_subject" value="New message from my site">
+  <input type="hidden" name="_next" value="https://example.com/thanks.html">
+  <input type="text" name="_honey" style="display:none">
+  <label>Your email <input type="email" name="email" required></label>
+  <label>Message <textarea name="message" required></textarea></label>
+  <button type="submit">Send</button>
+</form>`;
+
+const snippet = `<form action="${SITE.endpoint}" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY">
+  <input type="hidden" name="subject" value="New message from my site">
+  <input type="hidden" name="redirect" value="https://example.com/thanks.html">
+  <input type="checkbox" name="botcheck" style="display:none">
+  <label>Your email <input type="email" name="email" required></label>
+  <label>Message <textarea name="message" required></textarea></label>
+  <button type="submit">Send</button>
+</form>`;
+
+const fieldMap = [
+  { theirs: "_subject", ours: "subject", note: "Same job: the subject line of the email." },
+  { theirs: "_next", ours: "redirect", note: "The page the visitor lands on after sending. You can also set it in the form's settings." },
+  { theirs: "_honey", ours: "botcheck", note: "The hidden honeypot. Any value in it marks the post as spam." },
+  { theirs: "_replyto", ours: "replyto", note: "Usually not needed: a valid email field already becomes the Reply-To." },
+  { theirs: "_cc", ours: "Verified recipients", note: "Add each person as a recipient in the dashboard; they confirm their address before mail is sent." },
+  { theirs: "_webhook", ours: "Dashboard webhook", note: "Add the URL under Integrations, so it never appears in your HTML." },
+  { theirs: "_autoresponse", ours: "Autoresponder", note: "Switch it on in the form's settings. It needs a captcha on the form." },
+  { theirs: "_template", ours: "Email template", note: "Pick a layout, or write your own HTML, under Email notifications." },
+  { theirs: "_blacklist", ours: "Spam rules", note: "Blocked words, emails, domains and countries, set in the dashboard." },
+  { theirs: "_captcha", ours: "Spam protection", note: "No captcha unless you add one: Turnstile, hCaptcha or reCAPTCHA v3, with your own keys." },
+];
+
+const steps = [
+  "Sign up and create a form; copy its access key.",
+  `Change the form's <code>action</code> from your FormSubmit address to <code>${SITE.endpoint}</code>.`,
+  "Add the hidden <code>access_key</code> input.",
+  "Rename or remove the underscore fields using the table above.",
+  "Send a test and check your inbox and the dashboard.",
+];
+
+const faq = [
+  {
+    q: "Is FormSubmit Free?",
+    a: "Yes. Its documentation describes unlimited forms and unlimited submissions for each email address, and its site listed no paid plans on 14 December 2026. The limits are elsewhere: 30 days of history, an archive API you can call 5 times a day and files that aren't kept.",
+  },
+  {
+    q: "Does FormSubmit Need An Account?",
+    a: "No. The first submission to a new address sends a confirmation email, and once you confirm it the form starts delivering. You can deactivate a form later by requesting a link from the same address.",
+  },
+  {
+    q: "Is My Email Address Visible With FormSubmit?",
+    a: "Yes, while it sits in the form's action URL, anyone who views your page source can read it. After you confirm, FormSubmit sends a random string you can use in its place. Any _cc addresses and _webhook URL stay in your HTML.",
+  },
+  {
+    q: "Why Does FormSubmit Show A reCAPTCHA Page?",
+    a: "Every FormSubmit form comes with reCAPTCHA on by default. A hidden _captcha field set to false turns it off, but FormSubmit recommends keeping it, and its autoresponse doesn't work on forms without it.",
+  },
+  {
+    q: "How Long Does FormSubmit Keep Submissions?",
+    a: "30 days, according to its documentation. Uploaded files aren't kept and can't be fetched through its API. WebfreeForm also keeps submissions for 30 days on the Free plan, along with any uploaded files, and you can export them as CSV.",
+  },
+  {
+    q: "Can I Use WebfreeForm And FormSubmit At The Same Time?",
+    a: "Yes. Each form posts to one service, so you can move one form, watch it for a week and move the rest later.",
+  },
+];
+
+const toc = [
+  { slug: "summary", text: "The Short Version" },
+  { slug: "side-by-side", text: "FormSubmit And WebfreeForm Side By Side" },
+  { slug: "what-is-formsubmit", text: "What Is FormSubmit?" },
+  { slug: "free", text: "Is FormSubmit Free?" },
+  { slug: "your-html", text: "What Ends Up In Your HTML" },
+  { slug: "contact-form", text: "A FormSubmit Contact Form, And The Same Form Here" },
+  { slug: "where-formsubmit-is-stronger", text: "Where FormSubmit Is Stronger" },
+  { slug: "moving-from-formsubmit", text: "Moving A Form From FormSubmit" },
+  { slug: "which-to-choose", text: "Which One To Choose" },
+  { slug: "formsubmit-faq", text: "FormSubmit Questions" },
+  { slug: "changes", text: "Changes To This Page" },
+];
+---
+<ReadingPage
+  title={title}
+  description={description}
+  h1={`${c.name} Alternative: WebfreeForm Vs ${c.name}`}
+  eyebrow="Compare"
+  crumbs={[{ name: "Compare", path: "/alternatives" }, { name: c.name, path }]}
+  headings={toc}
+  jsonLd={[
+    breadcrumbLd([
+      { name: "Compare", path: "/alternatives" },
+      { name: shortH1, path },
+    ]),
+    webPageLd({ title: shortH1, description, path, updated: new Date(`${REVIEWED}T00:00:00Z`) }),
+    faqPageLd(faq),
+  ]}
+>
+  <p slot="lead">
+    FormSubmit and WebfreeForm both turn an HTML form post into an email, with no server code on your side. FormSubmit
+    needs no account. WebfreeForm gives each form an access key and a dashboard, and its source code is open. Below is
+    how they differ as of December 2026, with a source for each claim about FormSubmit.
+  </p>
+  <Fragment slot="header">
+    <Callout>
+      We make WebfreeForm, and we wrote this comparison. We've tried to be fair. Spot an error?
+      {" "}<a href="/contact?topic=correction">Tell us</a> and we'll correct it.
+      Last reviewed <time datetime={REVIEWED}>{reviewedLabel}</time>.
+    </Callout>
+  </Fragment>
+
+  <h2 id="summary">The Short Version</h2>
+  <h3>WebfreeForm</h3>
+  <p>
+    A new open-source form backend you can use hosted or run on your own Cloudflare account. You sign up, create a form
+    and paste its access key into your HTML. It emails only addresses that have confirmed, and its Free plan allows
+    500 submissions a month with every feature, including a dashboard, spam rules, file uploads, Slack, Discord,
+    Google Sheets and an API.
+  </p>
+  <h3>{c.name}</h3>
+  <p>{c.summary}</p>
+
+  <h2 id="side-by-side">{c.name} And WebfreeForm Side By Side</h2>
+  <p>
+    Each {c.name} row links to the public page it comes from, read on {reviewedLabel}. Where its pages don't say, we
+    write "Not documented".
+  </p>
+  <div class="not-prose my-6">
+    <ComparisonTable
+      caption={`Comparison of WebfreeForm and ${c.name}, as of ${reviewedLabel}`}
+      columns={[
+        { name: "WebfreeForm", short: "Webfree<wbr>Form", highlight: true, figure: "500", figureLabel: "free a month", href: signup, cta: "Get a key" },
+        { name: c.name, figure: "No limit", figureLabel: "stated" },
+      ]}
+      groups={compareGroups([c])}
+      flag="Free & Open Source"
+      footerLink={{ href: "/alternatives", label: "All alternatives", short: "See all" }}
+      labelWidth={30}
+    />
+  </div>
+  <p>– means their public pages don't say. Each {c.name} cell links to its source, read on {reviewedLabel}.</p>
+
+  <h2 id="what-is-formsubmit">What Is FormSubmit?</h2>
+  <p>
+    FormSubmit is a hosted form backend from Devro LABS. You set your form's <code>action</code> to formsubmit.co
+    followed by your email address, give every field a <code>name</code>, and send the form once. That first post
+    triggers a confirmation email; after you confirm, every submission arrives in your inbox.
+  </p>
+  <p>
+    There is no dashboard to configure. Everything else is a hidden input with an underscore name: <code>_subject</code>
+    for the subject line, <code>_next</code> for the thank-you page, <code>_cc</code> for copies,
+    {" "}<code>_autoresponse</code> for a reply to the visitor, <code>_template</code> for one of three email layouts,
+    {" "}<code>_blacklist</code> for spam phrases and <code>_webhook</code> for a URL to call on each submission.
+  </p>
+  <h3>Where A Form Posts</h3>
+  <ul>
+    <li><strong>FormSubmit</strong> takes your email address, or the random string it sends after you confirm, as the end of the URL.</li>
+    <li><strong>WebfreeForm</strong> has one endpoint for everyone. A hidden access_key field says which form a post belongs to, and the addresses that receive mail live in your account.</li>
+  </ul>
+
+  <h2 id="free">Is FormSubmit Free?</h2>
+  <p>
+    Yes. Its documentation describes unlimited forms and unlimited submissions for each email address, and on
+    {" "}{reviewedLabel} its site listed no paid plans. If you need a lot of submissions and nothing else, that is hard
+    to beat.
+  </p>
+  <p>The free service has these limits, all from its documentation and help pages:</p>
+  <ul>
+    <li><strong>30 days of history.</strong> Submissions are kept for 30 days.</li>
+    <li><strong>5 API calls a day.</strong> You can fetch your archive through its API, up to 5 times a day.</li>
+    <li><strong>Files aren't kept.</strong> Uploads arrive with the email, up to 10 MB in total, but aren't stored or available through the API.</li>
+    <li><strong>reCAPTCHA by default.</strong> Visitors may have to pass a Google reCAPTCHA. You can turn it off, but then the autoresponse stops working.</li>
+  </ul>
+  <p>
+    WebfreeForm's Free plan allows 500 submissions a month across unlimited forms, and spam doesn't count towards them.
+    It also keeps submissions for 30 days, but you can read, search and export them in the dashboard and through an API
+    that allows 1,000 requests an hour. Paid plans start at US$15 a month for 20,000 submissions once payments open; see
+    {" "}<a href="/pricing">our pricing</a>.
+  </p>
+
+  <h2 id="your-html">What Ends Up In Your HTML</h2>
+  <p>
+    Because FormSubmit has no settings page, its settings sit in your page's source, where anyone can read them with
+    View Source.
+  </p>
+  <Table>
+    <caption class="sr-only">Where each setting is stored</caption>
+    <thead><tr><th>Setting</th><th>FormSubmit</th><th>WebfreeForm</th></tr></thead>
+    <tbody>
+      <tr><td>Your email address</td><td>In the action URL, until you swap it for the random string</td><td>In your account only</td></tr>
+      <tr><td>CC addresses</td><td>In a hidden _cc field</td><td>In your account; each person confirms first</td></tr>
+      <tr><td>Webhook URL</td><td>In a hidden _webhook field</td><td>In your account</td></tr>
+      <tr><td>Spam phrases</td><td>In a hidden _blacklist field</td><td>In your account</td></tr>
+    </tbody>
+  </Table>
+  <p>
+    A visible address attracts scrapers, and a visible webhook URL lets anyone post straight to it. Our access key is
+    public too, but it can only send to addresses that confirmed, and you can limit it to your own domains.
+  </p>
+
+  <h2 id="contact-form">A FormSubmit Contact Form, And The Same Form Here</h2>
+  <p>A typical FormSubmit contact form with a subject line, a thank-you page and a honeypot:</p>
+  <div class="not-prose my-6"><CodeCard code={formsubmitForm} filename="before: formsubmit.html" /></div>
+  <p>
+    The same form on WebfreeForm keeps the visible fields. It changes the <code>action</code>, adds the access key and
+    drops the underscores from the setting names:
+  </p>
+  <div class="not-prose my-6"><CodeCard code={snippet} filename="after: contact.html" /></div>
+  <p>
+    Underscore fields aren't settings here. Left in, they show up as ordinary rows in your email. The
+    {" "}<a href={docs.reservedFields}>field reference</a> lists every name we read.
+  </p>
+
+  <h2 id="where-formsubmit-is-stronger">Where FormSubmit Is Stronger</h2>
+  <p>We'd rather you pick the right tool than the wrong one twice. FormSubmit is better for some forms.</p>
+  <ul>
+    <li><strong>No account.</strong> A working form needs nothing but your email address and one confirmation click.</li>
+    <li><strong>No stated submission limit.</strong> Our Free plan stops at 500 a month.</li>
+    <li><strong>Track record.</strong> It says it has handled over 6 million submissions from more than 400,000 websites. WebfreeForm launched in December 2026.</li>
+  </ul>
+  <h3>What WebfreeForm Adds</h3>
+  <ul>
+    <li>A dashboard to read, search, export and delete submissions, with uploaded files kept alongside them.</li>
+    <li>Your choice of Turnstile, hCaptcha or reCAPTCHA v3, or none, plus allowed domains, spam rules and an AI spam check.</li>
+    <li>Slack, Discord, Google Sheets, webhooks and a submissions API on the Free plan.</li>
+    <li>Mail only to addresses that confirmed, including copies, and nothing sensitive in your HTML.</li>
+    <li>Source code under AGPL-3.0 that you can <a href="/self-host">self-host on your own Cloudflare account</a>.</li>
+  </ul>
+
+  <h2 id="moving-from-formsubmit">Moving A Form From FormSubmit</h2>
+  <p>Your visible fields stay as they are. Each FormSubmit setting maps to a field or a dashboard setting here:</p>
+  <Table>
+    <caption class="sr-only">FormSubmit fields and their WebfreeForm equivalents</caption>
+    <thead><tr><th>FormSubmit</th><th>WebfreeForm</th><th>Notes</th></tr></thead>
+    <tbody>
+      {fieldMap.map((f) => (
+        <tr><td><code>{f.theirs}</code></td><td>{/^[a-z]+$/.test(f.ours) ? <code>{f.ours}</code> : f.ours}</td><td>{f.note}</td></tr>
+      ))}
+    </tbody>
+  </Table>
+  <p>Then move the form in five steps:</p>
+  <ol>
+    {steps.map((t) => <li set:html={t} />)}
+  </ol>
+  <p>
+    Once the new form works, ask FormSubmit for a deactivation link from the same address, so the old endpoint stops
+    sending you mail.
+  </p>
+
+  <h2 id="which-to-choose">Which One To Choose</h2>
+  <p>
+    It comes down to what your form needs. See also <a href="/pricing">our pricing</a>,
+    {" "}<a href="/self-host">self-hosting</a> and <a href="/alternatives">other comparisons</a>.
+  </p>
+  <h3>Choose {c.name} If</h3>
+  <ul>
+    {c.chooseThem.map((t) => <li>{t}</li>)}
+  </ul>
+  <h3>Choose WebfreeForm If</h3>
+  <ul>
+    {c.chooseUs.map((t) => <li>{t}</li>)}
+  </ul>
+
+  <ProseFaq id="formsubmit-faq" title="FormSubmit Questions" items={faq} />
+
+  <h2 id="changes">Changes To This Page</h2>
+  <ul>
+    {c.changes.map((ch) => (
+      <li><time datetime={ch.date}>{formatDate(ch.date)}</time>: {ch.text}</li>
+    ))}
+  </ul>
+  <p>
+    {c.name} is a trademark of its owner. WebfreeForm is not affiliated with, endorsed by or sponsored by {c.name}.
+    Information about {c.name} comes from its public website and documentation, read on the dates shown.
+  </p>
+</ReadingPage>

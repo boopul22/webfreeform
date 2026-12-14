@@ -1,0 +1,152 @@
+---
+/**
+ * Long-form site pages (security, legal, comparisons, about, self-host …) laid out like a blog post, so they read
+ * top to bottom instead of as split grids of small cards (owner, 13 Dec 2026). Same 720px column, side rail,
+ * progress line and .blog-prose typography as src/pages/blog/[slug].astro (styles in src/styles/reading.css).
+ *
+ *   <ReadingPage title="… | WebfreeForm" description="…" h1="Form Backend Security And Privacy" eyebrow="Security"
+ *     crumbs={[{ name: "Security", path: "/security" }]} updated="2026-12-13" headings={toc} jsonLd={jsonLd}>
+ *     <p slot="lead">One or two sentences under the title.</p>
+ *     <h2 id="what-we-store">What We Store</h2> …
+ *   </ReadingPage>
+ *
+ * - headings: one { slug, text } per <h2 id> in the article, in order; it builds the "On This Page" rail
+ *   (and the folded list below lg). Every h2 needs an id that matches.
+ * - Slots: "lead" (paragraph under the h1), "header" (extra header content: a note, buttons), "wide" (a full-width
+ *   block between the header and the article, for interactive parts such as plan cards or a live form),
+ *   "aside" (replaces the default rail CTA), "after" (full-width sections after the article, before the CTA band).
+ * - Inside the article use plain HTML (h2, h3, p, ul, ol, blockquote) plus <Table>, <Callout>, <Figure>,
+ *   <CodeCard>, <KeyFacts> and <ProseFaq>. Wrap anything that should not get prose styles in class="not-prose".
+ */
+import Marketing from "./Marketing.astro";
+import CtaBand from "../components/marketing/CtaBand.astro";
+import PostToc from "../components/blog/PostToc.astro";
+import HeadingAnchors from "../components/reading/HeadingAnchors.astro";
+import type { JsonLdNode } from "../lib/seo";
+import { appUrl, SIGNUP_CTA, SIGNUP_PATH } from "../data/site";
+
+interface Props {
+  title: string;
+  description: string;
+  h1: string;
+  eyebrow?: string;
+  crumbs?: { name: string; path: string }[];
+  /** YYYY-MM-DD, shown as "Last updated …". */
+  updated?: string;
+  headings: { slug: string; text: string }[];
+  jsonLd?: JsonLdNode | JsonLdNode[];
+  ogImage?: string;
+  ogImageAlt?: string;
+  /** Show the CTA band after the page (default true). */
+  cta?: boolean;
+  /** Label of the rail's back link and the h1's aria context; defaults to the eyebrow. */
+  rail?: boolean;
+}
+const { title, description, h1, eyebrow, crumbs = [], updated, headings, jsonLd, ogImage, ogImageAlt, cta = true, rail = true } = Astro.props;
+const toc = headings.map((h) => ({ depth: 2, slug: h.slug, text: h.text }));
+const updatedText = updated
+  ? new Date(`${updated}T00:00:00Z`).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })
+  : undefined;
+const signupHref = appUrl(SIGNUP_PATH, Astro.url);
+const hasWide = Astro.slots.has("wide");
+const hasAside = Astro.slots.has("aside");
+---
+<Marketing title={title} description={description} jsonLd={jsonLd} ogImage={ogImage} ogImageAlt={ogImageAlt}>
+  <slot name="head" slot="head" />
+  <div class="post-progress" aria-hidden="true"></div>
+
+  <div class="container-page">
+    <div class:list={["post-grid pt-8 sm:pt-10", hasWide ? "pb-2" : "pb-20"]}>
+      <div class="min-w-0">
+        <header>
+          {crumbs.length > 0 && (
+            <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-x-2 text-[13px] text-ash">
+              <a href="/" class="hover:text-paper">Home</a>
+              {crumbs.map((c, i) => (
+                <Fragment>
+                  <span aria-hidden="true">/</span>
+                  {i === crumbs.length - 1 ? <span aria-current="page" class="text-fog">{c.name}</span> : <a href={c.path} class="hover:text-paper">{c.name}</a>}
+                </Fragment>
+              ))}
+            </nav>
+          )}
+          {eyebrow && (
+            <p class="eyebrow-pill mt-8"><span class="size-1.5 rounded-full bg-lime" aria-hidden="true"></span>{eyebrow}</p>
+          )}
+          <h1 class="h-page-compact mt-4 text-balance">{h1}</h1>
+          {Astro.slots.has("lead") && (
+            <div class="mt-4 text-[18px] leading-[30px] text-fog [&_a]:text-lime [&_a]:underline [&_a]:decoration-lime/35 [&_a]:underline-offset-4 [&_strong]:font-[590] [&_strong]:text-paper">
+              <slot name="lead" />
+            </div>
+          )}
+          {updatedText && (
+            <p class="mt-5 text-[13.5px] leading-5 text-ash">Last updated <time datetime={updated}>{updatedText}</time></p>
+          )}
+          <slot name="header" />
+        </header>
+
+        {!hasWide && (
+          <Fragment>
+            <PostToc headings={toc} variant="inline" inlineLabel="On This Page" />
+            <article class="blog-prose prose prose-wff mt-10 max-w-none">
+              <slot />
+            </article>
+          </Fragment>
+        )}
+      </div>
+
+      {!hasWide && rail && (
+        <aside class="hidden min-w-0 lg:block" aria-label="Page contents">
+          <div class="sticky top-24 pt-[52px]">
+            <PostToc headings={toc} />
+            {hasAside ? <slot name="aside" /> : (
+              <div class="mt-8 border-t border-white/[0.06] pt-5">
+                <p class="text-[13.5px] leading-5 font-[510] text-paper">Try it on your own form</p>
+                <p class="mt-1 text-[13px] leading-5 text-ash">500 submissions a month, free. No server code.</p>
+                <a href={signupHref} class="mt-3 inline-flex items-center gap-1 text-[13px] font-[510] text-lime hover:text-lime-hover">{SIGNUP_CTA} <span aria-hidden="true">→</span></a>
+              </div>
+            )}
+          </div>
+        </aside>
+      )}
+    </div>
+
+    {hasWide && (
+      <Fragment>
+        <div class="mx-auto max-w-[1040px] py-8"><slot name="wide" /></div>
+        <div class="post-grid pb-20">
+          <div class="min-w-0">
+            <PostToc headings={toc} variant="inline" inlineLabel="On This Page" />
+            <article class="blog-prose prose prose-wff mt-6 max-w-none">
+              <slot />
+            </article>
+          </div>
+          {rail && (
+            <aside class="hidden min-w-0 lg:block" aria-label="Page contents">
+              <div class="sticky top-24">
+                <PostToc headings={toc} />
+                {hasAside ? <slot name="aside" /> : (
+                  <div class="mt-8 border-t border-white/[0.06] pt-5">
+                    <p class="text-[13.5px] leading-5 font-[510] text-paper">Try it on your own form</p>
+                    <p class="mt-1 text-[13px] leading-5 text-ash">500 submissions a month, free. No server code.</p>
+                    <a href={signupHref} class="mt-3 inline-flex items-center gap-1 text-[13px] font-[510] text-lime hover:text-lime-hover">{SIGNUP_CTA} <span aria-hidden="true">→</span></a>
+                  </div>
+                )}
+              </div>
+            </aside>
+          )}
+        </div>
+      </Fragment>
+    )}
+  </div>
+
+  <slot name="after" />
+  {cta && <CtaBand />}
+</Marketing>
+
+<HeadingAnchors />
+
+<script>
+  // Prose tables scroll sideways on narrow screens; a scrolling region must be keyboard-reachable (WCAG 2.1.1).
+  document.querySelectorAll<HTMLElement>(".blog-prose .post-table").forEach((t) => (t.tabIndex = 0));
+</script>

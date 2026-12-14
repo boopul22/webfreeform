@@ -1,0 +1,331 @@
+---
+/**
+ * Docs home in the home page's layout (owner, 13 Dec 2026): every section is a SplitHeader (two-line title, short
+ * intro on the right) over content on the same 1.4fr / 1fr or equal edges, inside the docs column.
+ *   Start Here: the four pages most people need first.
+ *   How It Works: the figure beside the one-trip summary, then the four steps.
+ *   Which Guide: a need-to-guide table on the header's own columns.
+ *   Organisation, Framework Guides (logos, Simple Icons marks, see src/data/frameworkMarks.ts), Build And Configure
+ *   (link lists from the content collection, so new pages appear on their own), Key Ideas, Limits, Questions,
+ *   Resources.
+ * Every link points at a real page.
+ */
+import Docs from "../../layouts/Docs.astro";
+import Icon, { type IconName } from "../../components/marketing/Icon.astro";
+import { docHref, getDocsNav } from "../../components/docs/nav";
+import { GITHUB_REPO } from "../../components/docs/sections";
+import { frameworkMarks } from "../../data/frameworkMarks";
+import Figure from "../../components/site/Figure.astro";
+import SplitHeader from "../../components/kit/SplitHeader.astro";
+import SplitGrid from "../../components/kit/SplitGrid.astro";
+import RowCard from "../../components/kit/RowCard.astro";
+import IconCards from "../../components/kit/IconCards.astro";
+
+export const prerender = true;
+
+const nav = await getDocsNav();
+const group = (section: string) => nav.find((g) => g.section === section)?.items ?? [];
+const label = (d: { data: { navTitle?: string; title: string } }) => d.data.navTitle ?? d.data.title;
+
+const start: { icon: IconName; title: string; body: string; href: string }[] = [
+  { icon: "zap", title: "Quick Start", body: "Create a form, add the access key and send your first submission.", href: "/docs/getting-started/quickstart" },
+  { icon: "code", title: "Static Site Contact Form", body: "A complete contact form for any static site, with no server.", href: "/docs/getting-started/static-site-contact-form" },
+  { icon: "braces", title: "Submit API", body: "The endpoint, fields, response codes and limits.", href: "/docs/reference/submit-api" },
+  { icon: "redirect", title: "Moving From Web3Forms", body: "Keep your fields. Swap the URL and the access key.", href: "/docs/reference/migrating-from-web3forms" },
+];
+const fwName: Record<string, string> = {
+  "frameworks/plain-js": "HTML",
+  "frameworks/react": "React",
+  "frameworks/nextjs": "Next.js",
+  "frameworks/astro": "Astro",
+  "frameworks/vue": "Vue",
+  "frameworks/nuxt": "Nuxt",
+  "frameworks/svelte": "Svelte",
+  "frameworks/hugo": "Hugo",
+  "frameworks/jekyll": "Jekyll",
+  "frameworks/eleventy": "Eleventy",
+};
+const frameworks = group("Framework guides").filter((d) => fwName[d.id]);
+const lists: { title: string; section: string }[] = [
+  { title: "Building Forms", section: "Building forms" },
+  { title: "Features", section: "Features" },
+  { title: "Help", section: "Help" },
+];
+const resources: { icon: IconName; title: string; body: string; href: string; ext?: boolean }[] = [
+  { icon: "cloud", title: "Self-Hosting", body: "Run it on your own Cloudflare account.", href: "/docs/self-hosting/cloudflare" },
+  { icon: "lock", title: "Security", body: "How keys, data and email are handled.", href: "/security" },
+  { icon: "sparkle", title: "Changelog", body: "What shipped and when.", href: "/changelog" },
+  // Shown once the repo is public (SITE.githubPublic).
+  ...(GITHUB_REPO ? [{ icon: "github" as IconName, title: "Source On GitHub", body: "AGPL-3.0. Read it, run it, change it.", href: GITHUB_REPO, ext: true }] : []),
+];
+/** "Which guide do I need?": one row per common starting point, each pointing at a real page. */
+const guides: { need: string; title: string; href: string }[] = [
+  { need: "I have never set up a form backend and want a working form now", title: "Add a contact form to your website", href: "/docs/getting-started/quickstart" },
+  { need: "My site is static (GitHub Pages, Netlify, Vercel, Cloudflare Pages, S3)", title: "Static site contact form", href: "/docs/getting-started/static-site-contact-form" },
+  { need: "I want a complete HTML form with labels and validation", title: "HTML contact form", href: "/docs/forms/html-forms" },
+  { need: "I want to submit without a page reload", title: "JavaScript form submit", href: "/docs/forms/javascript" },
+  { need: "I want visitors to land on my own thank-you page", title: "Redirect after form submit", href: "/docs/forms/redirects" },
+  { need: "I want to set the email subject, Reply-To or sender name", title: "Hidden form fields reference", href: "/docs/forms/reserved-fields" },
+  { need: "I need exact status codes, limits and error messages", title: "Form submission API reference", href: "/docs/reference/submit-api" },
+  { need: "I build with React, Next.js, Astro, Vue, Svelte, Hugo, Jekyll or Eleventy", title: "Framework guides", href: "#fw-title" },
+  { need: "I am getting spam", title: "Spam protection", href: "/docs/features/spam-protection" },
+  { need: "Notifications land in my junk folder", title: "Why emails go to spam", href: "/docs/help/emails-in-spam" },
+  { need: "I am moving from Web3Forms or Formspree", title: "Migration guides", href: "/docs/reference/migrating-from-web3forms" },
+  { need: "I want to run it on my own Cloudflare account", title: "Self-hosting on Cloudflare", href: "/docs/self-hosting/cloudflare" },
+];
+/** "How The Documentation Is Organised": one card per sidebar group. */
+const sections: { icon: IconName; t: string; d: string }[] = [
+  { icon: "zap", t: "Getting Started", d: "Takes you from no account to a working form, and explains why a static site needs a form backend at all." },
+  { icon: "code", t: "Framework Guides", d: "A complete contact form for each tool, written the way that tool expects, from Hugo shortcodes to React state." },
+  { icon: "inbox", t: "Building Forms", d: "The HTML itself: attributes, validation, JavaScript submits, redirects and the hidden fields we read." },
+  { icon: "layers", t: "Features", d: "What happens after a submission arrives: the dashboard, email notifications, spam protection, captchas, file uploads, and webhooks and integrations such as Slack, Discord and Google Sheets." },
+  { icon: "braces", t: "Reference", d: "The form submission API and the migration guides." },
+  { icon: "info", t: "Help", d: "Answers to the questions people ask most, from emails landing in junk to how long submissions are kept." },
+];
+const ideas: { icon: IconName; t: string; d: string }[] = [
+  { icon: "key", t: "The Access Key Is Public", d: "It is a UUID that tells us which form a submission belongs to. It sits in your page source by design, because it can only send to your form. It can't read submissions or change settings." },
+  { icon: "globe", t: "Allowed Domains Decide Who May Post", d: "List your site's domain in the form's settings and we refuse submissions from anywhere else. An entry such as example.com also covers www.example.com, a pattern such as *.example.com covers every subdomain, and localhost always works, so testing stays easy." },
+  { icon: "shield", t: "Spam Protection Comes In Layers", d: "A honeypot field and a content filter are on by default. You can add Cloudflare Turnstile, hCaptcha or reCAPTCHA v3 per form. Bots caught by the honeypot get a fake success and nothing is stored." },
+  { icon: "redirect", t: "Redirect Or JSON", d: "A form posted the classic way gets a 303 redirect to a thank-you page. A fetch request that sends JSON, or asks for it with an Accept header, gets JSON back. Errors are JSON either way." },
+  { icon: "braces", t: "Hidden Fields Are Settings", d: "Names such as subject, from_name, replyto and redirect change how one submission is handled and never appear as content." },
+  { icon: "mail", t: "Notifications Go To Verified Addresses Only", d: "Your sign-in address counts as verified. Extra recipients confirm by email before they receive anything, so nobody can use your form to email strangers." },
+];
+const limits: { k: string; v: string }[] = [
+  { k: "Submissions", v: "500 a month across all your forms" },
+  { k: "Recipients", v: "Up to 2 verified addresses per form" },
+  { k: "Stored submissions", v: "Kept for 30 days, then deleted automatically" },
+  { k: "Fields per submission", v: "100, each up to 10,000 characters" },
+  { k: "Rate limits", v: "20 requests a minute per IP, 60 a minute per access key" },
+  { k: "File uploads", v: "Up to 5 files and 10 MB per submission, 1 GB of storage a month" },
+  { k: "Features", v: "Every feature is on Free: spam rules, the AI spam check, integrations, the API and more" },
+];
+---
+<Docs
+  title="Documentation"
+  description="WebfreeForm form backend documentation: a quick start, guides for 10 frameworks, the HTML form action and API reference, spam protection and self-hosting."
+  prose={false}
+>
+  <div class="max-w-[880px] pb-8">
+    <SplitHeader as="h1" title="Form Backend Documentation" class="pt-2 max-sm:[&_h1]:text-[32px] max-sm:[&_h1]:leading-10">
+      <p>
+        This is the WebfreeForm form backend documentation, from the first form to the API reference.<span class="max-sm:hidden"> Press <kbd class="docs-kbd">/</kbd> to search.</span>
+      </p>
+    </SplitHeader>
+
+    <section class="mt-16 sm:mt-20" aria-labelledby="start-title">
+      <SplitHeader id="start-title" title="Start Here">
+        Point your HTML form's action at one URL and add a hidden access key, and every submission is saved and
+        emailed to your verified addresses.
+      </SplitHeader>
+      <ul class="mt-8 grid gap-3 sm:grid-cols-2">
+        {start.map((c) => (
+          <li>
+            <a href={c.href} class="docs-card group">
+              <Icon name={c.icon} class="size-5 text-soft-lime" />
+              <span class="mt-3 flex items-center gap-1.5 t-title">
+                {c.title}
+                <Icon name="arrowRight" class="docs-card-arrow size-3.5 text-ash" />
+              </span>
+              <span class="mt-1 t-body text-fog">{c.body}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="how-title">
+      <SplitHeader id="how-title" title="How The Form Backend Works">
+        A form backend is the server half of a contact form. Your page holds the form; we receive what it sends.
+      </SplitHeader>
+      <SplitGrid class="mt-8">
+        <div class="t-body text-fog [&>p]:mt-3">
+          <Figure
+            class="my-0!"
+            sizes="(min-width: 1024px) 500px, 100vw"
+            src="/images/docs/index/form-backend-how-it-works"
+            alt="How the form backend works: an HTML form posts to /submit, spam checks run, then the dashboard and email receive it"
+            width={1600}
+            height={900}
+            caption="One POST from the visitor's browser ends up in your dashboard and your inbox."
+          />
+          <p class="mt-5!">
+            That split is what lets a static site, which can't run code or keep secrets, still collect messages and
+            email them to you. Each submission makes one trip: your form posts to <code class="code-inline">/submit</code>,
+            we check it, and it lands in your dashboard and your inbox.
+          </p>
+          <p>
+            There is no SDK and no server code on your side. The same few lines of HTML work in a hand-written page, a
+            static site generator or a framework app, and you can style the form however you like. WebfreeForm is open
+            source under AGPL-3.0, so you can also run the whole thing on your own Cloudflare account.
+          </p>
+        </div>
+        <div slot="aside" class="card p-5 sm:p-6">
+          <p class="rc-label">Each Step In Detail</p>
+          <ol class="mt-2">
+            {[
+              ["Your Form Posts To Us", "The form's action is https://api.webfreeform.com/submit and a hidden field carries your access key. The browser sends every named field when the visitor presses the button."],
+              ["We Check It", "A per-IP rate limit, the access key, your allowed domains, the honeypot, your monthly allowance and, if you turned one on, a captcha."],
+              ["We Answer Straight Away", "A plain HTML post is redirected to a thank-you page. A JavaScript request that asks for JSON gets a JSON answer, so you can show a message on the page."],
+              ["We Store And Email It", "The submission appears in your dashboard, and one email goes to each verified recipient on the form, with Reply-To set to the visitor's address. Anything the content filter flags goes to the Spam tab and is not emailed."],
+            ].map(([t, d], i) => (
+              <li class="rc-row" style="--rc-cols:1.25rem minmax(0,1fr)">
+                <span class="rc-num" aria-hidden="true">{i + 1}</span>
+                <div class="min-w-0">
+                  <h3 class="t-title">{t}</h3>
+                  <p class="mt-1 t-body text-fog">{d}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </SplitGrid>
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="which-title">
+      <SplitHeader id="which-title" title="Which Guide Do I Need?" lead="Which Guide" mark="Do I Need?">
+        Find your starting point in the left column. Every guide links on to the next thing you're likely to need, so
+        you rarely have to come back here.
+      </SplitHeader>
+      <ul class="mt-8 border-t border-white/[0.06]">
+        {guides.map((g) => (
+          <li class="grid gap-x-10 gap-y-0.5 border-b border-white/[0.06] py-2.5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-baseline">
+            <span class="t-body text-fog">{g.need}</span>
+            <a href={g.href} class="inline-flex items-center gap-1.5 self-start t-body font-[510] text-paper transition-colors hover:text-lime">
+              {g.title}<Icon name="arrowRight" class="size-3.5 shrink-0 text-ash" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-4 text-[13px] leading-5 text-ash">If two rows fit, start with the higher one.</p>
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="org-title">
+      <SplitHeader id="org-title" title="How The Documentation Is Organised">
+        Every code sample uses the real endpoint and field names, and every error message is quoted exactly as the API
+        returns it, so you can search these pages for the text you see in your browser.
+      </SplitHeader>
+      <IconCards class="mt-8" items={sections} />
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="fw-title">
+      <SplitHeader id="fw-title" title="Framework Guides">
+        A working contact form for each, copied straight into your project.
+      </SplitHeader>
+      <ul class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+        {frameworks.map((d) => (
+          <li>
+            <a href={docHref(d.id)} class="docs-card docs-fw group items-center text-center">
+              <svg viewBox="0 0 24 24" class="size-7 fill-current text-fog transition-colors duration-150 group-hover:text-lime" aria-hidden="true"><path d={frameworkMarks[fwName[d.id]]} /></svg>
+              <span class="mt-3 text-sm font-[590] text-paper">{fwName[d.id]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="build-title">
+      <SplitHeader id="build-title" title="Build And Configure">
+        Every page under Building Forms, Features and Help, with coming-soon pages marked.
+      </SplitHeader>
+      <div class="mt-8 grid gap-3 md:grid-cols-3">
+        {lists.map((l) => (
+          <RowCard
+            label={l.title}
+            rows={group(l.section).map((d) => ({ t: label(d), href: docHref(d.id), status: d.data.status === "coming-soon" ? ("soon" as const) : undefined }))}
+          />
+        ))}
+      </div>
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="ideas-title">
+      <SplitHeader id="ideas-title" title="Key Ideas In These Docs" />
+      <IconCards class="mt-8" items={ideas} />
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="limits-title">
+      <SplitHeader id="limits-title" title="Free Plan Limits At A Glance">
+        The <a href="/docs/reference/submit-api#rate-limits-and-the-monthly-limit" class="link">rate limits and monthly limit</a>
+        {" "}section explains what happens when you reach each one, and <a href="/pricing" class="link">pricing</a> lists
+        the other plans.
+      </SplitHeader>
+      <dl class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {limits.map((l) => (
+          <div class="card p-5 sm:p-6">
+            <dt class="rc-label">{l.k}</dt>
+            <dd class="mt-2 t-title">{l.v}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="faq-title">
+      <SplitHeader id="faq-title" title="Common Questions" />
+      <div class="mt-8 grid gap-3 sm:grid-cols-2">
+        <div class="card p-5 sm:col-span-2 sm:p-6">
+          <h3 class="t-title">What Do I Put In The HTML Form Action?</h3>
+          <p class="mt-1 t-body text-fog"><code class="code-inline">https://api.webfreeform.com/submit</code> with method POST, plus a hidden access_key input. You can also put the key on the end of the URL and leave the hidden input out. The <a href="/docs/forms/html-forms" class="link">HTML contact form guide</a> explains every attribute.</p>
+        </div>
+        <div class="card p-5 sm:p-6">
+          <h3 class="t-title">Do I Need A Server, PHP Or An SDK?</h3>
+          <p class="mt-1 t-body text-fog">No. The visitor's browser posts the form straight to our endpoint, so it works on any static host. JavaScript is optional.</p>
+        </div>
+        <div class="card p-5 sm:p-6">
+          <h3 class="t-title">Will My Existing Web3Forms Form Work?</h3>
+          <p class="mt-1 t-body text-fog">Mostly, yes. The reserved field names and the JSON response shape match, so the usual change is the action URL and the access key. The <a href="/docs/reference/migrating-from-web3forms" class="link">migration guide</a> lists the differences.</p>
+        </div>
+        <div class="card p-5 sm:p-6">
+          <h3 class="t-title">Where Do I See Submissions?</h3>
+          <p class="mt-1 t-body text-fog">In the dashboard at app.webfreeform.com, where you can search them, look in the Spam tab and export CSV. Every clean submission is also emailed to the form's verified recipients.</p>
+        </div>
+        <div class="card p-5 sm:p-6">
+          <h3 class="t-title">Something Isn't Working. Where Do I Start?</h3>
+          <p class="mt-1 t-body text-fog">Open your browser's developer tools, send the form again and read the response in the Network tab. Every error has a plain message, and the <a href="/docs/help/faq" class="link">FAQ and troubleshooting</a> page says what each one means.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-20 sm:mt-24" aria-labelledby="res-title">
+      <SplitHeader id="res-title" title="Resources" />
+      <ul class:list={["mt-8 grid gap-3", resources.length === 4 ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"]}>
+        {resources.map((r) => (
+          <li>
+            <a href={r.href} rel={r.ext ? "noopener" : undefined} class="docs-card group">
+              <Icon name={r.icon} class="size-5 text-soft-lime" />
+              <span class="mt-3 t-title">{r.title}</span>
+              <span class="mt-1 t-body text-fog">{r.body}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="card rc-accent mt-3 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <h3 class="t-title">Can't Find What You Need?</h3>
+          <p class="mt-1 t-body text-fog">Search with <kbd class="docs-kbd">/</kbd>, read the FAQ, or {GITHUB_REPO ? "ask on GitHub" : "contact us"}.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a href="/docs/help/faq" class="btn-secondary">Read the FAQ</a>
+          {GITHUB_REPO ? (
+            <a href={`${GITHUB_REPO}/issues`} class="btn-ghost" rel="noopener">Open an issue</a>
+          ) : (
+            <a href="/contact" class="btn-ghost">Contact us</a>
+          )}
+        </div>
+      </div>
+    </section>
+  </div>
+</Docs>
+
+<style>
+  .docs-card {
+    display: flex; height: 100%; flex-direction: column; border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.07);
+    background: rgb(255 255 255 / 0.02); padding: 20px; transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  @media (min-width: 640px) { .docs-card { padding: 24px; } }
+  .docs-card.docs-fw { padding: 18px 12px; }
+  @media (hover: hover) and (pointer: fine) {
+    .docs-card:hover { border-color: rgb(228 242 34 / 0.30); background: rgb(228 242 34 / 0.03); }
+    .docs-card:hover .docs-card-arrow { color: var(--color-lime); translate: 2px 0; }
+  }
+  .docs-card-arrow { transition: translate 150ms ease, color 150ms ease; }
+  .docs-card:active { scale: 0.99; }
+</style>

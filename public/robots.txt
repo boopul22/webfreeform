@@ -1,0 +1,8 @@
+# Pages that must stay out of search carry a noindex meta tag instead of a Disallow here,
+# so crawlers can read it. Self-hosted copies are noindex by default (see src/lib/seo-config.mjs).
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /dev/
+
+Sitemap: https://webfreeform.com/sitemap-index.xml

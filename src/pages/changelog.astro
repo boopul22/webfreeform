@@ -1,0 +1,211 @@
+---
+/**
+ * /changelog: dated release notes, newest first, laid out as a reading page (src/layouts/ReadingPage.astro, owner
+ * 13 Dec 2026). Each release is an h2 whose id is its date (the RSS feed and old links point there), followed by its
+ * date, version and status. Entries and the coming-soon list come from ./_changelog (also the RSS feed's source).
+ */
+import ReadingPage from "../layouts/ReadingPage.astro";
+import Figure from "../components/site/Figure.astro";
+import Icon from "../components/marketing/Icon.astro";
+import ProseFaq from "../components/reading/ProseFaq.astro";
+import { commonDocs } from "../components/pages/shared/docLinks";
+import { breadcrumbLd, faqPageLd, webPageLd } from "../lib/seo";
+import { comingSoon, entries, formatDate } from "./_changelog";
+
+export const prerender = true;
+
+const docs = await commonDocs();
+
+const toc = [
+  ...entries.map((e) => ({ slug: e.id ?? e.date, text: e.version ? `${e.version}: ${e.title}` : e.title })),
+  { slug: "what-v01-includes", text: "What v0.1 Includes" },
+  { slug: "how-we-number-releases", text: "How We Number Releases" },
+  { slug: "coming-soon", text: "Coming Soon" },
+  { slug: "follow-release-notes", text: "How To Follow WebfreeForm Release Notes" },
+  { slug: "changelog-faq", text: "Changelog Questions" },
+];
+
+const faqs = [
+  {
+    q: "Does The Changelog Cover The Dashboard And Docs?",
+    a: "Yes. Entries cover the submit API, the notification emails, the dashboard and the documentation: anything that changes how your forms behave or what you can do with them. Purely visual changes to this website are usually left out.",
+  },
+  {
+    q: "Is There A Roadmap With Dates?",
+    a: "No. We only date work that has shipped, so nothing in the coming-soon list has a promised date. When an item ships, it moves into a dated entry at the top of this page and into the feed.",
+  },
+  {
+    q: "Where Is The Full Code History?",
+    a: "WebfreeForm is open source under the AGPL-3.0 licence, and the source code will be published on GitHub with its commit history. This page is the readable summary of what changed for people using the service.",
+  },
+];
+
+const v01Guides: [string, string][] = [
+  ["Moving From Web3Forms", "/docs/reference/migrating-from-web3forms"],
+  ["Spam Protection", docs.spamProtection],
+  ["Redirects After Submit", "/docs/forms/redirects"],
+  ["The Dashboard", docs.dashboard],
+];
+---
+<ReadingPage
+  title="WebfreeForm Changelog: Release Notes And What's Next"
+  description="Dated release notes for WebfreeForm: what shipped and when, and what is coming next. Follow along with the RSS feed."
+  h1="WebfreeForm Changelog"
+  eyebrow="Changelog"
+  crumbs={[{ name: "Changelog", path: "/changelog" }]}
+  updated={entries[0]?.date}
+  headings={toc}
+  jsonLd={[
+    webPageLd({ title: "WebfreeForm Changelog", path: "/changelog", updated: entries[0] && new Date(`${entries[0].date}T00:00:00Z`) }),
+    breadcrumbLd([{ name: "Changelog", path: "/changelog" }]),
+    faqPageLd(faqs),
+  ]}
+>
+  <p slot="lead">
+    The WebfreeForm changelog lists what shipped and when, newest first. Work that hasn't started yet is listed at the
+    end.
+  </p>
+  <a slot="header" href="/rss.xml" class="mt-4 inline-flex min-h-11 items-center gap-2 t-body link sm:min-h-0">
+    <Icon name="book" class="size-4 text-soft-lime" />Follow with the RSS feed
+  </a>
+
+  {entries.map((e, i) => (
+    <Fragment>
+      <h2 id={e.id ?? e.date}>{e.version ? `${e.version}: ${e.title}` : e.title}</h2>
+      <p class="not-prose -mt-2 mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 t-meta text-fog">
+        <time datetime={e.date}>{formatDate(e.date)}</time>
+        {e.version && <span class="font-mono text-mist">{e.version}</span>}
+        {i === 0 && (
+          <span class="status-text t-meta">
+            <span class="dot bg-soft-lime-dim" aria-hidden="true" />Latest
+          </span>
+        )}
+      </p>
+      <p>{e.summary}</p>
+      <h3>In This Release</h3>
+      <ul>
+        {e.items.map((item) => <li>{item}</li>)}
+      </ul>
+
+      {e.date === "2026-12-13" && (
+        <Fragment>
+          <h3>Details The Entry Leaves Out</h3>
+          <p>
+            The site already described automatic deletion, unsubscribe links and the 500-submission Free limit, and
+            this update made the running service match it.
+          </p>
+          <ul>
+            <li>A form can keep submissions for less time than its plan allows, never longer. Moving to a smaller plan shortens retention for forms that chose a longer period.</li>
+            <li>An unsubscribed address stops getting mail from every form on that account. The owner can add it back by sending a new confirmation from the account's Emails page.</li>
+            <li>Over the monthly limit, a JSON request gets a 429 with a Retry-After header, and a plain HTML post gets a short page explaining that the form isn't accepting submissions.</li>
+          </ul>
+          <p>
+            Smaller fixes went out the same day: the dashboard's Send test submission button now works under the
+            dashboard's Content Security Policy and on forms that have an allowed-domains list. The docs gained a
+            search palette and copy buttons for code and pages, and the site got fixes from an SEO and accessibility
+            audit.
+          </p>
+        </Fragment>
+      )}
+      {e.date === "2026-12-12" && (
+        <Fragment>
+          <h3>The First Public Release</h3>
+          <p>
+            The service went live and started taking real submissions. Paid plans and several integrations were
+            still to come.
+          </p>
+          <p>Guides for this release:</p>
+          <ul>
+            {v01Guides.map(([t, href]) => <li><a href={href}>{t}</a></li>)}
+          </ul>
+          <p><a href="#what-v01-includes">What v0.1 includes</a>, part by part.</p>
+        </Fragment>
+      )}
+    </Fragment>
+  ))}
+
+  <h2 id="what-v01-includes">What v0.1 Includes</h2>
+  <p>
+    v0.1 covers the whole path from an HTML form on your site to an email in a verified inbox. In practice that
+    means:
+  </p>
+  <ul>
+    <li>
+      <strong>Submit endpoint.</strong> It takes plain HTML posts, JSON and multipart data. It uses the same field names
+      as Web3Forms, so a form built for Web3Forms needs only a new action URL and key. The{" "}
+      <a href="/docs/reference/migrating-from-web3forms">Web3Forms migration guide</a> lists the differences.
+    </li>
+    <li>
+      <strong>Spam protection.</strong> It works without any setup: a hidden honeypot field and a content filter. You
+      can add Cloudflare Turnstile, hCaptcha or reCAPTCHA v3 with your own keys, as the{" "}
+      <a href={docs.spamProtection}>spam protection guide</a> explains.
+    </li>
+    <li>
+      <strong>Rate limits and redirects.</strong> Rate limits per IP address and per access key, and an optional
+      allowed-domains list, so a copied key is no use on someone else's site. After a plain HTML post, visitors go to
+      your own thank-you page or ours; the <a href="/docs/forms/redirects">redirects guide</a> has the rules.
+    </li>
+    <li>
+      <strong>Verified recipients.</strong> Up to five recipients per form. Each one confirms their address before any
+      mail is sent, and each gets a separate email.
+    </li>
+    <li>
+      <strong>Dashboard.</strong> Create and pause forms, read submissions, search them, export CSV and choose how long
+      to keep them. The <a href={docs.dashboard}>dashboard guide</a> shows each screen.
+    </li>
+  </ul>
+
+  <h2 id="how-we-number-releases">How We Number Releases</h2>
+  <p>A version number marks a group of features that shipped together. v0.1 was the first.</p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/changelog/webfreeform-release-timeline"
+    alt="WebfreeForm release timeline: v0.1, a later update, and coming soon features with no date yet"
+    width={1600}
+    height={900}
+    caption="Shipped work has a date. Coming-soon work gets one only when it ships."
+  />
+  <p>
+    An entry without a number is an update to the current release, like the one on 13 December. Work that hasn't
+    shipped sits under Coming Soon with no date until it goes live.
+  </p>
+  <p>
+    Each date is the day the change went live on webfreeform.com, in UTC, and each entry has its own link: click the
+    # beside its title to get the address.
+  </p>
+  <p>
+    If you <a href="/self-host">self-host</a>, your copy changes only when you pull the new code and deploy it.
+    Release notes will say when an update needs a database migration, so read them before you deploy.
+  </p>
+
+  <h2 id="coming-soon">Coming Soon</h2>
+  <p>These aren't live yet, so they have no date. Each one gets an entry above when it ships.</p>
+  <h3>Planned, Not Yet Live</h3>
+  <ul>
+    {comingSoon.map((t) => <li>{t}</li>)}
+  </ul>
+  <h3>The Rough Order</h3>
+  <p>
+    Telegram is closest, because its code is done. Billing and the Deploy to Cloudflare button follow, but the order
+    can change.
+  </p>
+  <h3>Ask For A Feature</h3>
+  <p>
+    Want something on the coming-soon list sooner, or something that isn't on it? Tell us through the{" "}
+    <a href="/contact">contact form</a>.
+  </p>
+  <p>The <a href="/pricing">pricing page</a> shows which features are on the Free plan today.</p>
+
+  <h2 id="follow-release-notes">How To Follow WebfreeForm Release Notes</h2>
+  <p>
+    Every entry on this page is also in the <a href="/rss.xml">RSS feed</a>, with the version in the title when there
+    is one.
+  </p>
+  <ul>
+    <li><strong>Any feed reader.</strong> Add https://webfreeform.com/rss.xml to any feed reader and new release notes appear there when we publish them.</li>
+    <li><strong>Shipped work only.</strong> Coming-soon items are not in the feed until they ship.</li>
+    <li><strong>Always in step.</strong> The feed and this page are built from the same list, so they always match.</li>
+  </ul>
+
+  <ProseFaq id="changelog-faq" title="Changelog Questions" items={faqs} />
+</ReadingPage>

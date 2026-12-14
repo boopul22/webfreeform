@@ -1,0 +1,36 @@
+---
+/**
+ * Site button. Renders <a> when `href` is set, otherwise <button>. Emits data-slot="button" (0.97 press).
+ * Mirrors packages/dashboard/src/components/ui/button.tsx (buttonVariants); keep in sync.
+ *   variant: primary (bright lime, ONE per view) · secondary · ghost · danger
+ *   size:    md (36, 44 on phones) · lg (44) · sm (32, 40 touch) · xs (28, 40 touch) · pill (28 rounded)
+ */
+import type { HTMLAttributes } from "astro/types";
+
+type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Size = "md" | "lg" | "sm" | "xs" | "pill";
+type Props = {
+  variant?: Variant;
+  size?: Size;
+  href?: string;
+  type?: "button" | "submit" | "reset";
+  class?: string;
+} & Omit<HTMLAttributes<"a">, "class" | "href"> &
+  Omit<HTMLAttributes<"button">, "class" | "type">;
+
+const { variant = "secondary", size = "md", href, type = "button", class: className, ...rest } = Astro.props;
+const sizeClass = size === "md" ? "" : `btn-${size}`;
+const cls = [`btn-${variant}`, sizeClass, className].filter(Boolean).join(" ");
+const external = href ? /^https?:\/\//.test(href) && !href.includes("webfreeform.com") : false;
+---
+{
+  href ? (
+    <a href={href} class={cls} data-slot="button" rel={external ? "noopener" : undefined} {...rest}>
+      <slot />
+    </a>
+  ) : (
+    <button type={type} class={cls} data-slot="button" {...rest}>
+      <slot />
+    </button>
+  )
+}

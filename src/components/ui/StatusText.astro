@@ -1,0 +1,15 @@
+---
+/**
+ * Quiet status for healthy / normal states: a small dot plus muted text, no pill ("Built", "Verified", "Open source").
+ * tone="off" = planned / in progress (grey dot). Mirrors StatusText in packages/dashboard/src/components/ui/badge.tsx.
+ */
+interface Props {
+  tone?: "ok" | "off";
+  class?: string;
+}
+const { tone = "ok", class: className } = Astro.props;
+---
+<span class:list={["status-text", className]}>
+  <span class:list={["dot", tone === "ok" ? "bg-soft-lime-dim" : "bg-ash"]} aria-hidden="true" />
+  <slot />
+</span>

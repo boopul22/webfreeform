@@ -1,0 +1,18 @@
+---
+import Mark from "../brand/Mark.astro";
+
+interface Props {
+  class?: string;
+  /** Hide the wordmark on phones (the header shows only the mark there, like the reference). */
+  markOnlyOnPhone?: boolean;
+}
+const { class: className = "", markOnlyOnPhone = false } = Astro.props;
+---
+<a
+  href="/"
+  class={`inline-flex min-h-11 items-center gap-2.5 text-base font-[510] tracking-[-0.011em] text-paper ${className}`}
+  aria-label="WebfreeForm home"
+>
+  <Mark class="h-5 w-auto shrink-0" />
+  <span class:list={[markOnlyOnPhone && "max-sm:sr-only"]}>WebfreeForm</span>
+</a>

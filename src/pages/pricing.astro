@@ -1,0 +1,157 @@
+---
+/**
+ * /pricing (owner, 14 Dec 2026: no early access; Free has every feature with fair limits; Pro and Agency raise
+ * the limits; priced, with payments coming soon). Sections: hero, plan cards + self-host strip, what every plan includes
+ * (flow art + tiles), the full plan matrix, a sourced Web3Forms strip, how the monthly limit works, FAQ, CTA.
+ * Numbers: src/data/plans.ts (mirrors src/server/app/features.ts and the D1 plans table). Quota behaviour:
+ * src/server/quota.ts and src/server/submit.ts.
+ */
+import Marketing from "../layouts/Marketing.astro";
+import PlanCards from "../components/marketing/PlanCards.astro";
+import CtaBand from "../components/marketing/CtaBand.astro";
+import Faq from "../components/marketing/Faq.astro";
+import Icon from "../components/marketing/Icon.astro";
+import MarkedTitle from "../components/site/MarkedTitle.astro";
+import PricingHero from "../components/pages/pricing/PricingHero.astro";
+import IncludedGrid from "../components/pages/pricing/IncludedGrid.astro";
+import PlanMatrix from "../components/pages/pricing/PlanMatrix.astro";
+import Web3FormsStrip from "../components/pages/pricing/Web3FormsStrip.astro";
+import { getPlan, hostedPlans } from "../data/plans";
+import { pricingFaq } from "../data/faq";
+import { SITE, appUrl, SIGNUP_PATH } from "../data/site";
+import { commonDocs } from "../components/pages/shared/docLinks";
+import { breadcrumbLd, faqPageLd, softwareApplicationLd } from "../lib/seo";
+
+export const prerender = true;
+
+const docs = await commonDocs();
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+const selfhost = getPlan("selfhost");
+
+/** What happens as the count climbs. Behaviour from src/server/quota.ts (alertThreshold) and src/server/submit.ts. */
+const limitSteps: { at: string; t: string; d: string }[] = [
+  { at: "400", t: "At 80%", d: "We email you once, so you have time to plan. You can turn these emails off under Preferences." },
+  { at: "500", t: "At 100%", d: "We email you again. New posts are turned away with a short message for the visitor, and nothing is stored or sent." },
+  { at: "1st", t: "On The 1st", d: "The count resets at 00:00 UTC and your forms take posts again. Nothing is charged and no plan changes on its own." },
+];
+
+const examples: { t: string; n: string; d: string }[] = [
+  { t: "A Designer's Portfolio", n: "About 60 a month", d: "Two or three enquiries a day at the busiest, with over 400 to spare." },
+  { t: "A Local Business, Three Forms", n: "About 330 a month", d: "200 contact messages, 100 quote requests and 30 job applications, all from one allowance." },
+  { t: "A Freelancer, Six Client Sites", n: "About 480 a month", d: "Close to the line. The 80% email at 400 gives you time to move the busiest site." },
+  { t: "A Busy Event Sign-Up", n: "500 in a week", d: "Past what Free is for. Pro's 20,000 a month fits once it opens, or self-host with no limit from us." },
+];
+
+const jsonLd = [
+  softwareApplicationLd(),
+  faqPageLd(pricingFaq),
+  breadcrumbLd([{ name: "Pricing", path: "/pricing" }]),
+];
+---
+<Marketing
+  title="Form Backend Pricing: Every Feature Free, 500 A Month"
+  description="WebfreeForm form backend pricing: every feature on Free, 500 submissions a month. Pro ($15 a month) and Agency ($39) raise the limits; payments open soon."
+  jsonLd={jsonLd}
+>
+  <PricingHero />
+
+  <section class="container-page" aria-labelledby="plans-title">
+    <h2 id="plans-title" class="sr-only">Plans</h2>
+    <PlanCards plans={hostedPlans} />
+
+    <div class="selfhost-strip mt-4 flex flex-col gap-5 rounded-[16px] border border-dashed border-white/[0.1] p-6 sm:flex-row sm:items-center sm:p-7">
+      <span class="icon-tile size-11 rounded-[12px] [&_svg]:size-5"><Icon name="cloud" /></span>
+      <div class="min-w-0 flex-1">
+        <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span class="text-[18px] leading-6 font-[590] text-paper">{selfhost.name}</span>
+          <span class="text-[15px] font-[590] text-paper tabular-nums">$0 from us</span>
+          <span class="coming-soon text-fog">{selfhost.badge}</span>
+        </p>
+        <p class="mt-1.5 max-w-[640px] t-read text-fog">
+          Run the same {SITE.license} code on your own Cloudflare account, with no submission limit from us and
+          retention you choose. You pay Cloudflare for the Workers Paid plan, about $5 a month including 3,000 emails.
+        </p>
+      </div>
+      <a href={selfhost.cta.href} class="btn-secondary btn-lg shrink-0" data-slot="button">{selfhost.cta.label}</a>
+    </div>
+
+    <p class="mt-5 text-center text-[13px] leading-5 text-ash">
+      Prices are in US dollars. Payments for Pro and Agency are coming soon, so there is nothing to buy today.
+      When they open, you'll pay by card through our payment provider, Dodo Payments, and can cancel at any time.
+    </p>
+  </section>
+
+  <IncludedGrid id="included" title="What Every Plan Includes" />
+
+  <section id="compare-plans" class="container-page scroll-mt-20" aria-labelledby="compare-plans-title">
+    <div class="py-14 sm:py-20">
+      <div class="max-w-[640px]">
+        <h2 id="compare-plans-title" class="h-section"><MarkedTitle text="Compare The Plans, Line By Line" /></h2>
+        <p class="lead mt-4">
+          A tick means the feature is on. A grey figure is the limit that applies. Telegram is built and
+          marked Soon until we switch it on, for every plan at once.
+        </p>
+      </div>
+      <div class="mt-10">
+        <PlanMatrix signupHref={signup} />
+      </div>
+    </div>
+  </section>
+
+  <Web3FormsStrip id="web3forms" title="How We Compare With Web3Forms" />
+
+  <section id="monthly-limit" class="container-page scroll-mt-20" aria-labelledby="monthly-limit-title">
+    <div class="py-14 sm:py-20">
+      <div class="max-w-[640px]">
+        <h2 id="monthly-limit-title" class="h-section"><MarkedTitle text="How The Monthly Limit Works" /></h2>
+        <p class="lead mt-4">
+          One accepted post is one submission, whatever its size and however many people it goes to. The allowance
+          covers every form on your account. Spam and honeypot catches don't count.
+        </p>
+      </div>
+
+      <ol class="limit-steps mt-10 grid gap-4 md:grid-cols-3">
+        {limitSteps.map((s, i) => (
+          <li class="card relative p-6">
+            <span class:list={["inline-flex h-8 min-w-12 items-center justify-center rounded-full px-3 text-[15px] font-[590] tabular-nums", i === 1 ? "bg-lime text-void" : "bg-white/[0.06] text-paper"]}>{s.at}</span>
+            <h3 class="mt-4 t-title">{s.t}</h3>
+            <p class="mt-1.5 t-read text-fog">{s.d}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="mt-5 max-w-[760px] t-read text-fog">
+        At the limit, a plain HTML form shows the visitor a short page saying the form isn't taking messages this
+        month. A <code class="code-inline">fetch</code> request gets a 429 reply with <code class="code-inline">success: false</code>
+        and a <code class="code-inline">Retry-After</code> header. Months run on UTC.
+      </p>
+
+      <h3 class="mt-14 home-h3">What 500 A Month Covers</h3>
+      <ul class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {examples.map((e) => (
+          <li class="card p-5">
+            <p class="text-[13px] leading-5 text-fog">{e.t}</p>
+            <p class="mt-2 text-[20px] leading-7 font-[590] tracking-[-0.015em] text-paper">{e.n}</p>
+            <p class="mt-2 t-body text-fog">{e.d}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="pricing-faq" class="container-page scroll-mt-20" aria-labelledby="pricing-faq-title">
+    <div class="grid gap-8 py-14 sm:py-20 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-14">
+      <div>
+        <h2 id="pricing-faq-title" class="h-section"><MarkedTitle text="Pricing Questions" /></h2>
+        <p class="mt-4 t-read text-fog">
+          Can't find yours? <a href="/contact" class="link">Ask us</a> or read the <a href={docs.faq} class="link">docs FAQ</a>.
+        </p>
+      </div>
+      <Faq items={pricingFaq} />
+    </div>
+  </section>
+
+  <CtaBand
+    title="The Free Plan Is Open Now, With Everything On."
+    lead="Get a free access key and your next submission reaches your inbox. Or run the same code on your own Cloudflare account."
+  />
+</Marketing>

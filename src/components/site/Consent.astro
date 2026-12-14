@@ -1,0 +1,139 @@
+---
+/**
+ * Analytics consent (owner, 13 Dec 2026: Google Analytics, with the policies written to match).
+ *
+ * Rendered only when PUBLIC_GA_ID is a GA4 measurement ID (G-…) or a Google Tag Manager container ID (GTM-…). Nothing from Google loads, and no analytics cookie is
+ * set, until the visitor presses Accept. Reject is as easy as Accept (same size, same style, same place). The
+ * choice is kept in localStorage ("wff.consent" = "granted" | "denied", with the policy version), and any element
+ * with [data-consent-open] (the footer's "Cookie settings", the cookie policy page) reopens the banner.
+ * Withdrawing consent stops analytics on the next page and deletes the _ga cookies we can reach.
+ * The Worker allows Google's hosts in the CSP only when the same ID is configured (src/server/headers.ts).
+ */
+const raw = (import.meta.env.PUBLIC_GA_ID ?? "").trim();
+const gaId = /^(G|GTM)-[A-Z0-9]{4,20}$/.test(raw) ? raw : null;
+---
+{gaId && (
+  <div
+    id="wff-consent"
+    data-ga-id={gaId}
+    role="region"
+    tabindex="-1"
+    aria-label="Cookie choice"
+    hidden
+    class="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] z-[70] outline-none focus-visible:ring-2 focus-visible:ring-lime/60 mx-auto max-w-[440px] rounded-[14px] border border-white/[0.08] bg-carbon p-4 shadow-[0_8px_30px_rgb(0_0_0/0.45)] sm:inset-x-auto sm:left-4 sm:mx-0"
+  >
+    <p class="text-[14px] leading-5 font-[590] text-paper">Analytics cookies?</p>
+    <p class="mt-1.5 text-[13px] leading-5 text-fog">
+      With your OK, we use Google Analytics to see which pages help people. It sets cookies and sends usage data to
+      Google. Say no and nothing is loaded. <a href="/legal/cookies" class="text-mist underline decoration-smoke underline-offset-2 hover:text-paper">Cookie policy</a>
+    </p>
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <button type="button" data-consent="denied" class="btn-secondary btn-sm justify-center">Reject</button>
+      <button type="button" data-consent="granted" class="btn-secondary btn-sm justify-center">Accept</button>
+    </div>
+  </div>
+)}
+
+<script>
+  const KEY = "wff.consent";
+  const VERSION = 1; // bump when the cookie policy changes in a way that needs asking again
+  const box = document.getElementById("wff-consent");
+  const id = box?.dataset.gaId;
+
+  type Choice = { v: number; c: "granted" | "denied"; t: number };
+  const read = (): Choice | null => {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY) ?? "null") as Choice | null;
+      return c && c.v === VERSION && (c.c === "granted" || c.c === "denied") ? c : null;
+    } catch {
+      return null;
+    }
+  };
+  const save = (c: Choice["c"]) => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ v: VERSION, c, t: Date.now() }));
+    } catch {
+      /* private mode: the choice lasts for this page only */
+    }
+  };
+
+  let loaded = false;
+  function loadGa(gaId: string) {
+    if (loaded) return;
+    loaded = true;
+    const w = window as unknown as { dataLayer: unknown[]; gtag: (...a: unknown[]) => void };
+    w.dataLayer = w.dataLayer || [];
+    w.gtag = function () {
+      // gtag expects the arguments object itself.
+      // eslint-disable-next-line prefer-rest-params
+      w.dataLayer.push(arguments);
+    };
+    // Consent Mode v2: analytics only; nothing for ads.
+    w.gtag("consent", "default", { analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
+    // Cookies last 13 months at most (GA's default is 2 years); the cookie policy states this.
+    const gaSettings = { allow_google_signals: false, allow_ad_personalization_signals: false, cookie_expires: 60 * 60 * 24 * 395 };
+    const gtm = gaId.startsWith("GTM-");
+    // Tag Manager: the container's own Google tag reads these page-wide settings (and its settings in GTM must match).
+    if (gtm) w.gtag("set", gaSettings);
+    w.gtag("js", new Date());
+    if (!gtm) w.gtag("config", gaId, gaSettings);
+    const s = document.createElement("script");
+    s.async = true;
+    s.src = `https://www.googletagmanager.com/${gtm ? "gtm.js" : "gtag/js"}?id=${encodeURIComponent(gaId)}`;
+    document.head.appendChild(s);
+  }
+
+  /** Remove Google Analytics cookies (_ga, _ga_<id>) on this host and the parent domain. */
+  function clearGaCookies() {
+    const host = location.hostname;
+    const domains = [host, `.${host}`, `.${host.split(".").slice(-2).join(".")}`];
+    for (const part of document.cookie.split(";")) {
+      const name = part.split("=")[0]?.trim();
+      if (!name || !/^_ga(_|$)/.test(name)) continue;
+      for (const d of domains) document.cookie = `${name}=; Max-Age=0; path=/; domain=${d}; SameSite=Lax`;
+      document.cookie = `${name}=; Max-Age=0; path=/; SameSite=Lax`;
+    }
+  }
+
+  // Focus moves only when the visitor asked for the banner ("Cookie settings"), and to the banner itself,
+  // so neither answer is pre-selected and a first page view keeps its normal focus order.
+  const show = (focus = false) => {
+    if (!box) return;
+    box.hidden = false;
+    if (focus) box.focus({ preventScroll: true });
+  };
+  const hide = () => {
+    if (box) box.hidden = true;
+  };
+
+  if (box && id) {
+    const choice = read();
+    if (choice?.c === "granted") loadGa(id);
+    else if (!choice) show();
+
+    box.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-consent]");
+      if (!btn) return;
+      const c = btn.dataset.consent === "granted" ? "granted" : "denied";
+      const before = read()?.c;
+      save(c);
+      hide();
+      if (c === "granted") loadGa(id);
+      else {
+        clearGaCookies();
+        // gtag can't be unloaded from a running page; a reload makes sure nothing keeps sending.
+        if (before === "granted" || loaded) location.reload();
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && box && !box.hidden && read()) hide();
+    });
+  }
+  // "Cookie settings" links work on every page, and say so when analytics is off.
+  document.addEventListener("click", (e) => {
+    const open = (e.target as HTMLElement).closest("[data-consent-open]");
+    if (!open) return;
+    e.preventDefault();
+    if (box && id) show(true);
+  });
+</script>

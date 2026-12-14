@@ -1,0 +1,249 @@
+---
+/**
+ * /security: how data is protected, where it lives, who processes it, and how to report a vulnerability.
+ * Laid out as a reading page (src/layouts/ReadingPage.astro), owner 13 Dec 2026; this page is the reference for
+ * converting the other long pages.
+ * Every statement maps to code (src/server/**) as of 2026-12-13: ratelimit/index.ts (IP HMAC), crypto.ts
+ * (AES-256-GCM), retention.ts (purge cron every 5 min), unsubscribe.ts, headers.ts (CSP, HSTS), auth/csrf.ts.
+ */
+import ReadingPage from "../layouts/ReadingPage.astro";
+import Button from "../components/ui/Button.astro";
+import Figure from "../components/site/Figure.astro";
+import Table from "../components/blog/Table.astro";
+import KeyFacts from "../components/reading/KeyFacts.astro";
+import ProseFaq from "../components/reading/ProseFaq.astro";
+import { SITE } from "../data/site";
+import { breadcrumbLd, faqPageLd, webPageLd } from "../lib/seo";
+import { commonDocs } from "../components/pages/shared/docLinks";
+
+export const prerender = true;
+
+const docs = await commonDocs();
+const UPDATED = "2026-12-13";
+
+const toc = [
+  { slug: "what-we-store", text: "What We Store" },
+  { slug: "how-we-protect-stored-data", text: "How We Protect Stored Data" },
+  { slug: "submission-checks", text: "The Layers That Protect A Submission" },
+  { slug: "keys-hashes-encryption", text: "Access Keys, Hashes And Encryption" },
+  { slug: "dashboard-sign-in", text: "How Dashboard Sign-In Is Protected" },
+  { slug: "security-headers", text: "Security Headers On Every Page" },
+  { slug: "where-it-runs", text: "Where It Runs" },
+  { slug: "vulnerability-disclosure", text: "Security Vulnerability Disclosure" },
+  { slug: "security-faq", text: "Form Security Questions" },
+];
+
+const faq = [
+  {
+    q: "Is It Safe To Put The Access Key In My HTML?",
+    a: "Yes. Every form backend that works from plain HTML puts some identifier in the page. Ours can only create submissions for its form. Add your domains to the form's allowed domains list so other sites can't post to it.",
+  },
+  {
+    q: "What Happens If Someone Floods My Form?",
+    a: "One IP address gets 20 submissions a minute before it is blocked for an hour, and one form gets about 60 a minute from everyone combined. Spam that gets through those limits is caught by the honeypot, your captcha or the content filter, and spam doesn't count towards your monthly limit.",
+  },
+  {
+    q: "Can I Keep My Data In A Specific Region?",
+    a: `Not on the hosted service today. <a href="/self-host">Self-hosting</a> lets you choose a D1 location hint or the EU jurisdiction. The <a href="${docs.securityPrivacy}">data handling reference</a> lists every field we keep and for how long.`,
+  },
+];
+
+const description =
+  "Form backend security at WebfreeForm: rate limits, hashed IPs, encrypted captcha secrets, strict headers, auto-deletion and vulnerability reports.";
+---
+<ReadingPage
+  title="Form Backend Security And Privacy | WebfreeForm"
+  description={description}
+  h1="Form Backend Security And Privacy"
+  eyebrow="Security"
+  crumbs={[{ name: "Security", path: "/security" }]}
+  updated={UPDATED}
+  headings={toc}
+  jsonLd={[
+    breadcrumbLd([{ name: "Security", path: "/security" }]),
+    webPageLd({ title: "Form Backend Security And Privacy", description, path: "/security", updated: new Date(`${UPDATED}T00:00:00Z`) }),
+    faqPageLd(faq),
+  ]}
+>
+  <p slot="lead">
+    Form backend security starts with the fact that your forms collect other people's data. Here is what WebfreeForm
+    stores, how we protect it, how long we keep it and who else touches it.
+  </p>
+
+  <h2 id="what-we-store">What We Store</h2>
+  <p>With each submission we keep the six things below, and delete them on a timer. Honeypot hits are dropped and never stored.</p>
+  <ul>
+    <li><strong>The fields your form sent.</strong> That is the submission.</li>
+    <li><strong>Time of submission,</strong> for sorting and history.</li>
+    <li><strong>The page it came from,</strong> so you know which site or page sent it.</li>
+    <li><strong>Browser user agent.</strong> It helps you spot bots and troubleshoot.</li>
+    <li><strong>Country, as Cloudflare reports it.</strong> Rough context, never a precise location.</li>
+    <li><strong>A keyed hash of the IP address,</strong> for rate limits and abuse blocks. It can't be turned back into an address.</li>
+  </ul>
+  <KeyFacts
+    title="How Long We Keep It"
+    items={[
+      { label: "Free plan", value: "Submissions for 30 days" },
+      { label: "Paid plans", value: "Submissions for 1 year" },
+      { label: "Spam", value: "7 days, on every plan" },
+    ]}
+  />
+  <p>A deletion job runs every 5 minutes. Export to CSV any time if you want your own copy.</p>
+
+  <h2 id="how-we-protect-stored-data">How We Protect Stored Data</h2>
+  <p>
+    Notifications go only to <a href={docs.emailNotifications}>verified recipients</a>, each one carries a one-click
+    unsubscribe link, and none has tracking pixels or click tracking. Behind that:
+  </p>
+  <ul>
+    <li><strong>No raw IP addresses.</strong> We keep an HMAC of the IP, keyed with a secret, for rate limits and blocks.</li>
+    <li><strong>Encrypted captcha secrets.</strong> Your Turnstile, hCaptcha and reCAPTCHA secrets are stored encrypted with AES-256-GCM.</li>
+    <li><strong>Automatic deletion.</strong> A job runs every 5 minutes and deletes submissions past their retention period: 30 days on Free, 1 year on paid plans and 7 days for spam.</li>
+    <li><strong>Safe notifications.</strong> Every value is escaped before it goes into an email or the dashboard, and line breaks are stripped from the subject and sender name.</li>
+    <li><strong>Sign-in without passwords.</strong> You sign in with a one-time email link, or with Google if you choose it. The session is one HttpOnly cookie.</li>
+    <li><strong>Browser protections.</strong> The dashboard sends a Content-Security-Policy and HSTS, and rejects cross-site requests to its API.</li>
+  </ul>
+  <p>This website sets no advertising cookies, and analytics cookies only if you accept them.</p>
+
+  <h2 id="submission-checks">The Layers That Protect A Submission</h2>
+  <p>
+    A public form endpoint gets hit by bots, scrapers and the odd person testing what it will accept. Every post to{" "}
+    <code>/submit</code> goes through these checks in this order. The cheap ones run first, so most junk is turned away
+    before we read the body or touch the database.
+  </p>
+  <ol>
+    <li><strong>IP rate limit.</strong> 20 submissions a minute per IP address. An address that goes over is blocked for an hour, checked from the request headers before the body is read.</li>
+    <li><strong>Key check.</strong> The access key must be a UUID before we look it up, then 60 submissions a minute per key apply.</li>
+    <li><strong>Size limits.</strong> At most 100 fields, 10,000 characters per value and a 1 MB body. Anything larger is rejected.</li>
+    <li><strong>Allowed domains.</strong> If you list domains, posts from other sites get a 403 error.</li>
+    <li><strong>Honeypot.</strong> A bot that fills the hidden botcheck field gets a normal success reply, and nothing is stored.</li>
+    <li><strong>Captcha.</strong> Turnstile, hCaptcha or reCAPTCHA v3, verified on the server with your secret key.</li>
+    <li><strong>Content filter.</strong> More than three links, or a phrase from the block list, sends the submission to the Spam folder instead of your inbox.</li>
+  </ol>
+  <p>Some of these are always on and some are your choice:</p>
+  <Table>
+    <thead><tr><th>Check</th><th>Setting</th></tr></thead>
+    <tbody>
+      <tr><td>Rate limits</td><td>Always on</td></tr>
+      <tr><td>Size limits</td><td>Always on</td></tr>
+      <tr><td>Honeypot</td><td>On by default</td></tr>
+      <tr><td>Content filter</td><td>On by default</td></tr>
+      <tr><td>Captcha</td><td>Per form, with your own keys</td></tr>
+      <tr><td>Allowed domains</td><td>Per form</td></tr>
+    </tbody>
+  </Table>
+  <p>The <a href={docs.spamProtection}>spam protection guide</a> shows how to turn them on.</p>
+
+  <h2 id="keys-hashes-encryption">Access Keys, Hashes And Encryption</h2>
+  <p>
+    A form's access key sits in your page's HTML, so anyone can read it. That is by design: the key only says which
+    form a submission belongs to.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/security/hashed-ip-encrypted-secrets"
+    alt="Form backend security: an IP address turned into a keyed hash, and a captcha secret sealed with AES-256-GCM encryption."
+    width={1600}
+    height={900}
+    caption="An IP address is stored only as a keyed hash, and a captcha secret only in encrypted form."
+  />
+  <p>
+    IP addresses are never stored as they arrive. We keep an HMAC-SHA256 of each one, keyed with the service's secret
+    key, which is enough to rate-limit and block an address but can't be turned back into it.
+  </p>
+  <p>Captcha secret keys you paste into a form's settings are encrypted with AES-256-GCM before they reach the database.</p>
+  <h3>If Someone Copies Your Key</h3>
+  <ul>
+    <li><strong>It is public by design.</strong> The key can't read submissions, change settings or sign in.</li>
+    <li><strong>Allowed domains</strong> refuse posts from other sites.</li>
+    <li><strong>Your captcha</strong> stops their posts too.</li>
+    <li><strong>You can pause the form</strong> from the dashboard.</li>
+  </ul>
+  <h3>Unsubscribe Links</h3>
+  <ul>
+    <li><strong>Signed links.</strong> They are signed with the same secret key, so nobody can unsubscribe an address by guessing a link.</li>
+    <li><strong>Confirmation first.</strong> Opening one shows a confirmation page, so link-scanning tools can't unsubscribe people by accident.</li>
+  </ul>
+
+  <h2 id="dashboard-sign-in">How Dashboard Sign-In Is Protected</h2>
+  <p>
+    There are no passwords to leak. A sign-in link works for 15 minutes and opens a page that asks you to continue, so
+    an email scanner that follows the link can't use it up.
+  </p>
+  <h3>Links And Sessions</h3>
+  <ul>
+    <li><strong>Sign-in emails.</strong> One IP address can ask for at most 10 an hour.</li>
+    <li><strong>Recipient links.</strong> Links that confirm a new recipient last 24 hours.</li>
+    <li><strong>Hashed tokens.</strong> Sign-in and recipient links are long random tokens, and we store only a SHA-256 hash of each one.</li>
+    <li><strong>One session cookie.</strong> <code>wff_session</code> lasts 30 days and is marked Secure on HTTPS.</li>
+    <li><strong>Blocked accounts.</strong> Blocked or deleted accounts can't get a session by any method.</li>
+  </ul>
+  <h3>The Dashboard API</h3>
+  <ul>
+    <li><strong>Own origin only.</strong> The dashboard's API only accepts JSON from its own origin.</li>
+    <li><strong>Cross-site requests refused.</strong> A request from another site is refused before it does anything.</li>
+    <li><strong>Never cached.</strong> API responses are never cached.</li>
+  </ul>
+
+  <h2 id="security-headers">Security Headers On Every Page</h2>
+  <p>Each response tells the browser what the page may run, frame and share. These are the headers we send.</p>
+  <Table>
+    <thead><tr><th>Header</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Content-Security-Policy</td><td>Every HTML page gets a new nonce on each request, and only scripts carrying it can run. The dashboard runs its own scripts only.</td></tr>
+      <tr><td>Strict-Transport-Security</td><td>Two years, including subdomains. Plain HTTP is redirected; a form POST keeps its method and body (308).</td></tr>
+      <tr><td>Frame protection</td><td>Sign-in and dashboard pages can't be framed at all. Other pages can only be framed by this site.</td></tr>
+      <tr><td>Referrer-Policy</td><td>No referrer from sign-in, dashboard and unsubscribe pages, so tokens in their URLs never leak to other sites.</td></tr>
+      <tr><td>Permissions-Policy</td><td>Camera, microphone, location, payment and USB are switched off for every page.</td></tr>
+      <tr><td>X-Content-Type-Options</td><td><code>nosniff</code> on every response, so browsers don't guess file types.</td></tr>
+    </tbody>
+  </Table>
+
+  <h2 id="where-it-runs">Where It Runs</h2>
+  <p>
+    The hosted service runs on Cloudflare's network. If you need your data in one place, <a href="/self-host">self-host</a>:
+    D1 lets you set a location hint or the EU jurisdiction when you create the database, and everything stays in your
+    own account.
+  </p>
+  <h3>Where Your Data Lives</h3>
+  <ul>
+    <li><strong>Cloudflare D1</strong> stores submissions.</li>
+    <li><strong>Cloudflare KV</strong> caches form settings.</li>
+    <li><strong>Region:</strong> we don't promise a particular country or region today.</li>
+  </ul>
+  <h3>Subprocessors</h3>
+  <ul>
+    <li><strong>Cloudflare</strong> runs the service: Workers, D1 database, KV cache, Queues and Email Sending.</li>
+    <li><strong>Google</strong>, only if you choose Sign in with Google: Google handles that sign-in.</li>
+    <li><strong>OpenRouter and TypeSafe</strong>, for the AI spam check: the subject and field values of a submission go to TypeSafe's Jev model through OpenRouter, with zero data retention. Turn the check off per form to send nothing.</li>
+  </ul>
+  <p>
+    A billing provider will be added when paid plans launch, and listed here first. The{" "}
+    <a href="/legal/privacy">privacy policy</a> has the legal detail.
+  </p>
+
+  <h2 id="vulnerability-disclosure">Security Vulnerability Disclosure</h2>
+  <p>
+    Please tell us privately{SITE.githubPublic && ", not in a public GitHub issue"}: use the{" "}
+    <a href="/contact?topic=security">contact form</a> with the topic set to Security issue, or email{" "}
+    <a href="mailto:security@webfreeform.com">security@webfreeform.com</a>. Include the steps to reproduce it.
+  </p>
+  <div class="not-prose my-6 flex flex-wrap gap-3">
+    <Button href="/contact?topic=security">Report an issue</Button>
+    <Button variant="ghost" href={docs.securityPrivacy}>Data handling docs</Button>
+  </div>
+  <h3>A Useful Report Says</h3>
+  <ul>
+    <li><strong>Which host:</strong> webfreeform.com, api. or app.</li>
+    <li><strong>What happened:</strong> what you did, what happened and what you expected.</li>
+    <li><strong>Your release:</strong> if you run your own copy, tell us which release it is.</li>
+  </ul>
+  <h3>When You Test</h3>
+  <ul>
+    <li>Test only with forms and accounts you own.</li>
+    <li>Don't run load tests or send bulk traffic to the submit endpoint.</li>
+  </ul>
+  <p>To report a form that is sending unwanted email, use the <a href="/report">abuse report page</a>.</p>
+
+  <ProseFaq id="security-faq" title="Form Security Questions" items={faq} />
+</ReadingPage>

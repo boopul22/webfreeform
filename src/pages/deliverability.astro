@@ -1,0 +1,216 @@
+---
+/**
+ * /deliverability: why form notifications land in spam, and how we send. Facts from src/server (2026-12-13):
+ * consumer.ts (one email per deliverable recipient, re-check before send), mailer.ts (text + minimal HTML,
+ * no images or tracking, From notifications@notify.<domain>, Reply-To the visitor), unsubscribe.ts
+ * (List-Unsubscribe + One-Click). No placement claims: no seed test has been published yet (plan §3).
+ * Laid out as a reading page (src/layouts/ReadingPage.astro), owner 13 Dec 2026, following src/pages/security.astro.
+ */
+import ReadingPage from "../layouts/ReadingPage.astro";
+import CodeCard from "../components/marketing/CodeCard.astro";
+import Figure from "../components/site/Figure.astro";
+import Callout from "../components/blog/Callout.astro";
+import ProseFaq from "../components/reading/ProseFaq.astro";
+import { PAGE_UPDATED } from "../data/pageDates.mjs";
+import { faqPageLd, pageLd } from "../lib/seo";
+import { commonDocs } from "../components/pages/shared/docLinks";
+
+export const prerender = true;
+
+const docs = await commonDocs();
+
+const toc = [
+  { slug: "why-form-emails-land-in-spam", text: "Why Form Emails Land In Spam" },
+  { slug: "how-we-send", text: "How We Send Notifications" },
+  { slug: "spf-dkim-dmarc", text: "SPF, DKIM And DMARC In Plain Words" },
+  { slug: "check-the-records", text: "Check The Records Yourself" },
+  { slug: "verified-recipients", text: "Why Verified Recipients Help Deliverability" },
+  { slug: "what-to-do", text: "What To Do When Form Emails Land In Spam" },
+  { slug: "deliverability-faq", text: "Deliverability Questions" },
+];
+
+const faq = [
+  {
+    q: "Can Notifications Come From My Own Domain?",
+    a: 'Not on the hosted service. If you <a href="/self-host">self-host on Cloudflare</a>, notifications come from an address on your own domain, and Cloudflare adds the SPF and DKIM records when you onboard it.',
+  },
+  {
+    q: "Do You Guarantee Inbox Placement?",
+    a: "No. Each mailbox provider decides per message and per person. We can send correctly authenticated, plain messages only to people who asked for them, and publish test results when we have them.",
+  },
+  {
+    q: "Why Is There An Unsubscribe Link In My Own Form's Emails?",
+    a: "Large mailbox providers expect one-click unsubscribe from senders like us, and a working link is better than a spam report. Opening the link shows a confirmation page; nothing changes until the recipient confirms. You can add the address back by sending it a new confirmation from your account.",
+  },
+];
+
+const digSnippet = `# Check the records yourself
+dig +short TXT _dmarc.notify.webfreeform.com
+dig +short TXT cf-bounce.notify.webfreeform.com
+dig +short TXT cf-bounce._domainkey.notify.webfreeform.com`;
+---
+<ReadingPage
+  title="Email Deliverability: SPF, DKIM And DMARC | WebfreeForm"
+  description="Email deliverability for form notifications: how WebfreeForm uses SPF, DKIM and DMARC, verified recipients and one plain email per recipient."
+  h1="Email Deliverability For Form Notifications"
+  eyebrow="Deliverability"
+  crumbs={[{ name: "Deliverability", path: "/deliverability" }]}
+  updated={PAGE_UPDATED["/deliverability"]}
+  headings={toc}
+  jsonLd={[...pageLd({ title: "Email Deliverability", crumb: "Deliverability", path: "/deliverability" }), faqPageLd(faq)]}
+>
+  <p slot="lead">
+    Email deliverability is whether a message reaches the inbox, the spam folder or nowhere. Gmail and Outlook decide
+    that for each person, so nobody can promise placement. What we control is how we send, and we send the way inbox
+    providers reward.
+  </p>
+
+  <h2 id="why-form-emails-land-in-spam">Why Form Emails Land In Spam</h2>
+  <p>
+    Static sites usually hand their form to a script or service. These are the four reasons we see most often for
+    notifications going missing, each with what we do about it.
+  </p>
+  <ol>
+    <li>
+      <strong>The From address isn't yours to send from.</strong> Many form scripts put the visitor's address in From.
+      The visitor's domain never authorised your server, so SPF, DKIM and DMARC checks fail and the inbox provider
+      treats it as spoofed. <em>What we do:</em> From is always ours. Your visitor goes in Reply-To instead.
+    </li>
+    <li>
+      <strong>Nobody asked for the mail.</strong> A public form endpoint that mails any address gets used to mail
+      strangers. Their spam reports count against every message sent from the same domain. <em>What we do:</em> we
+      send to verified recipients only. Every address confirms by email first.
+    </li>
+    <li>
+      <strong>It looks like marketing.</strong> Heavy HTML, images and tracking pixels are what newsletters use. Inbox
+      providers sort them into Promotions or Spam. <em>What we do:</em> plain, tracking-free emails. No images, pixels or
+      click tracking.
+    </li>
+    <li>
+      <strong>It goes to everyone at once.</strong> One message with several people in To or CC means one bad address
+      can hurt delivery for all of them. <em>What we do:</em> one email per recipient. A bad address affects only itself.
+    </li>
+  </ol>
+  <p>The next section has the details.</p>
+
+  <h2 id="how-we-send">How We Send Notifications</h2>
+  <p>
+    Notifications go out through Cloudflare Email Sending from <code>notifications@notify.webfreeform.com</code>. The
+    address part of From is always ours.
+  </p>
+  <ul>
+    <li><strong>Verified recipients only.</strong> An address receives notifications only after its owner clicks a confirmation link. Each address is checked again just before every send.</li>
+    <li><strong>One email per recipient.</strong> Each recipient gets a separate message. A bounce or an unsubscribe affects that address only.</li>
+    <li><strong>Authenticated sending.</strong> Sent through Cloudflare Email Sending, signed with DKIM and covered by SPF.</li>
+    <li><strong>Plain, tracking-free emails.</strong> A text part and minimal HTML, with every value escaped. No images, no tracking pixels, no click tracking.</li>
+    <li><strong>One-click unsubscribe.</strong> Every notification has an unsubscribe link and List-Unsubscribe headers, so mail apps can show their own unsubscribe button.</li>
+    <li><strong>Spam stays out.</strong> The honeypot, content filter, captchas and rate limits run first. Flagged submissions go to the spam folder and are never emailed.</li>
+  </ul>
+  <h3>What Your Form Can Set</h3>
+  <ul>
+    <li>
+      <strong>Display name.</strong> Change it with <code>from_name</code>. We strip quotes, angle brackets and control
+      characters and cut it to 80 characters, so a submission can't use the name to fake another sender.
+    </li>
+    <li>
+      <strong>Reply-To.</strong> The visitor, so you can answer straight away: the <code>replyto</code> field if your
+      form sends a valid address, otherwise the <code>email</code> field.
+    </li>
+    <li>
+      <strong>Subject.</strong> From your <code>subject</code> field, or "New submission: your form name" with the
+      sender's name added when there is one.
+    </li>
+  </ul>
+  <Callout>
+    We haven't published inbox placement tests yet. When we do, the results will be on this page with the method and
+    the date.
+  </Callout>
+
+  <h2 id="spf-dkim-dmarc">SPF, DKIM And DMARC In Plain Words</h2>
+  <p>
+    Inbox providers check three things before they trust a message. Together they are called email authentication, and
+    a form notification that fails them is likely to land in spam or be rejected.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/deliverability/spf-dkim-dmarc-check-before-inbox"
+    alt="Email deliverability checks: a form notification passes SPF, DKIM and DMARC before it reaches the inbox."
+    width={1600}
+    height={900}
+    caption="A notification has to pass SPF, DKIM and DMARC before the receiver puts it in the inbox."
+  />
+  <ul>
+    <li><strong>SPF.</strong> A DNS record that lists the servers allowed to send mail for a domain. The receiving server checks the bounce address (the Return-Path) against that list.</li>
+    <li><strong>DKIM.</strong> A signature added to each message. The domain publishes a public key in DNS, and the receiver uses it to check that the message wasn't changed on the way.</li>
+    <li><strong>DMARC.</strong> A policy that ties SPF and DKIM to the address in From. It passes when at least one of them passes for a domain that matches From, and it tells receivers what to do with mail that fails.</li>
+  </ul>
+
+  <h2 id="check-the-records">Check The Records Yourself</h2>
+  <p>
+    These are the records on our sending domain as checked in public DNS on 13 December 2026. Look them up yourself, or
+    read the result in any notification.
+  </p>
+  <h3>Our Records On notify.webfreeform.com</h3>
+  <ul>
+    <li><strong>SPF.</strong> Our bounce domain is cf-bounce.notify.webfreeform.com, and its SPF record allows Cloudflare's mail servers: v=spf1 include:_spf.mx.cloudflare.net ~all.</li>
+    <li><strong>DKIM.</strong> Cloudflare Email Sending signs every notification, and the public key is published under cf-bounce._domainkey.notify.webfreeform.com.</li>
+    <li><strong>DMARC.</strong> Our record on _dmarc.notify.webfreeform.com is v=DMARC1; p=reject, so receivers are asked to reject anything that claims to be us and fails.</li>
+  </ul>
+  <div class="not-prose my-6 [&_pre]:rounded-none! [&_pre]:border-0!"><CodeCard code={digSnippet} filename="Terminal" lang="bash" /></div>
+  <h3>Why Alignment Matters</h3>
+  <p>
+    DMARC only counts a pass if the domain that passed matches the From domain. Our bounce domain and DKIM key both sit
+    under notify.webfreeform.com, the same domain as the From address, so a genuine notification passes DMARC and
+    receivers are asked to reject a forged one. A form script that puts the visitor's Gmail address in From can never
+    pass, because Gmail never authorised the script's server.
+  </p>
+  <h3>In Your Mail App</h3>
+  <p>
+    In Gmail, open a notification and choose Show original: SPF, DKIM and DMARC should each say PASS. Other mail apps
+    show the same result in the Authentication-Results header.
+  </p>
+
+  <h2 id="verified-recipients">Why Verified Recipients Help Deliverability</h2>
+  <p>
+    Authentication proves a message is really from us. Reputation decides whether it is wanted, and inbox providers
+    judge that from how people react: spam reports, bounces and messages nobody opens.
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/deliverability/one-email-per-verified-recipient"
+    alt="One form submission sent as a separate email to each verified recipient, with an unsubscribed address skipped."
+    width={1600}
+    height={900}
+    caption="One submission, one email per verified recipient. Unsubscribed addresses are skipped."
+  />
+  <h3>How We Protect It</h3>
+  <ul>
+    <li><strong>Confirmed first.</strong> An address only receives notifications after its owner clicks a confirmation link, and we check it again just before each send.</li>
+    <li><strong>One message each.</strong> A bad address or an unsubscribe affects only that one person, and nobody sees the other recipients' addresses.</li>
+    <li><strong>Bounces stop sending.</strong> If Cloudflare reports that an address can't receive mail, we mark it as bounced and stop sending to it.</li>
+    <li><strong>Unsubscribes cover the account.</strong> Someone who unsubscribes stops getting mail from every form of that account.</li>
+  </ul>
+  <p>Every customer shares our sending domain, so one form mailing strangers would hurt delivery for all of them.</p>
+
+  <h2 id="what-to-do">What To Do When Form Emails Land In Spam</h2>
+  <p>
+    Still finding notifications in spam? Start with the four steps below, then work through
+    {" "}<a href={docs.emailsInSpam}>why form emails go to spam</a>, which goes through the checks in order.
+  </p>
+  <ol>
+    <li><strong>Mark it not spam.</strong> When the first notification arrives, mark it Not spam or add the sender to your contacts. Inbox providers learn from that.</li>
+    <li><strong>Cut the junk.</strong> Add a captcha or allowed domains to the form, so fewer junk submissions reach the content filter.</li>
+    <li><strong>Use a clear subject.</strong> Say what the form is, for example New message from example.com, with the subject field.</li>
+    <li><strong>Use your own domain.</strong> Self-host with your own sending domain if you want notifications from your own address; add a DMARC record for it.</li>
+  </ol>
+  <h3>Can't Find A Notification At All?</h3>
+  <p>
+    Look in the dashboard. If the submission is there and marked as spam, our filter caught it and no email was sent.
+  </p>
+  <p>
+    Related: <a href={docs.spamProtection}>spam protection</a>, <a href={docs.emailNotifications}>email notifications</a>
+    {" "}and <a href="/security">security and privacy</a>.
+  </p>
+
+  <ProseFaq id="deliverability-faq" title="Deliverability Questions" items={faq} />
+</ReadingPage>

@@ -1,0 +1,94 @@
+---
+/**
+ * FAQ as a calm edge list (no card box). Each item is a native <details> (works without JS); with JS the answer
+ * opens and closes with the shared .wff-collapse grid-rows transition, interruptible mid-way.
+ * Pass `jsonLd` to also emit FAQPage structured data for exactly these items (only where the FAQ is visible,
+ * and only if the page doesn't already add faqJsonLd() itself).
+ */
+import type { FaqItem } from "../../data/faq";
+import { faqJsonLd } from "../../data/faq";
+interface Props {
+  items: FaqItem[];
+  jsonLd?: boolean;
+  class?: string;
+}
+const { items, jsonLd = false, class: className } = Astro.props;
+---
+<ul class:list={["border-t border-white/[0.06]", className]} data-faq>
+  {items.map((item) => (
+    <li class="border-b border-white/[0.06]">
+      <details class="group" data-faq-item>
+        <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-left t-title marker:hidden [&::-webkit-details-marker]:hidden">
+          <span>{item.q}</span>
+          <span class="faq-icon grid size-7 shrink-0 place-items-center text-fog transition-[rotate,color] duration-150 ease-(--ease-out)" aria-hidden="true">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          </span>
+        </summary>
+        <div class="wff-collapse faq-collapse" data-collapse>
+          <div>
+            <p class="max-w-3xl pr-11 pb-4 t-read text-fog">{item.a}</p>
+          </div>
+        </div>
+      </details>
+    </li>
+  ))}
+</ul>
+{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd(items))} />}
+
+<style>
+  /* The plus turns into a cross with the panel state (data-open), or with [open] before JS runs. */
+  details:has(> [data-open="true"]) .faq-icon,
+  details[open]:has(> .faq-collapse:not([data-open])) .faq-icon {
+    rotate: 45deg;
+    color: var(--color-paper);
+  }
+  /* Without JS (no data-open yet) an open <details> shows its answer straight away. */
+  details[open] > .faq-collapse:not([data-open]) {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLDetailsElement>("[data-faq-item]").forEach((details) => {
+    const summary = details.querySelector("summary");
+    const panel = details.querySelector<HTMLElement>("[data-collapse]");
+    if (!summary || !panel) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    panel.dataset.open = String(details.open);
+    let closing: number | undefined;
+    let fromClick = false;
+
+    summary.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.clearTimeout(closing);
+      const opening = panel.dataset.open !== "true";
+      if (opening) {
+        if (!details.open) {
+          fromClick = true;
+          details.open = true;
+        }
+        // Next frame, so the 0fr state is painted first and the rows transition runs.
+        requestAnimationFrame(() => requestAnimationFrame(() => (panel.dataset.open = "true")));
+      } else {
+        panel.dataset.open = "false";
+        // Keep <details> open until the collapse finishes, then close it for find-in-page and a11y state.
+        closing = window.setTimeout(() => {
+          if (panel.dataset.open !== "false") return;
+          fromClick = true;
+          details.open = false;
+        }, reduce.matches ? 150 : 200);
+      }
+    });
+
+    // Find-in-page or a #hash can open <details> without a click.
+    details.addEventListener("toggle", () => {
+      if (fromClick) {
+        fromClick = false;
+        return;
+      }
+      if (details.open && panel.dataset.open !== "true") panel.dataset.open = "true";
+      if (!details.open) panel.dataset.open = "false";
+    });
+  });
+</script>

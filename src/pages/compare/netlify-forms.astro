@@ -1,0 +1,309 @@
+---
+/**
+ * WebfreeForm vs Netlify Forms. Rules: docs/plan/05-website-and-seo.md §4. Data and sources:
+ * src/components/pages/compare/data.ts (read 2026-12-13 from https://www.netlify.com/pricing/ and
+ * https://docs.netlify.com/forms/* and /manage/forms/usage-and-billing/). "How Netlify Forms Works" and
+ * "Not Working" also use https://docs.netlify.com/forms/setup/ and
+ * https://docs.netlify.com/manage/forms/troubleshooting-tips/, read 2026-12-13.
+ * Laid out as a reading page (src/layouts/ReadingPage.astro, reference src/pages/security.astro), owner 13 Dec 2026.
+ * It no longer uses ComparePage.astro: the disclosure, short version, sourced table, pricing, "which one to choose",
+ * change log and trademark line that ComparePage rendered are written out below.
+ */
+import ReadingPage from "../../layouts/ReadingPage.astro";
+import CodeCard from "../../components/marketing/CodeCard.astro";
+import Figure from "../../components/site/Figure.astro";
+import Table from "../../components/blog/Table.astro";
+import Callout from "../../components/blog/Callout.astro";
+import ProseFaq from "../../components/reading/ProseFaq.astro";
+import ComparisonTable from "../../components/marketing/ComparisonTable.astro";
+import { compareGroups, freeFigure } from "../../components/pages/compare/cells";
+import { netlifyForms as c, formatDate } from "../../components/pages/compare/data";
+import { commonDocs } from "../../components/pages/shared/docLinks";
+import { SITE, appUrl, SIGNUP_PATH } from "../../data/site";
+import { breadcrumbLd, faqPageLd, webPageLd } from "../../lib/seo";
+
+export const prerender = true;
+
+const REVIEWED = "2026-12-13";
+if (REVIEWED !== c.reviewed) throw new Error(`REVIEWED (${REVIEWED}) does not match data for ${c.slug} (${c.reviewed})`);
+const docs = await commonDocs();
+const hasMigration = docs.migrateNetlify !== "/docs";
+const NF_SETUP = "https://docs.netlify.com/forms/setup/";
+const NF_TROUBLE = "https://docs.netlify.com/manage/forms/troubleshooting-tips/";
+
+const path = `/compare/${c.slug}`;
+const shortH1 = `WebfreeForm Vs ${c.name}`;
+const reviewedLabel = formatDate(REVIEWED);
+const signup = appUrl(SIGNUP_PATH, Astro.url);
+const pricing = c.pricing!;
+const host = (url: string) => url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+const title = "Netlify Forms Alternative: How It Works, Pricing, Fixes";
+const description =
+  "Netlify Forms explained: build-time detection, pricing and limits, why forms stop working, and a Netlify Forms alternative that runs on any host.";
+
+const netlifyForm = `<form name="contact" method="POST"
+      data-netlify="true">
+  <input type="email" name="email" required>
+  <textarea name="message" required></textarea>
+  <button type="submit">Send</button>
+</form>
+<!-- At deploy, Netlify strips data-netlify
+     and adds: <input type="hidden"
+     name="form-name" value="contact"> -->`;
+
+const snippet = `<!-- Before: handled by Netlify at deploy time -->
+<form name="contact" method="POST" data-netlify="true">
+
+<!-- After: works on any host -->
+<form action="${SITE.endpoint}" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY">
+  <input type="checkbox" name="botcheck" class="hidden">`;
+
+const causes = [
+  "Form detection is off. Turn it on under Forms, then redeploy. Submissions are only accepted after a deploy that was scanned.",
+  `The form is rendered by JavaScript. Add a hidden HTML copy with <code>data-netlify="true"</code> and matching field names, or a hidden <code>form-name</code> input.`,
+  "Your <code>fetch</code> sends JSON. Send <code>application/x-www-form-urlencoded</code> instead, or leave the header off for file uploads, and include <code>form-name</code> in the body.",
+  "Two forms share a <code>name</code>. Give each one its own.",
+  "Test messages were marked as spam. Look in the spam list; Netlify says Akismet may flag fake addresses such as test@test.com, so test with a real address and full sentences.",
+  "A honeypot or reCAPTCHA was added but extra spam prevention isn't switched on in the form's settings.",
+  "You're on Next.js with Netlify's v5 runtime. Move the form definition into a static HTML file and submit with AJAX.",
+  "Old fields vanished from the dashboard after a rename. The UI only shows fields from the latest deployed form; older data is still in the API.",
+];
+
+const netlifyLeads = [
+  "No key, no second account and no endpoint URL to keep in sync; you add one attribute and redeploy.",
+  "File uploads, webhooks and Slack notifications built into the host.",
+  "An API for reading submissions, and Akismet filtering.",
+  "On credit-based plans you don't pay for submissions.",
+];
+const weLead = [
+  "The site is on another host or might move.",
+  "You want to post JSON from JavaScript.",
+  "You want Turnstile or hCaptcha and a stated retention period (30 days on Free).",
+  `You want open-source code you can <a href="/self-host">self-host on Cloudflare</a>.`,
+];
+
+const faq = [
+  {
+    q: "Can I Use Netlify Forms On A Site Hosted Elsewhere?",
+    a: "Netlify's docs describe forms that are detected when Netlify deploys the site, so the form has to be on a Netlify-deployed site. A separate form backend works wherever the page is served from.",
+  },
+  {
+    q: "Is Netlify Forms Free?",
+    a: "On credit-based plans, Netlify says forms are free and unlimited. Legacy accounts have 100 submissions per site a month before the site moves to a paid forms level.",
+  },
+  {
+    q: "Does Netlify Forms Accept JSON?",
+    a: "No. Its setup docs say to URL-encode the body, or send multipart for file uploads. WebfreeForm accepts JSON, URL-encoded and multipart.",
+  },
+];
+
+const toc = [
+  { slug: "summary", text: "The Short Version" },
+  { slug: "side-by-side", text: "Netlify Forms And WebfreeForm Side By Side" },
+  { slug: "pricing", text: "Netlify Forms Pricing" },
+  { slug: "how-netlify-forms-works", text: "How Netlify Forms Works" },
+  { slug: "limits", text: "Netlify Forms Limits Worth Knowing" },
+  { slug: "not-working", text: "Netlify Forms Not Working? Common Causes" },
+  { slug: "when-netlify-is-better", text: "When Netlify Forms Is The Better Choice" },
+  { slug: "moving-off-netlify", text: "Moving A Form Off Netlify" },
+  { slug: "which-to-choose", text: "Which One To Choose" },
+  { slug: "netlify-forms-faq", text: "Netlify Forms Questions" },
+  { slug: "changes", text: "Changes To This Page" },
+];
+---
+<ReadingPage
+  title={title}
+  description={description}
+  h1={`${c.name} Alternative: WebfreeForm Vs ${c.name}`}
+  eyebrow="Compare"
+  crumbs={[{ name: "Compare", path: "/alternatives" }, { name: c.name, path }]}
+  headings={toc}
+  jsonLd={[
+    breadcrumbLd([
+      { name: "Compare", path: "/alternatives" },
+      { name: shortH1, path },
+    ]),
+    webPageLd({ title: shortH1, description, path, updated: new Date(`${REVIEWED}T00:00:00Z`) }),
+    faqPageLd(faq),
+  ]}
+>
+  <p slot="lead">
+    Need a Netlify Forms alternative that works on any host? Netlify Forms is part of Netlify hosting; WebfreeForm is a
+    separate endpoint any site can post to. Below is how Netlify Forms works, what it costs and how the two differ as
+    of December 2026, with a source for each claim about Netlify.
+  </p>
+  <Fragment slot="header">
+    <Callout>
+      We make WebfreeForm, and we wrote this comparison. We've tried to be fair. Spot an error?
+      {" "}<a href="/contact?topic=correction">Tell us</a> and we'll correct it.
+      Last reviewed <time datetime={REVIEWED}>{reviewedLabel}</time>.
+    </Callout>
+  </Fragment>
+
+  <h2 id="summary">The Short Version</h2>
+  <p>One paragraph on each service. The table below has the detail, with a public source for every {c.name} row.</p>
+  <h3>WebfreeForm</h3>
+  <p>
+    A new open-source form backend you can use hosted or run on your own Cloudflare account. It emails only addresses
+    that confirmed. Its Free plan has every feature, including file uploads, webhooks, Slack, Discord, Google Sheets, an AI spam check and a submissions API.
+  </p>
+  <h3>{c.name}</h3>
+  <p>{c.summary}</p>
+
+  <h2 id="side-by-side">{c.name} And WebfreeForm Side By Side</h2>
+  <p>
+    Each {c.name} row links to the public page it comes from, read on {reviewedLabel}. Where a page doesn't say, we
+    write "Not documented".
+  </p>
+  <div class="not-prose my-6">
+    <ComparisonTable
+      caption={`Comparison of WebfreeForm and ${c.name}, as of ${reviewedLabel}`}
+      columns={[
+        { name: "WebfreeForm", short: "Webfree<wbr>Form", highlight: true, figure: "500", figureLabel: "free a month", href: signup, cta: "Get a key" },
+        { name: c.name, figure: freeFigure(c.facts.freeTier.value), figureLabel: freeFigure(c.facts.freeTier.value) ? "free a month" : undefined },
+      ]}
+      groups={compareGroups([c])}
+      flag="Free & Open Source"
+      footerLink={{ href: "/alternatives", label: "All alternatives", short: "See all" }}
+      labelWidth={30}
+    />
+  </div>
+  <p>– means their public docs don't say. Each {c.name} cell links to its source, read on {reviewedLabel}.</p>
+
+  <h2 id="pricing">{c.name} Pricing</h2>
+  <p>
+    Every {c.name} tier as listed on <a href={pricing.source} rel="nofollow noopener">{host(pricing.source)}</a> on
+    {" "}{formatDate(pricing.read)}, in US dollars. Prices change, so check the source before you buy.
+  </p>
+  <Table>
+    <caption class="sr-only">{c.name} plans as of {formatDate(pricing.read)}</caption>
+    <thead><tr><th>Plan</th><th>Price</th><th>Submissions</th><th>Notable limits and features</th></tr></thead>
+    <tbody>
+      {pricing.tiers.map((t) => (
+        <tr><td>{t.name}</td><td>{t.price}</td><td>{t.submissions}</td><td>{t.notes}</td></tr>
+      ))}
+    </tbody>
+  </Table>
+  <p>{pricing.note}</p>
+  <p>WebfreeForm's Free plan has every feature and 500 submissions a month; Pro ($15 a month) and Agency ($39 a month) open soon. See <a href="/pricing">our pricing</a>.</p>
+
+  <h2 id="how-netlify-forms-works">How Netlify Forms Works</h2>
+  <p>
+    Netlify Forms has no endpoint for you to copy. Netlify reads your HTML when it deploys the site and registers every
+    form marked with <code>data-netlify="true"</code> (or a bare <code>netlify</code> attribute).
+  </p>
+  <Figure
+    sizes="(min-width: 768px) 720px, 100vw"
+    src="/images/compare/netlify-forms/netlify-forms-build-time-detection-vs-endpoint"
+    alt="Netlify Forms detects forms when a deploy scans the HTML, while WebfreeForm takes a POST to an endpoint from any host."
+    width={1600}
+    height={900}
+    caption="Netlify finds forms at deploy time. An endpoint takes a post from a page on any host."
+  />
+  <div class="not-prose my-6"><CodeCard code={netlifyForm} filename="netlify-form.html" /></div>
+  <p>
+    WebfreeForm works the other way round: the form posts to an endpoint, so the page can live on any host and nothing
+    has to scan it first.
+  </p>
+  <h3>From Deploy To Dashboard</h3>
+  <ol>
+    <li><strong>Switch it on.</strong> Form detection has to be on in the site's Forms settings, and it only applies to deploys made after that.</li>
+    <li><strong>At deploy,</strong> Netlify removes the attribute and adds a hidden form-name input.</li>
+    <li><strong>One name each.</strong> The form's name becomes its name in the Netlify dashboard, so two forms on one site need different names.</li>
+    <li><strong>On submit,</strong> the post goes to your own site, and Netlify matches it to the registered form and stores it.</li>
+  </ol>
+  <h3>Forms Sent With JavaScript</h3>
+  <ul>
+    <li><strong>Rendered by JavaScript.</strong> Forms built in React or Vue apps aren't in the deployed HTML, so Netlify can't see them. Its docs ask you to add a hidden static copy with the same field names, or a hidden form-name input.</li>
+    <li><strong>No JSON.</strong> AJAX posts must be URL-encoded: Netlify Forms doesn't accept JSON.</li>
+  </ul>
+  <p>Both points come from Netlify's <a href={NF_SETUP} rel="nofollow noopener">setup docs</a>.</p>
+
+  <h2 id="limits">Netlify Forms Limits Worth Knowing</h2>
+  <p>
+    On Netlify's credit-based plans, which new accounts have used since September 2025, its usage docs say forms are
+    free and unlimited. The pricing table above has the plan prices. Other limits apply:
+  </p>
+  <ul>
+    <li><strong>Legacy plans.</strong> Older accounts have 100 submissions per site a month. Going over moves the site up to the next forms level automatically.</li>
+    <li><strong>File uploads.</strong> One file per field, a maximum request size of 8 MB and a 30-second upload timeout.</li>
+    <li><strong>Spam filtering.</strong> Akismet, with an optional honeypot and reCAPTCHA 2.</li>
+    <li><strong>Not documented.</strong> Netlify's docs don't give a retention period for submissions, or a way to limit a form to particular domains.</li>
+  </ul>
+
+  <h2 id="not-working">Netlify Forms Not Working? Common Causes</h2>
+  <p>
+    Most problems come from the deploy-time step. Check these in order; each comes from Netlify's
+    {" "}<a href={NF_SETUP} rel="nofollow noopener">setup</a> and
+    {" "}<a href={NF_TROUBLE} rel="nofollow noopener">troubleshooting</a> pages, read on 13 December 2026.
+  </p>
+  <h3>Check First</h3>
+  <ol>
+    {causes.slice(0, 4).map((t) => <li set:html={t} />)}
+  </ol>
+  <h3>Then Check</h3>
+  <ol start={5}>
+    {causes.slice(4).map((t) => <li set:html={t} />)}
+  </ol>
+  <p>
+    If you're hitting these because your site no longer lives on Netlify, an endpoint-based backend avoids the deploy
+    step entirely. The <a href={docs.staticSite}>static site contact form guide</a> shows a form that works the same on
+    Cloudflare Pages, GitHub Pages and Vercel.
+  </p>
+
+  <h2 id="when-netlify-is-better">When Netlify Forms Is The Better Choice</h2>
+  <p>If your site is on Netlify and staying there, Netlify Forms is hard to beat for convenience.</p>
+  <h3>Netlify Forms Gives You</h3>
+  <ul>
+    {netlifyLeads.map((t) => <li set:html={t} />)}
+  </ul>
+  <h3>WebfreeForm Makes More Sense When</h3>
+  <ul>
+    {weLead.map((t) => <li set:html={t} />)}
+  </ul>
+
+  <h2 id="moving-off-netlify">Moving A Form Off Netlify</h2>
+  <p>
+    Remove the Netlify attributes, set the form's <code>action</code> to our endpoint and add a hidden
+    {" "}<code>access_key</code>.
+  </p>
+  <div class="not-prose my-6"><CodeCard code={snippet} filename="contact.html" /></div>
+  <p>
+    A <code>botcheck</code> checkbox replaces the Netlify honeypot attribute. The same form then works on Cloudflare
+    Pages, GitHub Pages, Vercel or your own server.
+  </p>
+  <p>
+    If you submit with JavaScript, you can send JSON instead of URL-encoded data and drop the hidden
+    {" "}<code>form-name</code> field. See the <a href={docs.javascript}>fetch and AJAX guide</a>.
+  </p>
+  {hasMigration && <p><a href={docs.migrateNetlify}>Migrate from Netlify Forms, step by step</a></p>}
+
+  <h2 id="which-to-choose">Which One To Choose</h2>
+  <p>
+    It comes down to what your form needs today. For more, see <a href="/pricing">our pricing</a>,
+    {" "}<a href="/self-host">self-hosting</a> and <a href="/alternatives">other comparisons</a>.
+  </p>
+  <h3>Choose {c.name} If</h3>
+  <ul>
+    {c.chooseThem.map((t) => <li>{t}</li>)}
+  </ul>
+  <h3>Choose WebfreeForm If</h3>
+  <ul>
+    {c.chooseUs.map((t) => <li>{t}</li>)}
+  </ul>
+
+  <ProseFaq id="netlify-forms-faq" title="Netlify Forms Questions" items={faq} />
+
+  <h2 id="changes">Changes To This Page</h2>
+  <ul>
+    {c.changes.map((ch) => (
+      <li><time datetime={ch.date}>{formatDate(ch.date)}</time>: {ch.text}</li>
+    ))}
+  </ul>
+  <p>
+    {c.name} is a trademark of its owner. WebfreeForm is not affiliated with, endorsed by or sponsored by {c.name}.
+    Information about {c.name} comes from its public website and documentation, read on the dates shown.
+  </p>
+</ReadingPage>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.1" stop-color="#08090a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#d0d6e0" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="#08090a"/>
+  <rect y="300" width="1200" height="330" fill="url(#floor)"/>
+  <g transform="translate(80 76)">
+    <g transform="translate(0 4) scale(0.151) translate(-104 -192)">
+      <mask id="ogm" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="800"><rect width="800" height="800" fill="#fff"/><path d="M134 204 320 316 514 204" fill="none" stroke="#000" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/><path d="M170 377H270M170 430H270" stroke="#000" stroke-width="26" stroke-linecap="round"/><path d="M621 264 L330 379 L385 428 L404 505 L458 455 L521 476 Z" stroke="#000" stroke-width="34" stroke-linejoin="round"/></mask>
+      <rect x="108" y="196" width="437" height="304" rx="50" fill="#fff" mask="url(#ogm)"/>
+      <path d="M621 264 L330 379 L385 428 L404 505 L458 455 L521 476 Z" fill="#e4f222" stroke="#e4f222" stroke-width="8" stroke-linejoin="round"/>
+      <path d="M594 291 409 424 410 494Z" fill="#2e7f10"/>
+    </g>
+    <text x="96" y="39" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="30" font-weight="500" letter-spacing="-0.3" fill="#ffffff">WebfreeForm</text>
+  </g>
+  <text x="80" y="292" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="500" letter-spacing="-1.6" fill="#ffffff">Your HTML form,</text>
+  <text x="80" y="376" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="72" font-weight="500" letter-spacing="-1.6" fill="#ffffff">straight to your inbox.</text>
+  <text x="80" y="440" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="26" fill="#d0d6e0">Open-source form backend · Verified recipients only · Runs on Cloudflare</text>
+  <g transform="translate(80 500)">
+    <rect x="0.5" y="0.5" width="520" height="55" rx="12" fill="#0f1011" stroke="#23252a"/>
+    <text x="24" y="36" font-family="SF Mono, Menlo, Consolas, monospace" font-size="21" fill="#d0d6e0">&lt;form action=".../submit"&gt;</text>
+  </g>
+  <text x="1120" y="536" text-anchor="end" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="22" fill="#8a8f98">webfreeform.com</text>
+</svg>

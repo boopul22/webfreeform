@@ -1,0 +1,33 @@
+---
+/**
+ * Features page: the "How It Works" / "When To Use It" card that sits beside a feature's RowCard, on the home
+ * page's SplitGrid edges. Pass `how` and/or `when`; `links` are pinned to the card's bottom edge.
+ */
+interface Props {
+  how?: string;
+  when?: string;
+  whenTitle?: string;
+  links?: { label: string; href: string }[];
+  class?: string;
+}
+const { how, when, whenTitle = "When To Use It", links = [], class: cls } = Astro.props;
+---
+<div class:list={["card flex flex-col p-5 sm:p-6", cls]}>
+  {how && (
+    <div>
+      <h3 class="t-title">How It Works</h3>
+      <p class="mt-1.5 t-read text-fog">{how}</p>
+    </div>
+  )}
+  {when && (
+    <div class:list={[how && "mt-5 border-t border-white/[0.06] pt-5"]}>
+      <h3 class="t-title">{whenTitle}</h3>
+      <p class="mt-1.5 t-read text-fog">{when}</p>
+    </div>
+  )}
+  {links.length > 0 && (
+    <p class="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-5 t-body">
+      {links.map((l) => <a href={l.href} class="link">{l.label}</a>)}
+    </p>
+  )}
+</div>

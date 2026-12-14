@@ -1,0 +1,38 @@
+---
+/**
+ * Compare pages: a quiet card with a small label and hairline rows of plain sentences (no bold title per row),
+ * using the kit's RowCard classes so it sits level with <RowCard>. Each row starts with a lime icon or a number.
+ * Items are trusted static strings and may hold inline <code> or <a>.
+ *
+ *   <ListCard label="Choose Formspree If" icon="check" items={["…", "…"]} />
+ *
+ * tone="accent" for the one card a section leads to. Slot "footer" is pinned to the bottom.
+ */
+import Icon, { type IconName } from "../../marketing/Icon.astro";
+
+interface Props {
+  label?: string;
+  labelAs?: "h3" | "p";
+  items: string[];
+  icon?: IconName;
+  numbered?: boolean;
+  start?: number;
+  tone?: "default" | "accent";
+  class?: string;
+}
+const { label, labelAs: L = "h3", items, icon = "check", numbered = false, start = 1, tone = "default", class: cls } = Astro.props;
+const cols = numbered ? "1.25rem minmax(0,1fr)" : "1rem minmax(0,1fr)";
+---
+<div class:list={["card flex flex-col p-5 sm:p-6", tone === "accent" && "rc-accent", cls]}>
+  {label && <L class="rc-label">{label}</L>}
+  <slot name="top" />
+  <ol class:list={["rc-list", label && "mt-2"]} start={numbered ? start : undefined} style={`--rc-cols:${cols}`}>
+    {items.map((t, i) => (
+      <li class="rc-row">
+        {numbered ? <span class="rc-num" aria-hidden="true">{start + i}</span> : <Icon name={icon} class="rc-icon size-4 text-soft-lime" />}
+        <span class="min-w-0 t-body text-mist [&_a]:link [&_code]:code-inline" set:html={t} />
+      </li>
+    ))}
+  </ol>
+  {Astro.slots.has("footer") && <div class="mt-auto pt-4 t-body text-fog"><slot name="footer" /></div>}
+</div>
