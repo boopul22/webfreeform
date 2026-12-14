@@ -1,16 +1,11 @@
 <div align="center">
 
-<a href="https://webfreeform.com">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
-    <img src=".github/assets/logo-light.png" alt="WebfreeForm" width="320">
-  </picture>
-</a>
+<a href="https://webfreeform.com"><img src=".github/assets/banner.webp" alt="WebfreeForm: the open-source form backend. Point any HTML form at one URL and get every submission by email." width="100%"></a>
 
-### The open-source form backend for static sites
+<br>
 
-Point any HTML form at one URL and get every submission by email.<br>
-An open-source **Web3Forms alternative** you can use for free or self-host on Cloudflare.
+**Point any HTML form at one URL and get every submission by email.**<br>
+An open-source **Web3Forms alternative**: use the free hosted plan or self-host it on Cloudflare.
 
 <p>
   <a href="https://webfreeform.com"><b>Website</b></a> ·
@@ -28,8 +23,6 @@ An open-source **Web3Forms alternative** you can use for free or self-host on Cl
   <a href="https://webfreeform.com/pricing"><img src="https://img.shields.io/badge/free%20plan-500%20submissions%2Fmonth-e4f222?style=flat-square&labelColor=0f1011" alt="Free plan: 500 submissions a month"></a>
   <a href="https://github.com/boopul22/webfreeform/stargazers"><img src="https://img.shields.io/github/stars/boopul22/webfreeform?style=flat-square&labelColor=0f1011&color=e4f222" alt="GitHub stars"></a>
 </p>
-
-<a href="https://webfreeform.com"><img src=".github/assets/banner.webp" alt="WebfreeForm: the open-source form backend. Point any HTML form at one URL and get every submission by email." width="100%"></a>
 
 </div>
 
@@ -198,7 +191,12 @@ The WebfreeForm name and logo are not covered by the licence. If you run your ow
 
 <div align="center">
 <br>
-<a href="https://webfreeform.com"><img src=".github/assets/logo-dark.png" alt="WebfreeForm" width="140"></a>
+<a href="https://webfreeform.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
+    <img src=".github/assets/logo-light.png" alt="WebfreeForm" width="160">
+  </picture>
+</a>
 <br>
 <sub>Made for people who just want their contact form to work. If it helps you, a ⭐ helps others find it.</sub>
 </div>
