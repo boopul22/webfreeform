@@ -18,8 +18,10 @@ jobs:
     timeout-minutes: 20
     env:
       CF_SEND_TELEMETRY: "false"
+      # No Cloudflare credentials here: build without the remote-only Workers AI binding.
+      WFF_BUILD_OFFLINE: "true"
     steps:
-      # Supply chain (docs/plan/04-security.md T66): actions are pinned to full commit SHAs, never tags.
+      # Supply chain: actions are pinned to full commit SHAs, never tags.
       # Dependabot (.github/dependabot.yml) proposes updates; check the release before merging one.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0

@@ -22,6 +22,7 @@ import * as entrypoint from "./src/worker.ts" with { type: "cf-worker" };
  *   WFF_GOOGLE_PICKER_API_KEY  Google Picker browser key (public, restricted to the app origin)
  *   WFF_GOOGLE_PROJECT_NUMBER  Google Cloud project number (Picker appId)
  *   WFF_TELEGRAM_BOT_USERNAME  bot username without "@"; the token is the TELEGRAM_BOT_TOKEN Worker secret
+ *   WFF_BUILD_OFFLINE  "true" leaves out the Workers AI binding, so the build needs no Cloudflare credentials (CI)
  *   CLOUDFLARE_ACCOUNT_ID is read by cf itself.
  */
 const env = (name: string): string | undefined => {
@@ -125,7 +126,9 @@ export default defineConfig(({ mode }) => {
         // File uploads. Private bucket: never public, no r2.dev URL. `cf deploy` creates it by name.
         UPLOADS: bindings.r2({ name: env("WFF_UPLOADS_BUCKET") ?? "webfreeform-uploads" }),
         // Workers AI for the optional per-form AI spam check (src/server/spamRules.ts). Billed per use; capped per owner per day.
-        AI: bindings.ai(),
+        // Workers AI only runs remotely, so building with it needs Cloudflare credentials. WFF_BUILD_OFFLINE=true leaves it
+        // out (CI and contributors without an account); without the binding the AI check falls back to OpenRouter or is skipped.
+        ...(env("WFF_BUILD_OFFLINE") === "true" ? {} : { AI: bindings.ai() }),
         ENVIRONMENT: bindings.text("production"),
         APP_NAME: bindings.text("WebfreeForm"),
         MAIL_FROM: bindings.text(env("WFF_MAIL_FROM") ?? `notifications@notify.${siteHost}`),
