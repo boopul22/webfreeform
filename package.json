@@ -4,6 +4,9 @@
   "description": "WebfreeForm: open-source, self-hostable form backend for static sites, on Cloudflare Workers.",
   "private": true,
   "license": "AGPL-3.0-only",
+  "author": "Bipul Kumar (https://bipul.online/)",
+  "homepage": "https://webfreeform.com",
+  "repository": "github:webfreeform/webfreeform",
   "type": "module",
   "scripts": {
     "dev": "astro dev --host",

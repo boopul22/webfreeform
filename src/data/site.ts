@@ -23,6 +23,14 @@ export const SITE = {
   /** Licence of the code, as the site states it. */
   license: "AGPL-3.0",
   licenseUrl: "https://www.gnu.org/licenses/agpl-3.0.html",
+  /** Who builds and runs WebfreeForm (About page, footer, structured data founder, README). */
+  maker: {
+    name: "Bipul Kumar",
+    url: "https://bipul.online/",
+    github: "https://github.com/boopul22",
+    instagram: "https://instagram.com/bipul.skill",
+    image: "https://bipul.online/profile.png",
+  },
 } as const;
 
 /** The repository URL (plus an optional sub-path such as "/issues"), or undefined while the repo is private. */

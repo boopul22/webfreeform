@@ -245,6 +245,10 @@ CI is in `.github/workflows/ci.yml`. The manual production deploy is `.github/wo
 
 "Not documented" means the provider's public pages don't say. Each comparison page lists its sources and the date we checked them. See also [Netlify Forms](https://webfreeform.com/compare/netlify-forms) and [all alternatives](https://webfreeform.com/alternatives).
 
+## Who makes it
+
+WebfreeForm is built and run by **[Bipul Kumar](https://bipul.online/)** ([@boopul22](https://github.com/boopul22)), an independent web builder from India. It is a one-person project, so an issue or a message through [the contact form](https://webfreeform.com/contact) reaches the person who writes the code.
+
 ## Contributing
 
 Issues and pull requests are welcome. For anything larger than a small fix, please open an issue first so we can agree on the approach. Run `pnpm test` and `./node_modules/.bin/astro check` before you send a pull request.

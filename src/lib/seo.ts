@@ -53,8 +53,15 @@ export function organizationLd(): JsonLdNode {
     url: SITE.home,
     logo: { "@type": "ImageObject", url: abs(SITE.logo), width: 512, height: 512 },
     image: abs(SITE.ogImage),
-    // Only profiles that exist and are public. The GitHub repo is private for now.
+    // Only profiles that exist and are public.
     ...(SITE.githubPublic ? { sameAs: [SITE.github] } : {}),
+    founder: {
+      "@type": "Person",
+      name: SITE.maker.name,
+      url: SITE.maker.url,
+      image: SITE.maker.image,
+      sameAs: [SITE.maker.github, SITE.maker.instagram],
+    },
   };
 }
 

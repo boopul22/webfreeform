@@ -18,6 +18,7 @@ const toc = [
   { slug: "why-we-built-webfreeform", text: "Why We Built WebfreeForm" },
   { slug: "why-open-source", text: "Why An Open-Source Form Backend" },
   { slug: "runs-on-cloudflare", text: "How WebfreeForm Runs On Cloudflare" },
+  { slug: "who-makes-it", text: "Who Makes WebfreeForm" },
   { slug: "rules-we-build-by", text: "The Rules We Build By" },
   { slug: "where-it-stands", text: "Where WebfreeForm Stands Today" },
   { slug: "not-built", text: "What We Chose Not To Build" },
@@ -26,6 +27,7 @@ const toc = [
 
 const facts: { label: string; value: string }[] = [
   { label: "Status", value: `Version 0.1, live` },
+  { label: "Made by", value: `${SITE.maker.name}, India` },
   { label: "Licence", value: SITE.license },
   { label: "Runs on", value: "Cloudflare Workers, D1, KV, Queues and Email Sending" },
   { label: "Free plan", value: "Every feature, 500 submissions a month, 2 verified recipients per form" },
@@ -142,6 +144,21 @@ const roadmap: { t: string; built: boolean }[] = [
     Each notification costs a fraction of a cent to send, which is why the hosted Free plan can include 500
     submissions a month and why a self-hosted copy for a small site costs little more than the base plan.
   </p>
+
+  <h2 id="who-makes-it">Who Makes WebfreeForm</h2>
+  <p>
+    WebfreeForm is built and run by <a href={SITE.maker.url} rel="author">{SITE.maker.name}</a>, an independent web
+    builder from India. Bipul makes small, useful websites and automates the SEO and content work behind them, which
+    is how one person can run a dozen sites.
+  </p>
+  <p>
+    WebfreeForm is a one-person project, so a message through the contact form or a GitHub issue reaches the person
+    who writes the code.
+  </p>
+  <div class="not-prose my-6 flex flex-wrap gap-3">
+    <Button variant="ghost" href={SITE.maker.url}>Bipul's website</Button>
+    <Button variant="ghost" href={SITE.maker.github}><Icon name="github" />Bipul on GitHub</Button>
+  </div>
 
   <h2 id="rules-we-build-by">The Rules We Build By</h2>
   <p>
