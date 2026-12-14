@@ -1,25 +1,101 @@
-# WebfreeForm
+<div align="center">
 
-An open-source form backend for static sites, running on Cloudflare Workers.
+<a href="https://webfreeform.com">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-dark.png">
+    <img src=".github/assets/logo-light.png" alt="WebfreeForm" width="320">
+  </picture>
+</a>
 
-Point any HTML form at `https://api.webfreeform.com/submit`, add one hidden `access_key` field, and each submission is stored and emailed to the addresses you have verified. You need no server and no JavaScript. The field names and responses follow the common Web3Forms conventions, so existing forms work after you change the URL and key.
+### The open-source form backend for static sites
 
-> The hosted service runs at [webfreeform.com](https://webfreeform.com): Free has every feature, and Pro and Agency raise the limits. Self-hosting is free and has no limits beyond your own Cloudflare account. Guide: [Self-hosting on Cloudflare](https://webfreeform.com/docs/self-hosting/cloudflare).
+Point any HTML form at one URL and get every submission by email.<br>
+An open-source **Web3Forms alternative** you can use for free or self-host on Cloudflare.
+
+<p>
+  <a href="https://webfreeform.com"><b>Website</b></a> ·
+  <a href="https://webfreeform.com/docs/getting-started/quickstart"><b>Quick start</b></a> ·
+  <a href="https://webfreeform.com/docs"><b>Docs</b></a> ·
+  <a href="https://webfreeform.com/compare/web3forms"><b>vs Web3Forms</b></a> ·
+  <a href="https://webfreeform.com/docs/self-hosting/cloudflare"><b>Self-host</b></a> ·
+  <a href="https://webfreeform.com/pricing"><b>Pricing</b></a>
+</p>
+
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-e4f222?style=flat-square&labelColor=0f1011" alt="Licence: AGPL-3.0"></a>
+  <a href="https://github.com/boopul22/webfreeform/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/boopul22/webfreeform/ci.yml?branch=main&style=flat-square&labelColor=0f1011&label=CI" alt="CI status"></a>
+  <a href="https://webfreeform.com/docs/self-hosting/cloudflare"><img src="https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-f38020?style=flat-square&labelColor=0f1011&logo=cloudflare&logoColor=white" alt="Runs on Cloudflare Workers"></a>
+  <a href="https://webfreeform.com/pricing"><img src="https://img.shields.io/badge/free%20plan-500%20submissions%2Fmonth-e4f222?style=flat-square&labelColor=0f1011" alt="Free plan: 500 submissions a month"></a>
+  <a href="https://github.com/boopul22/webfreeform/stargazers"><img src="https://img.shields.io/github/stars/boopul22/webfreeform?style=flat-square&labelColor=0f1011&color=e4f222" alt="GitHub stars"></a>
+</p>
+
+<a href="https://webfreeform.com"><img src=".github/assets/banner.webp" alt="WebfreeForm: the open-source form backend. Point any HTML form at one URL and get every submission by email." width="100%"></a>
+
+</div>
+
+## Why WebfreeForm?
+
+Static sites have no server, so a contact form has nowhere to send its data. WebfreeForm is that server: your form posts to `https://api.webfreeform.com/submit`, and each submission is stored, checked for spam and emailed to the addresses you have verified. You need no backend code, no SDK and no JavaScript.
+
+- **Free, with every feature.** The free plan has 500 submissions a month and nothing locked behind an upgrade.
+- **Open source.** Read the code, run your own copy, or send a fix. AGPL-3.0.
+- **Works like Web3Forms.** It uses the same field names (`access_key`, `subject`, `redirect`, `botcheck`) and the same `{ success, message, data }` JSON responses, so moving a form means changing the URL and the key. [Migration guide](https://webfreeform.com/docs/reference/migrating-from-web3forms) · [Full comparison](https://webfreeform.com/compare/web3forms)
+- **Runs on Cloudflare's edge.** One Worker with D1, KV, Queues and Email Sending. Self-host it on your own account.
+
+<p align="center"><img src=".github/assets/how-it-works.webp" alt="Your website's form sends to WebfreeForm, which delivers each message to a verified inbox" width="720"></p>
+
+## Quick start
+
+1. [Get a free access key](https://app.webfreeform.com/login?signup=1). You sign in with an emailed link, so there's no password.
+2. Paste this into any page and replace `YOUR_ACCESS_KEY`:
+
+```html
+<form action="https://api.webfreeform.com/submit" method="POST">
+  <input type="hidden" name="access_key" value="YOUR_ACCESS_KEY" />
+  <input type="text" name="name" placeholder="Name" required />
+  <input type="email" name="email" placeholder="Email" required />
+  <textarea name="message" placeholder="Message" required></textarea>
+  <!-- Honeypot: real visitors never see or fill this -->
+  <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+  <button type="submit">Send message</button>
+</form>
+```
+
+3. Send yourself a test. It arrives in your inbox and in the dashboard.
+
+There are guides for [React](https://webfreeform.com/docs/frameworks/react), [Next.js](https://webfreeform.com/docs/frameworks/nextjs), [Vue](https://webfreeform.com/docs/frameworks/vue), [Svelte](https://webfreeform.com/docs/frameworks/svelte), [Astro](https://webfreeform.com/docs/frameworks/astro), [Hugo](https://webfreeform.com/docs/frameworks/hugo), [Jekyll](https://webfreeform.com/docs/frameworks/jekyll), [Eleventy](https://webfreeform.com/docs/frameworks/eleventy) and [plain JavaScript](https://webfreeform.com/docs/forms/javascript).
 
 ## Features
 
-- **Plain HTML forms**, `fetch()` with JSON, urlencoded or multipart bodies. HTML posts get a `303` redirect. JSON clients get `{ success, message, data }`.
-- **Email only to verified recipients.** Each recipient confirms their address once, gets one email per submission, and can unsubscribe.
-- **Spam protection:**
-  - honeypot (`botcheck`)
-  - keyword and link filter (spam is stored for review and never emailed)
-  - optional Turnstile, hCaptcha or reCAPTCHA per form
-- **Abuse controls:** per-IP and per-form rate limits, a one-hour IP block after a burst, and allowed-domain checks with `*.example.com` wildcards (localhost is always allowed for testing).
-- **Privacy:** IPs are stored only as an HMAC hash. Captcha secrets are encrypted at rest (AES-GCM).
-- **Dashboard** (React SPA) with magic-link sign-in, forms, submissions, spam folder and CSV export.
-- **Runs on one Cloudflare Worker:** Astro for the site and docs, Hono for the API, D1, KV, Queues, the Rate Limiting binding and Cloudflare Email Sending.
+| | |
+|---|---|
+| 📨 **Email notifications** | One email per verified recipient, reply-to set to the sender, with custom subjects and templates. [Docs](https://webfreeform.com/docs/features/email-notifications) |
+| 🛡️ **Spam protection** | Honeypot, keyword and link rules, an AI spam check, and optional Turnstile, hCaptcha or reCAPTCHA. Spam is stored, never emailed. [Docs](https://webfreeform.com/docs/features/spam-protection) |
+| 📥 **Dashboard inbox** | Search, star, archive, spam folder, insights and CSV export. [Docs](https://webfreeform.com/docs/features/dashboard) |
+| 📎 **File uploads** | Files are stored privately in R2, with download links that expire. [Docs](https://webfreeform.com/docs/features/file-uploads) |
+| ↩️ **Autoresponder** | A plain-text reply to the person who filled in the form. [Docs](https://webfreeform.com/docs/features/autoresponder) |
+| 🔗 **Integrations** | Webhooks, Slack, Discord, Zapier, Make and n8n. [Docs](https://webfreeform.com/docs/features/webhooks) |
+| 🧑‍💻 **Submissions API** | Read and manage submissions with an API key. [Docs](https://webfreeform.com/docs/reference/submissions-api) |
+| 🤖 **MCP server** | Let AI assistants create forms and read submissions, with OAuth. [Docs](https://webfreeform.com/docs/reference/mcp-server) |
+| 🔒 **Privacy** | IPs are stored only as an HMAC hash, and captcha secrets are encrypted at rest. [Docs](https://webfreeform.com/docs/help/security-privacy) |
+
+<p align="center"><img src=".github/assets/dashboard.webp" alt="The WebfreeForm dashboard: a form's submissions inbox with insights, filters and export" width="100%"></p>
+
+## Hosted or self-hosted
+
+| | Hosted at webfreeform.com | Self-hosted |
+|---|---|---|
+| Setup | Sign up and copy a key | Your own Cloudflare account, about 30 minutes |
+| Cost | Free plan, or Pro and Agency for higher limits | Cloudflare's own usage pricing |
+| Limits | 500 submissions a month on Free | Whatever your account allows |
+| Updates | Automatic | `git pull` and deploy |
+
+Self-hosting guide: [webfreeform.com/docs/self-hosting/cloudflare](https://webfreeform.com/docs/self-hosting/cloudflare) and [docs/runbooks/deploy.md](docs/runbooks/deploy.md).
 
 ## Architecture
+
+<p align="center"><img src=".github/assets/architecture.webp" alt="Your form posts to one Cloudflare Worker, which uses D1, KV, Queues and Email Sending" width="720"></p>
+
 
 ```
                  ┌──────────────────────── Worker "webfreeform" ─────────────────────────┐
@@ -84,16 +160,31 @@ curl -XPOST http://localhost:4321/submit -H 'content-type: application/json' \
 
 ## Deploy / self-host
 
-Follow [docs/runbooks/deploy.md](docs/runbooks/deploy.md). In short:
+Follow [the self-hosting guide](https://webfreeform.com/docs/self-hosting/cloudflare) or [docs/runbooks/deploy.md](docs/runbooks/deploy.md). In short:
 
 1. Get Workers Paid and add the domain to Cloudflare.
 2. Onboard the sending domain in Email Sending.
-3. Set the `SECRET_KEY` secret.
-4. Build (dashboard, then site).
-5. Apply the D1 migrations.
-6. Run `cf deploy`.
+3. Copy `.deploy.env.example` to `.deploy.env` and fill in your hosts.
+4. Set the `SECRET_KEY` secret.
+5. Build (dashboard, then site).
+6. Apply the D1 migrations.
+7. Run `cf deploy`.
 
 CI is in `.github/workflows/ci.yml`. The manual production deploy is `.github/workflows/deploy.yml`.
+
+## Compared with other form backends
+
+| | WebfreeForm | Web3Forms | Formspree | FormSubmit |
+|---|---|---|---|---|
+| Open source | ✅ AGPL-3.0 | Not documented | Not documented | Not documented |
+| Self-host | ✅ On your Cloudflare account | Not documented | Not documented | Not documented |
+| Full comparison | | [Read](https://webfreeform.com/compare/web3forms) | [Read](https://webfreeform.com/compare/formspree) | [Read](https://webfreeform.com/compare/formsubmit) |
+
+"Not documented" means the provider's public pages don't say. Each comparison page lists its sources and the date we checked them. See also [Netlify Forms](https://webfreeform.com/compare/netlify-forms) and [all alternatives](https://webfreeform.com/alternatives).
+
+## Contributing
+
+Issues and pull requests are welcome. For anything larger than a small fix, please open an issue first so we can agree on the approach. Run `pnpm test` and `./node_modules/.bin/astro check` before you send a pull request.
 
 ## Security
 
@@ -104,3 +195,10 @@ Please don't open a public issue for a vulnerability. [SECURITY.md](SECURITY.md)
 [GNU Affero General Public License v3.0](LICENSE). If you run a modified version as a network service, you must offer your users its source code.
 
 The WebfreeForm name and logo are not covered by the licence. If you run your own copy for other people, please give it a different name.
+
+<div align="center">
+<br>
+<a href="https://webfreeform.com"><img src=".github/assets/logo-dark.png" alt="WebfreeForm" width="140"></a>
+<br>
+<sub>Made for people who just want their contact form to work. If it helps you, a ⭐ helps others find it.</sub>
+</div>
