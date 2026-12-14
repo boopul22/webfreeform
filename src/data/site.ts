@@ -12,7 +12,7 @@ export const SITE = {
    * data sameAs/codeRepository render only when `githubPublic` is true. Flip it once the repo is public.
    */
   githubPublic: true as boolean,
-  github: "https://github.com/boopul22/webfreeform",
+  github: "https://github.com/webfreeform/webfreeform",
   /** Social preview image (1200x630 PNG; social sites don't render SVG previews). */
   ogImage: "/og.png",
   ogImageAlt: "WebfreeForm: open-source form backend for static sites",

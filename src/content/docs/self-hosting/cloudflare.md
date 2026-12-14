@@ -87,10 +87,10 @@ In the Cloudflare dashboard, open **Email Sending** and onboard the domain or su
 
 ### 3. Get The Code
 
-The source code is on [GitHub](https://github.com/boopul22/webfreeform) under the AGPL-3.0 licence.
+The source code is on [GitHub](https://github.com/webfreeform/webfreeform) under the AGPL-3.0 licence.
 
 ```bash
-git clone https://github.com/boopul22/webfreeform.git
+git clone https://github.com/webfreeform/webfreeform.git
 cd webfreeform
 pnpm install
 ```
@@ -201,7 +201,7 @@ Never make a development server reachable from the internet, whether through a t
 - **Keep the rate limiters.** `cf deploy` creates the Rate Limiting bindings. If you remove them, `/submit` runs without per-IP and per-key limits.
 - **Allowed domains stop other websites, not scripts.** Browsers send an honest `Origin` header, so the list stops another site from posting to your form. A script can send any header it likes, so turn on a captcha when you need to stop bots.
 - **Captcha test keys are refused in production.** The test keys published by Cloudflare, hCaptcha and Google pass every request, so a form can't be saved with one.
-- **Report a vulnerability privately.** See [SECURITY.md](https://github.com/boopul22/webfreeform/blob/main/SECURITY.md).
+- **Report a vulnerability privately.** See [SECURITY.md](https://github.com/webfreeform/webfreeform/blob/main/SECURITY.md).
 
 ## Updating And Rolling Back
 

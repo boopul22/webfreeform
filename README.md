@@ -18,10 +18,10 @@ An open-source **Web3Forms alternative**: use the free hosted plan or self-host 
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-e4f222?style=flat-square&labelColor=0f1011" alt="Licence: AGPL-3.0"></a>
-  <a href="https://github.com/boopul22/webfreeform/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/boopul22/webfreeform/ci.yml?branch=main&style=flat-square&labelColor=0f1011&label=CI" alt="CI status"></a>
+  <a href="https://github.com/webfreeform/webfreeform/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/webfreeform/webfreeform/ci.yml?branch=main&style=flat-square&labelColor=0f1011&label=CI" alt="CI status"></a>
   <a href="https://webfreeform.com/docs/self-hosting/cloudflare"><img src="https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-f38020?style=flat-square&labelColor=0f1011&logo=cloudflare&logoColor=white" alt="Runs on Cloudflare Workers"></a>
   <a href="https://webfreeform.com/pricing"><img src="https://img.shields.io/badge/free%20plan-500%20submissions%2Fmonth-e4f222?style=flat-square&labelColor=0f1011" alt="Free plan: 500 submissions a month"></a>
-  <a href="https://github.com/boopul22/webfreeform/stargazers"><img src="https://img.shields.io/github/stars/boopul22/webfreeform?style=flat-square&labelColor=0f1011&color=e4f222" alt="GitHub stars"></a>
+  <a href="https://github.com/webfreeform/webfreeform/stargazers"><img src="https://img.shields.io/github/stars/webfreeform/webfreeform?style=flat-square&labelColor=0f1011&color=e4f222" alt="GitHub stars"></a>
 </p>
 
 </div>

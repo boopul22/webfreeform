@@ -4,7 +4,7 @@
 
 Please report security problems privately. Don't open a public issue, pull request or discussion.
 
-1. **GitHub:** use [Report a vulnerability](https://github.com/boopul22/webfreeform/security/advisories/new) on this repository.
+1. **GitHub:** use [Report a vulnerability](https://github.com/webfreeform/webfreeform/security/advisories/new) on this repository.
 2. **Or the website:** [webfreeform.com/contact?topic=security](https://webfreeform.com/contact?topic=security).
 
 Include what you found, the steps to reproduce it and the impact you expect. A proof of concept helps.
