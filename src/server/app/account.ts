@@ -12,6 +12,11 @@ import type { DashboardData, MeData, Preferences, SuppressionEntry } from "./typ
 
 const DAY_MS = 86_400_000;
 
+/** The Google profile picture, if it is one: the dashboard CSP allows images from googleusercontent.com only. */
+export function profileImage(url: string | null | undefined): string | null {
+  return url && /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\/[^\s"'<>]+$/i.test(url) ? url : null;
+}
+
 /**
  * /me. `user` is the signed-in user (profile, providers); plan, usage and feature gates come from the owner of
  * the selected workspace, because those are the limits the dashboard acts under.
@@ -19,7 +24,7 @@ const DAY_MS = 86_400_000;
 export async function getMe(env: Env, user: SessionUser, ws: ActingWorkspace = { owner: user, role: "owner", isOwn: true }): Promise<MeData> {
   const o = ws.owner;
   const [self, ownerRow] = await Promise.all([
-    env.DB.prepare(`SELECT created_at FROM users WHERE id = ?1`).bind(user.id).first<{ created_at: string }>(),
+    env.DB.prepare(`SELECT created_at, image FROM users WHERE id = ?1`).bind(user.id).first<{ created_at: string; image: string | null }>(),
     env.DB.prepare(`SELECT submission_limit_override FROM users WHERE id = ?1`).bind(o.id).first<{ submission_limit_override: number | null }>(),
   ]);
   const [plan, usage, accounts, workspace] = await Promise.all([
@@ -29,7 +34,7 @@ export async function getMe(env: Env, user: SessionUser, ws: ActingWorkspace = {
     workspaceContext(env, user, ws),
   ]);
   return {
-    user: { id: user.id, email: user.email, name: user.name, createdAt: self ? Date.parse(self.created_at) : 0 },
+    user: { id: user.id, email: user.email, name: user.name, image: profileImage(self?.image), createdAt: self ? Date.parse(self.created_at) : 0 },
     providers: accounts.results.map((a) => a.provider_id).filter((p) => p !== "credential"),
     plan: {
       id: plan.id,

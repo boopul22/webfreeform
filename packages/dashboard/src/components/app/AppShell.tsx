@@ -311,6 +311,20 @@ const initialsOf = (me: MeData) =>
     .map((p) => p[0]!.toUpperCase())
     .join("");
 
+/** The user's Google profile picture, or their initials when there is none or it fails to load. */
+function UserAvatar({ me, className }: { me: MeData; className: string }) {
+  const [failed, setFailed] = useState(false);
+  const base = cn("flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-graphite text-xs font-[590] text-mist", className);
+  if (me.user.image && !failed) {
+    return (
+      <span className={base}>
+        <img src={me.user.image} alt="" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setFailed(true)} />
+      </span>
+    );
+  }
+  return <span className={base}>{initialsOf(me)}</span>;
+}
+
 /** Top-left workspace button: logo glyph + product name + chevron. Opens the account menu (spec A user menu). */
 function WorkspaceButton({ me, onSignOut, signingOut, compact }: { me: MeData; onSignOut: () => void; signingOut: boolean; compact?: boolean }) {
   return (
@@ -335,7 +349,7 @@ function WorkspaceButton({ me, onSignOut, signingOut, compact }: { me: MeData; o
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <div className="flex items-center gap-2.5 px-2.5 py-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-graphite text-xs font-[590] text-mist">{initialsOf(me)}</span>
+          <UserAvatar me={me} className="size-7" />
           <div className="min-w-0 flex-1">
             {me.user.name && <p className="truncate text-sm text-paper">{me.user.name}</p>}
             <p className="text-[12.5px] text-fog [overflow-wrap:anywhere]">{me.user.email}</p>
@@ -473,7 +487,7 @@ function UserCard({ me, onSignOut, signingOut }: { me: MeData; onSignOut: () => 
           className="pressable flex w-full items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left transition-colors duration-150 hover:bg-white/[0.04] focus-visible:outline-2 focus-visible:outline-soft-lime"
           aria-label={`Account menu, signed in as ${me.user.email}`}
         >
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-graphite text-xs font-[590] text-mist">{initialsOf(me)}</span>
+          <UserAvatar me={me} className="size-8" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-[510] text-paper">{display}</span>
             <span className="block truncate text-[12px] text-fog">{me.user.email}</span>

@@ -103,8 +103,8 @@ export function spaCsp(o: { dev: boolean; apiOrigin?: string | null; googlePicke
     "default-src 'self'",
     `script-src 'self'${picker ? ` ${GOOGLE_PICKER_SCRIPT_HOSTS.join(" ")}` : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    // The Picker shows file thumbnails and account avatars from Google hosts.
-    `img-src 'self' data:${picker ? " https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com" : ""}`,
+    // Google profile pictures (account menu); the Picker also shows file thumbnails from Google hosts.
+    `img-src 'self' data: https://*.googleusercontent.com${picker ? " https://ssl.gstatic.com https://www.gstatic.com" : ""}`,
     "font-src 'self' data:",
     // The Setup tab's "Send test submission" posts to the public submit endpoint on the API host.
     `connect-src 'self'${connect.length ? ` ${connect.join(" ")}` : ""}`,

@@ -27,6 +27,7 @@ describe("security headers", () => {
     const off = spaCsp({ dev: false });
     expect(off).not.toContain("apis.google.com");
     expect(off).not.toContain("frame-src");
+    expect(off).toContain("img-src 'self' data: https://*.googleusercontent.com;");
     const on = spaCsp({ dev: false, apiOrigin: "https://api.webfreeform.com", googlePicker: true });
     expect(on).toContain("script-src 'self' https://apis.google.com;");
     expect(on).toContain("frame-src https://docs.google.com https://drive.google.com;");

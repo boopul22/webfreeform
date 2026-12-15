@@ -22,7 +22,8 @@ export interface ApiFail {
 }
 
 export interface MeData {
-  user: { id: string; email: string; name: string | null; createdAt: number };
+  /** image: the Google profile picture (googleusercontent.com only), or null to show initials. */
+  user: { id: string; email: string; name: string | null; image: string | null; createdAt: number };
   /** Linked sign-in providers besides the magic link (e.g. "google"). */
   providers: string[];
   plan: {
