@@ -32,6 +32,7 @@ import { v1Routes } from "./server/v1/routes";
 import { mcpRoutes } from "./server/mcp/routes";
 import { oauthHousekeeping } from "./server/oauth/core";
 import { oauthRoutes } from "./server/oauth/routes";
+import { newsletterRoutes } from "./server/newsletter";
 import { unsubscribeConfirmPage, unsubscribePost } from "./server/unsubscribe";
 
 const api = new Hono<{ Bindings: Env }>();
@@ -73,6 +74,7 @@ api.route("/mcp", mcpRoutes); // W1-A
 api.route("/", oauthRoutes);
 api.route("/", integrationPublicRoutes); // WP3: /hooks/telegram, /oauth/google/callback
 api.route("/", autoresponderPublicRoutes); // WP1: /ar/:token
+api.route("/", newsletterRoutes); // POST /newsletter/subscribe (MailCheap signup)
 
 api.get("/health", (c) => c.json({ ok: true, app: c.env.APP_NAME, env: c.env.ENVIRONMENT }));
 
@@ -93,7 +95,7 @@ api.onError((err, c) => {
 
 /** Paths handled by Hono instead of Astro, on every host. */
 const PUBLIC_API_PREFIXES = [
-  "/submit", "/health", "/__dev/", "/u/", "/upload", "/files/", "/v1/", "/mcp", "/hooks/", "/oauth/", "/ar/",
+  "/submit", "/health", "/__dev/", "/u/", "/upload", "/files/", "/v1/", "/mcp", "/hooks/", "/oauth/", "/ar/", "/newsletter/",
   // MCP OAuth discovery (RFC 9728, RFC 8414), with and without the /mcp suffix.
   "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server",
 ];

@@ -3,6 +3,7 @@ import { BookOpen, Code2, FileText, Inbox, LifeBuoy, Mail, MessageSquare, Paintb
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { FormStatusBadge } from "../components/app/FormStatusBadge";
+import { NewsletterCard } from "../components/newsletter/NewsletterCard";
 import { EDGE, EdgeList, EdgeRow, GroupHeader, ROW_LINK, RowIcon, RowTile } from "../components/app/List";
 import { EmptyState, ErrorCard, PageHeader } from "../components/app/States";
 import { Skeleton } from "../components/ui/skeleton";
@@ -208,6 +209,9 @@ export default function Dashboard() {
           ))}
         </ul>
       </section>
+
+      {/* At the foot of the page, so it never pushes the forms list down when it appears. */}
+      {me.data && <NewsletterCard userId={me.data.user.id} email={me.data.user.email} />}
     </>
   );
 }

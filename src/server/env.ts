@@ -71,6 +71,11 @@ export interface Env {
   DODO_PRODUCTS?: string;
   /** Test mode only: comma-separated user ids allowed to buy (everyone else sees "Coming soon"). */
   BILLING_TESTERS?: string;
+  /**
+   * Newsletter signups go to Bipul's MailCheap list (src/server/newsletter.ts). Worker secret, "signups only" key.
+   * Unset = the signup endpoint answers 503 and the forms show "Something went wrong".
+   */
+  MAILCHEAP_API_KEY?: string;
 }
 
 /** The part of the Workers AI binding we use (a narrow shape so tests can pass a stub). */

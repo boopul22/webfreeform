@@ -122,6 +122,13 @@ const faq = [
         repeat abuse. We do not store the IP address itself with the submission.
       </li>
     </ul>
+    <h3>From Newsletter Subscribers</h3>
+    <p>
+      If you subscribe to our newsletter, we store your email address in our own newsletter system (MailCheap, hosted by
+      us) and send emails through Amazon SES. You confirm by email first, and every email has a one-click unsubscribe
+      link. With the signup we also send where on the site you signed up and your IP address, so the newsletter system
+      can limit repeated signups.
+    </p>
     <h3>From People Who Read This Website</h3>
     <p>
       This covers webfreeform.com, including the docs. The dashboard and the submit endpoint load no analytics.
@@ -291,6 +298,11 @@ const faq = [
           <td>OpenRouter, and TypeSafe through it</td>
           <td>The AI spam check: Jev, TypeSafe's model, reads a submission's subject and field values and says whether it looks like spam. Zero data retention, no training.</td>
           <td>For forms with the AI spam check on, which is the default, and only for submissions that passed the other spam checks</td>
+        </tr>
+        <tr>
+          <td>Amazon Web Services (Amazon SES)</td>
+          <td>Sending the newsletter, from the newsletter system we host ourselves (MailCheap)</td>
+          <td>Only if you subscribe to the newsletter and confirm by email</td>
         </tr>
         <tr>
           <td>Dodo Payments</td>

@@ -1,6 +1,7 @@
 ---
 /** Site footer: brand blurb plus link columns (the main internal-linking layer). Column titles are <p>, not headings. */
 import Logo from "./Logo.astro";
+import NewsletterBox from "./NewsletterBox.astro";
 import { appUrl, footerColumns, SIGNUP_CTA, SIGNUP_PATH, SITE } from "../../data/site";
 
 interface Props {
@@ -55,7 +56,11 @@ const gaOn = /^(G|GTM)-[A-Z0-9]{4,20}$/.test((import.meta.env.PUBLIC_GA_ID ?? ""
       </nav>
     </div>
 
-    <div class="border-t border-white/[0.06] mt-14 flex flex-col gap-3 pt-6 text-[13px] leading-5 text-ash sm:flex-row sm:items-center sm:justify-between">
+    <div class="mt-14">
+      <NewsletterBox placement="footer" />
+    </div>
+
+    <div class="border-t border-white/[0.06] mt-10 flex flex-col gap-3 pt-6 text-[13px] leading-5 text-ash sm:flex-row sm:items-center sm:justify-between">
       <p>
         © {year} WebfreeForm. Open source under AGPL-3.0. Made by{" "}
         <a href={SITE.maker.url} rel="author" class="underline decoration-smoke underline-offset-2 hover:text-paper">{SITE.maker.name}</a>.

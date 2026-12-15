@@ -1,0 +1,91 @@
+---
+/**
+ * Newsletter signup (Bipul's "free tools" list on MailCheap). Posts same-origin to /newsletter/subscribe
+ * (src/server/newsletter.ts), which holds the key. MailCheap sends a confirm email first (double opt-in).
+ * No popup, nothing pre-ticked. The status line has a fixed height, so a message never shifts the layout.
+ * Without JavaScript the form posts nowhere useful, so the button stays disabled until the script runs.
+ */
+interface Props {
+  /** Tag sent with the signup: where the box sits. */
+  placement?: "footer";
+}
+const { placement = "footer" } = Astro.props;
+const id = `nl-${placement}`;
+---
+<section class="newsletter rounded-[14px] border border-white/[0.06] bg-white/[0.02] p-5 sm:p-6" aria-labelledby={`${id}-title`}>
+  <div class="grid gap-4 md:grid-cols-[1fr_minmax(0,420px)] md:items-center md:gap-8">
+    <div>
+      <p id={`${id}-title`} class="text-[15px] leading-6 font-[590] text-paper">Get New Free Tools By Email</p>
+      <p class="mt-1 text-[13px] leading-5 text-fog">One short email a month: new tools and upgrades. Unsubscribe anytime.</p>
+    </div>
+    <form class="newsletter-form" data-placement={placement} novalidate>
+      <div class="flex gap-2 max-sm:flex-col">
+        <label for={`${id}-email`} class="sr-only">Email address</label>
+        <input
+          id={`${id}-email`}
+          name="email"
+          type="email"
+          class="input min-w-0 flex-1"
+          autocomplete="email"
+          inputmode="email"
+          placeholder="you@example.com"
+          required
+          aria-describedby={`${id}-status ${id}-note`}
+        />
+        <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+          <label for={`${id}-website`}>Leave this empty</label>
+          <input id={`${id}-website`} name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <button type="submit" class="btn-secondary shrink-0" disabled>Subscribe</button>
+      </div>
+      <p id={`${id}-status`} class="newsletter-status mt-2 min-h-5 text-[13px] leading-5" role="status" aria-live="polite"></p>
+      <p id={`${id}-note`} class="text-[12px] leading-[18px] text-ash">No spam. Unsubscribe with one click.</p>
+    </form>
+  </div>
+</section>
+
+<script>
+  const FALLBACK = "Something went wrong, please try again later.";
+  for (const form of document.querySelectorAll<HTMLFormElement>(".newsletter-form")) {
+    const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+    const input = form.querySelector<HTMLInputElement>("input[name=email]")!;
+    const status = form.querySelector<HTMLElement>(".newsletter-status")!;
+    button.disabled = false;
+    const show = (text: string, ok: boolean) => {
+      status.textContent = text;
+      status.classList.toggle("text-soft-lime", ok);
+      status.classList.toggle("text-soft-red", !ok);
+    };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = input.value.trim();
+      if (!email || !input.checkValidity()) {
+        show("Please check your email address.", false);
+        input.focus();
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Subscribing…";
+      try {
+        const res = await fetch("/newsletter/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email,
+            placement: form.dataset.placement,
+            website: (form.querySelector<HTMLInputElement>("input[name=website]")?.value ?? ""),
+          }),
+          signal: AbortSignal.timeout(12000),
+        });
+        const data = (await res.json().catch(() => null)) as { message?: string } | null;
+        show(data?.message ?? FALLBACK, res.ok);
+        if (res.ok) input.value = "";
+      } catch {
+        show(FALLBACK, false);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Subscribe";
+      }
+    });
+  }
+</script>

@@ -11,6 +11,7 @@ import { Input } from "../components/ui/input";
 import { Field } from "../components/ui/label";
 import { api } from "../lib/api";
 import { safeNext } from "../lib/utils";
+import { setSignupOptIn, subscribe } from "../lib/newsletter";
 import { siteUrl } from "../lib/site";
 
 /** One magic-link flow for sign-in and sign-up; only the copy differs. */
@@ -24,6 +25,8 @@ export default function LoginPage({ mode: routeMode }: { mode: "login" | "signup
   const config = useQuery({ queryKey: ["config"], queryFn: api.config, staleTime: Infinity });
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // Sign-up only: "Email me about new tools", never ticked by default.
+  const [optIn, setOptIn] = useState(false);
   const [dev, setDev] = useState(false);
   // Don't open the phone keyboard over the page before the owner has read it.
   const [finePointer] = useState(() => typeof window === "undefined" || !window.matchMedia("(pointer: coarse)").matches);
@@ -34,6 +37,11 @@ export default function LoginPage({ mode: routeMode }: { mode: "login" | "signup
       if (error) throw new Error(error.status === 429 ? (error.message ?? "Too many requests. Wait a while and try again.") : (error.message ?? "We could not send the link. Try again."));
     },
     onSuccess: (_r, addr) => {
+      if (mode === "signup" && optIn) {
+        // The typed address goes on the list now (MailCheap asks it to confirm); the Dashboard card stays hidden.
+        setSignupOptIn("sent");
+        void subscribe(addr.trim(), "checkout");
+      }
       setSentTo(addr.trim().toLowerCase());
       setDev(!!config.data?.dev);
     },
@@ -114,7 +122,11 @@ export default function LoginPage({ mode: routeMode }: { mode: "login" | "signup
             className="mt-6 w-full"
             disabled={google.isPending || !config.data?.googleEnabled}
             aria-busy={config.isLoading || undefined}
-            onClick={() => google.mutate()}
+            onClick={() => {
+              // Google sign-up: no email yet, so subscribe the account's email right after sign-in.
+              if (mode === "signup") setSignupOptIn(optIn ? "pending" : null);
+              google.mutate();
+            }}
           >
             <GoogleIcon /> Continue with Google
           </Button>
@@ -155,6 +167,18 @@ export default function LoginPage({ mode: routeMode }: { mode: "login" | "signup
             placeholder="you@example.com"
           />
         </Field>
+        {signup && (
+          <label className="flex cursor-pointer items-start gap-2.5 text-[13px]/5 text-fog">
+            <input
+              type="checkbox"
+              name="newsletter"
+              checked={optIn}
+              onChange={(e) => setOptIn(e.target.checked)}
+              className="mt-0.5 size-4 shrink-0 accent-lime"
+            />
+            <span>Email me about new tools (about once a month)</span>
+          </label>
+        )}
         <Button type="submit" className="w-full" size="lg" disabled={send.isPending}>
           <SwapLabel labels={[signup ? "Email me a sign-up link" : "Email me a sign-in link", "Sending…"]} active={send.isPending ? 1 : 0} />
         </Button>

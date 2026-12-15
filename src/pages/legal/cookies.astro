@@ -61,7 +61,7 @@ const faq = [
 <LegalPage
   title="WebfreeForm Cookie Policy"
   slug="cookies"
-  updated="2026-12-13"
+  updated="2026-12-15"
   headings={toc}
   faq={faq}
   description="The WebfreeForm cookie policy: sign-in cookies on the dashboard, Google Analytics cookies only if you accept them, and no advertising cookies."
@@ -180,7 +180,8 @@ const faq = [
     <p>
       The dashboard remembers a few display choices in your browser's local storage, such as whether the sidebar is
       collapsed and which columns you hide in a form's submissions table. These stay on your device and are never sent to
-      us.
+      us. It also remembers whether you answered the "email me about new tools" card (<code>wff-newsletter:</code> and
+      {" "}<code>wff-newsletter-optin</code>), so it doesn't ask again.
     </p>
     <p>
       This website stores your answer to the cookie banner in local storage under <code>wff.consent</code>, so we don't
