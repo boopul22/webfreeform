@@ -1,7 +1,7 @@
 ---
 /**
  * /pricing (owner, 14 Dec 2026: no early access; Free has every feature with fair limits; Pro and Agency raise
- * the limits; priced, with payments coming soon). Sections: hero, plan cards + self-host strip, what every plan includes
+ * the limits; on sale since 15 Dec 2026). Sections: hero, plan cards + self-host strip, what every plan includes
  * (flow art + tiles), the full plan matrix, a sourced Web3Forms strip, how the monthly limit works, FAQ, CTA.
  * Numbers: src/data/plans.ts (mirrors src/server/app/features.ts and the D1 plans table). Quota behaviour:
  * src/server/quota.ts and src/server/submit.ts.
@@ -50,7 +50,7 @@ const jsonLd = [
 ---
 <Marketing
   title="Form Backend Pricing: Every Feature Free, 500 A Month"
-  description="WebfreeForm form backend pricing: every feature on Free, 500 submissions a month. Pro ($15 a month) and Agency ($39) raise the limits; payments open soon."
+  description="WebfreeForm form backend pricing: every feature on Free, 500 submissions a month. Pro ($15 a month) and Agency ($39) raise the limits."
   jsonLd={jsonLd}
 >
   <PricingHero />
@@ -59,7 +59,7 @@ const jsonLd = [
     <h2 id="plans-title" class="sr-only">Plans</h2>
     <PlanCards plans={hostedPlans} />
 
-    <div class="selfhost-strip mt-4 flex flex-col gap-5 rounded-[16px] border border-dashed border-white/[0.1] p-6 sm:flex-row sm:items-center sm:p-7">
+    <div class="selfhost-strip mx-auto mt-12 max-w-[1000px] flex flex-col gap-5 rounded-[16px] border border-dashed border-white/[0.1] p-6 sm:flex-row sm:items-center sm:p-7">
       <span class="icon-tile size-11 rounded-[12px] [&_svg]:size-5"><Icon name="cloud" /></span>
       <div class="min-w-0 flex-1">
         <p class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -76,8 +76,9 @@ const jsonLd = [
     </div>
 
     <p class="mt-5 text-center text-[13px] leading-5 text-ash">
-      Prices are in US dollars. Payments for Pro and Agency are coming soon, so there is nothing to buy today.
-      When they open, you'll pay by card through our payment provider, Dodo Payments, and can cancel at any time.
+      Prices are in US dollars, plus sales tax or VAT where it applies. You pay through Dodo Payments, which sends the
+      invoice. Cancel any time in the dashboard and your plan runs to the end of the period you paid for. See the
+      <a href="/legal/terms#billing" class="link">billing and refund terms</a>.
     </p>
   </section>
 

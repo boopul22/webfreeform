@@ -8,7 +8,7 @@ export interface FaqItem {
 export const homeFaq: FaqItem[] = [
   {
     q: "Is WebfreeForm Really Free?",
-    a: "Yes. The hosted Free plan has every feature, with 500 submissions a month and unlimited forms, and it stays free. Paid plans will raise the limits, such as submissions and recipients. You can also run the open-source code on your own Cloudflare account, and we charge nothing for that.",
+    a: "Yes. The hosted Free plan has every feature, with 500 submissions a month and unlimited forms, and it stays free. Paid plans raise the limits, such as submissions and recipients. You can also run the open-source code on your own Cloudflare account, and we charge nothing for that.",
   },
   {
     q: "Do I Need PHP Or A Server For A Website Contact Form?",
@@ -66,8 +66,8 @@ export const pricingFaq: FaqItem[] = [
     a: "We email you at 400 and again at 500. After 500, new posts are turned away: a plain HTML form shows the visitor a short page saying the form isn't taking messages this month, and a fetch request gets a 429 reply with a Retry-After header. Nothing is stored or sent until the count resets at 00:00 UTC on the 1st. We don't charge overage, and nothing upgrades on its own.",
   },
   {
-    q: "When Will Pro And Agency Be Available?",
-    a: "Soon. Their limits and prices are set: Pro is $15 a month or $149 a year, and Agency is $39 a month or $399 a year. Payments aren't switched on yet, so there is nothing to buy today. Use the contact page to ask for one email when they open.",
+    q: "How Do I Pay For Pro Or Agency, And Can I Cancel?",
+    a: "Open Billing in the dashboard and pick a plan, monthly or yearly. Pro is $15 a month or $149 a year, and Agency is $39 a month or $399 a year, plus sales tax or VAT where it applies. You pay by card on a Dodo Payments page, and Dodo sends the invoice. You can switch plans or cancel there at any time; after a cancel, the plan runs to the end of the period you paid for and the account goes back to Free. If you ask within 14 days of a payment, we refund it in full. Section 6 of the terms of service, Paid Plans And Billing, has the details.",
   },
   {
     q: "What Counts As A Submission?",

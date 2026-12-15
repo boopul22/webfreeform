@@ -157,7 +157,24 @@ const jsonLd = [
         </tbody>
       </Table>
       {c.pricing.note && <p>{c.pricing.note}</p>}
-      <p>WebfreeForm's Free plan has every feature and 500 submissions a month; Pro ($15 a month) and Agency ($39 a month) open soon. See <a href="/pricing">our pricing</a>.</p>
+      <h3>Same Price, At Least Twice The Submissions</h3>
+      <p>
+        WebfreeForm's plans cost the same as {c.name}'s and allow at least twice as many submissions a month. Free has
+        every feature on WebfreeForm, including captchas, allowed domains, webhooks and file uploads.
+      </p>
+      <Table>
+        <caption class="sr-only">Monthly submissions at the same price: {c.name} as listed on {formatDate(c.pricing.read)}, and WebfreeForm</caption>
+        <thead><tr><th scope="col">Plan</th><th scope="col">Price</th><th scope="col">{c.name}</th><th scope="col">WebfreeForm</th></tr></thead>
+        <tbody>
+          <tr><td>Free</td><td>US$0</td><td>250 a month</td><td>500 a month</td></tr>
+          <tr><td>Pro</td><td>US$15 a month or US$149 a year</td><td>10,000 a month</td><td>20,000 a month</td></tr>
+          <tr><td>Agency</td><td>US$39 a month or US$399 a year</td><td>20,000 a month</td><td>50,000 a month</td></tr>
+        </tbody>
+      </Table>
+      <p>
+        WebfreeForm takes payments through Dodo Payments and refunds any payment in full if you ask within 14 days.
+        See <a href="/pricing">our pricing</a> for every limit.
+      </p>
     </Fragment>
   )}
 

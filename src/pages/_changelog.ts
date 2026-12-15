@@ -19,6 +19,18 @@ export interface ChangelogEntry {
 export const entries: ChangelogEntry[] = [
   {
     date: "2026-12-15",
+    id: "2026-12-15-paid-plans",
+    title: "Pro And Agency Are On Sale",
+    summary: "You can now upgrade to Pro or Agency from Billing in the dashboard. Free keeps every feature; the paid plans raise the limits.",
+    items: [
+      "Pro is $15 a month or $149 a year, with 20,000 submissions a month and 5 recipients per form. Agency is $39 a month or $399 a year, with 50,000 submissions a month and 20 recipients per form.",
+      "You pay by card through Dodo Payments, which adds sales tax or VAT where it applies and sends the invoice.",
+      "Switch plans at any time; the difference is worked out pro rata. Cancel at any time and the plan runs to the end of the period you paid for.",
+      "Ask within 14 days of a payment and we refund it in full. The terms of service now have a Paid Plans And Billing section, and the privacy policy lists Dodo Payments.",
+    ],
+  },
+  {
+    date: "2026-12-15",
     title: "WebfreeForm Is Open Source",
     summary: "The full source code is now public on GitHub under the AGPL-3.0 licence, so you can read it, run your own copy on Cloudflare, or send a fix.",
     items: [

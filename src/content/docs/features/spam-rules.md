@@ -72,8 +72,8 @@ Spam caught at an earlier step never reaches a later one, so the AI never reads 
 | Plan | Entries in each list | AI checks per day |
 |---|---|---|
 | Free | 200 | 1,000 |
-| Pro (coming soon) | 200 | 5,000 |
-| Agency (coming soon) | 200 | 20,000 |
+| Pro | 200 | 5,000 |
+| Agency | 200 | 20,000 |
 
 Words and phrases need at least 2 characters and at most 100. Changes to your rules apply to the next submission.
 

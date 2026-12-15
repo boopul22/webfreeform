@@ -43,7 +43,7 @@ export const CRITERIA: { id: CriterionId; label: string }[] = [
 export const US: Record<CriterionId, string> = {
   host: "Any host: you post to our endpoint",
   freeTier: "Every feature, with 500 submissions a month, unlimited forms and 2 verified recipients per form",
-  paidEntry: "Pro US$15 a month or US$149 a year; payments open soon",
+  paidEntry: "Pro US$15 a month or US$149 a year",
   openSource: "Yes, AGPL-3.0",
   selfHost: "Yes, on your own Cloudflare account",
   captcha: "Turnstile, hCaptcha or reCAPTCHA v3 on every plan, with your own keys",

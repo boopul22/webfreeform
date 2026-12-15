@@ -144,7 +144,7 @@ Retention is how long a submission stays in your form submissions dashboard befo
 | Plan | Inbox | Spam |
 |---|---|---|
 | Free | 30 days | 7 days |
-| Pro and Agency (coming soon) | 1 year, or forever if a form chooses it | To be confirmed when they launch |
+| Pro and Agency | 1 year, or forever if a form chooses it | 30 days |
 
 Your plan's default is also its maximum. In a form's **Data retention** settings you can keep the plan default or choose a shorter period. On Free the choices are 7 or 30 days. The list also has 90 days, 1 year and 3 years, but only the periods up to your plan's maximum can be selected.
 
@@ -198,9 +198,9 @@ Create API keys under **Account → API keys** to read or create submissions fro
 
 On Free you can invite up to 3 people to your team, besides yourself. Pro raises this to 5 and Agency to 20. Admins manage forms, settings and integrations, and can star, archive, edit and track submissions. Members read submissions and add notes. If you belong to more than one team, switch between them from the sidebar.
 
-## Coming Soon
+## Paid Plans And Billing
 
-Billing for paid plans is not built yet. <span class="coming-soon">Coming soon</span>
+The account owner buys a paid plan under **Account → Billing**. Pick Pro or Agency, billed monthly or yearly, and pay on a Dodo Payments checkout page. If you already pay for a plan, you can switch to the other plan or billing period there. The switch applies at once: you're charged the difference for the rest of the period, or credited if the new plan costs less. You can cancel at any time. The plan stays on until the end of the period you paid for, and you can undo the cancellation before then. **Invoices and card** opens Dodo's billing portal, where you update your card and download invoices.
 
 ## Questions About The Dashboard
 

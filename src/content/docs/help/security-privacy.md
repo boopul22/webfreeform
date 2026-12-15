@@ -45,7 +45,7 @@ Say someone fills in a contact form with three inputs: name, email and message. 
 
 ## Form Data Retention And Deletion
 
-On the Free plan, submissions are kept for 30 days and spam for 7 days. Paid plans (Pro and Agency, coming soon) will keep submissions for 1 year, or forever if a form chooses it. The plan's period is also the longest a form can choose: under **Data retention** in a form's settings you can pick a shorter period, such as 7 days, but never a longer one.
+On the Free plan, submissions are kept for 30 days and spam for 7 days. Paid plans (Pro and Agency) keep submissions for 1 year, or forever if a form chooses it. The plan's period is also the longest a form can choose: under **Data retention** in a form's settings you can pick a shorter period, such as 7 days, but never a longer one.
 
 <figure class="wff-figure"><img src="/images/docs/help/security-privacy/form-submission-data-lifecycle-1600.webp" srcset="/images/docs/help/security-privacy/form-submission-data-lifecycle-800.webp 800w, /images/docs/help/security-privacy/form-submission-data-lifecycle-1600.webp 1600w" sizes="(min-width: 768px) 720px, 100vw" alt="Form data lifecycle: a submission is submitted, stored, emailed, then deleted after 30 days on the Free plan" width="1600" height="900" loading="lazy" decoding="async"><figcaption>A Free plan submission from arrival to deletion: stored, emailed, then deleted after 30 days.</figcaption></figure>
 

@@ -1,123 +1,184 @@
 ---
 /**
- * Plan cards for /pricing (owner, 14 Dec 2026: Free has every feature; Pro and Agency only raise the limits).
- * The featured plan (Free) gets a lime-edged card, a lime "Open now" pill and the page's one lime button.
- * Plans not on sale yet (availability "coming-soon") show their price with a "Coming soon" label; their buttons
- * ask to be told, never to buy. A null price shows "Not priced yet".
- * Each card shows the plan's key numbers as grey limit pills, then its highlights with soft-lime checks.
+ * Plan cards for /pricing: a Monthly / Yearly switch, then three compact cards with the featured plan (Pro) raised
+ * in the middle behind a lime edge and a "Recommended" tab. Each card: a small grey label, the price (per month;
+ * yearly shows the monthly equivalent, the yearly total and the saving), the plan's highlights with checks, a link to
+ * the full comparison, the button and a one-line payment note.
+ * Without JavaScript the switch stays hidden and monthly prices show.
  */
-import { formatLimit, formatPrice, type Plan } from "../../data/plans";
+import { type Plan } from "../../data/plans";
 import { resolveHref } from "../../data/site";
 import Icon from "./Icon.astro";
 
 interface Props {
   plans: Plan[];
-  /** Compact cards (3 highlights, no limit pills). */
-  compact?: boolean;
-  /**
-   * Which plan's button is the lime primary. Default: "free" on full cards, none on compact cards. Pass null
-   * when the view already has a primary.
-   */
-  primaryPlan?: Plan["id"] | null;
 }
-const { plans, compact = false } = Astro.props;
-const primaryPlan = Astro.props.primaryPlan === undefined ? (compact ? null : "free") : Astro.props.primaryPlan;
-const cols = plans.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3";
+const { plans } = Astro.props;
 
-const history = (p: Plan) => (p.historyDays === null ? "You decide" : p.historyDays >= 365 ? "1 year+" : `${p.historyDays} days`);
-const lead = (p: Plan) => (p.id === "pro" ? "Everything in Free, plus" : p.id === "agency" ? "Everything in Pro, plus" : "Included");
+const label: Record<Plan["id"], string> = { free: "Personal", pro: "Pro plan", agency: "Agency and team", selfhost: "Self-host" };
+const lead: Partial<Record<Plan["id"], string>> = { pro: "Everything in Free", agency: "Everything in Pro" };
+
+const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
+const saving = (p: Plan) => (p.price.monthly && p.price.yearly ? p.price.monthly * 12 - p.price.yearly : 0);
+const bestSaving = Math.max(
+  ...plans.map((p) => (p.price.monthly && p.price.yearly ? Math.floor((saving(p) / (p.price.monthly * 12)) * 100) : 0)),
+);
 ---
-<div class={`grid gap-4 md:grid-cols-2 ${cols}`}>
-  {plans.map((plan) => {
-    const price = formatPrice(plan.price.monthly, plan.price.currency);
-    const decided = plan.price.monthly !== null;
-    const featured = !!plan.featured;
-    return (
-      <article
-        class:list={["plan-card relative flex flex-col rounded-[16px] p-6 sm:p-7", featured ? "plan-featured md:col-span-2 lg:col-span-1" : "card"]}
-        aria-labelledby={`plan-${plan.id}`}
-      >
-        <div class="flex min-h-6 items-center justify-between gap-2">
-          <h3 id={`plan-${plan.id}`} class="text-[18px] leading-6 font-[590] tracking-[-0.012em] text-paper">{plan.name}</h3>
-          {plan.badge && (
-            featured ? (
-              <span class="inline-flex h-6 items-center gap-1.5 rounded-full bg-lime px-2.5 text-[12px] font-[590] text-void">
-                <span class="plan-live size-1.5 rounded-full bg-void" aria-hidden="true"></span>{plan.badge}
-              </span>
-            ) : (
-              <span class="coming-soon text-fog">{plan.badge}</span>
-            )
+<div class="plans" data-billing="month">
+  <div class="plans-switch mb-10 flex items-center justify-center gap-3" hidden>
+    <div class="inline-flex rounded-full border border-white/[0.08] bg-white/[0.03] p-1" role="group" aria-label="Billing period">
+      <button type="button" class="plans-opt" data-period="month" aria-pressed="true">Monthly</button>
+      <button type="button" class="plans-opt" data-period="year" aria-pressed="false">Yearly</button>
+    </div>
+    {bestSaving > 0 && <span class="rounded-full bg-lime/[0.12] px-2.5 py-1 text-[12px] leading-4 font-[590] text-lime">Save up to {bestSaving}%</span>}
+  </div>
+
+  <div class="mx-auto grid max-w-[1000px] items-stretch gap-4 md:grid-cols-3 md:gap-5">
+    {plans.map((plan) => {
+      const featured = !!plan.featured;
+      const paid = !!plan.price.monthly;
+      const save = saving(plan);
+      return (
+        <article
+          class:list={["plan-card relative flex flex-col rounded-[14px] p-6", featured ? "plan-featured md:-my-4 md:py-8" : "card"]}
+          aria-labelledby={`plan-${plan.id}`}
+        >
+          {featured && plan.badge && (
+            <span class="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-lime px-2.5 py-1 text-[11px] leading-3 font-[650] tracking-[0.06em] text-void uppercase">
+              {plan.badge}
+            </span>
           )}
-          {!decided && !plan.badge && <span class="inline-flex h-6 items-center rounded-full border border-white/[0.1] px-2.5 text-[12px] font-[510] text-fog">Coming soon</span>}
-        </div>
-        <p class="mt-2 t-body text-fog lg:min-h-10">{plan.tagline}</p>
 
-        <div class="mt-6">
-          {decided ? (
-            <p class="flex items-baseline gap-1.5">
-              <span class:list={["font-display text-[44px] leading-[48px] font-[590] tracking-[-0.03em] tabular-nums", featured ? "text-lime" : "text-paper"]}>{price}</span>
-              {plan.id !== "selfhost" && <span class="t-body text-fog">/ month</span>}
-            </p>
-          ) : (
-            <p class="flex h-12 items-end">
-              <span class="text-[22px] leading-8 font-[590] tracking-[-0.02em] text-mist">Not priced yet</span>
-            </p>
-          )}
-          {plan.priceNote && <p class="mt-1 text-[13px] leading-5 text-ash">{plan.priceNote}</p>}
-        </div>
+          <div class="text-center">
+            <h3 id={`plan-${plan.id}`} class="inline-flex rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] leading-3 font-[590] tracking-[0.06em] text-fog uppercase">
+              <span class="sr-only">{plan.name}: </span>{label[plan.id]}
+            </h3>
 
-        {!compact && (
-          <dl class="mt-6 grid grid-cols-3 gap-2">
-            {[
-              { t: "Submissions", v: formatLimit(plan.submissionsPerMonth), u: plan.submissionsPerMonth === null ? "" : "a month" },
-              { t: "Recipients", v: formatLimit(plan.recipientsPerForm), u: plan.recipientsPerForm === null ? "" : "per form" },
-              { t: "History", v: history(plan), u: "kept" },
-            ].map((s) => (
-              <div class:list={["rounded-[10px] border px-2.5 py-2", featured ? "border-lime/20 bg-lime/[0.04]" : "border-white/[0.06] bg-white/[0.02]"]}>
-                <dt class="text-[11.5px] leading-4 text-ash">{s.t}</dt>
-                <dd class="mt-0.5 text-[15px] leading-5 font-[590] text-paper tabular-nums">{s.v}</dd>
-                {s.u && <dd class="text-[11.5px] leading-4 text-fog">{s.u}</dd>}
-              </div>
-            ))}
-          </dl>
-        )}
-
-        <div class="mt-6 flex-1">
-          <p class="text-[12px] leading-4 font-[590] tracking-[0.06em] text-ash uppercase">{lead(plan)}</p>
-          <ul class:list={["mt-3 space-y-2.5 t-body text-mist", featured && "lg:space-y-2"]}>
-            {(compact ? plan.highlights.slice(0, 3) : plan.highlights).map((h) => (
-              <li class="flex gap-2.5">
-                <span class="icon-line">
-                  <span class:list={["grid size-4 place-items-center rounded-full", featured ? "bg-lime text-void" : "bg-soft-lime/[0.14] text-soft-lime"]}>
-                    <Icon name="check" class="size-2.5" strokeWidth={3.5} />
+            {paid ? (
+              <Fragment>
+                <p class="mt-4 flex items-baseline justify-center gap-1">
+                  <span class:list={["font-display text-[38px] leading-[44px] font-[590] tracking-[-0.03em] tabular-nums", featured ? "text-lime" : "text-paper"]}>
+                    <span data-m>{money(plan.price.monthly!)}</span>
+                    <span data-y>{money(Math.round((plan.price.yearly! / 12) * 100) / 100)}</span>
                   </span>
-                </span>
+                  <span class="text-[14px] text-fog">/mo</span>
+                </p>
+                <p class="mt-1 min-h-10 text-[13px] leading-5">
+                  <span data-m class="text-ash">or {money(plan.price.yearly!)} a year, save {money(save)}</span>
+                  <span data-y class="text-fog">{money(plan.price.yearly!)} billed yearly</span>
+                  <span data-y class="block text-soft-lime">You save {money(save)} a year</span>
+                </p>
+              </Fragment>
+            ) : (
+              <Fragment>
+                <p class="mt-4 font-display text-[38px] leading-[44px] font-[590] tracking-[-0.03em] text-paper">Free</p>
+                <p class="mt-1 min-h-10 text-[13px] leading-5 text-ash">{plan.tagline.split(". ")[0]}.</p>
+              </Fragment>
+            )}
+          </div>
+
+          <ul class="mt-5 flex-1 space-y-2.5 text-[14px] leading-5 text-mist">
+            {lead[plan.id] && (
+              <li class="flex gap-2.5 font-[590] text-paper">
+                <span class:list={["plan-check", featured && "plan-check-hl"]}><Icon name="check" class="size-2.5" strokeWidth={3.5} /></span>
+                {lead[plan.id]}
+              </li>
+            )}
+            {plan.highlights.map((h) => (
+              <li class="flex gap-2.5">
+                <span class:list={["plan-check", featured && "plan-check-hl"]}><Icon name="check" class="size-2.5" strokeWidth={3.5} /></span>
                 <span>{h}</span>
               </li>
             ))}
+            <li>
+              <a href="#compare-plans" class="inline-flex items-center gap-2.5 text-fog underline-offset-4 hover:text-paper hover:underline">
+                <Icon name="arrowRight" class="size-4" />See every feature
+              </a>
+            </li>
           </ul>
-        </div>
 
-        <a
-          href={resolveHref(plan.cta.href, Astro.url)}
-          class:list={["btn-lg mt-7 w-full", plan.id === primaryPlan ? "btn-primary" : "btn-secondary"]}
-          data-slot="button"
-        >
-          {plan.cta.label}
-          {plan.id === primaryPlan && <Icon name="arrowRight" />}
-        </a>
-      </article>
-    );
-  })}
+          <a
+            href={resolveHref(plan.cta.href, Astro.url)}
+            class:list={["mt-6 w-full", featured ? "btn-primary" : "btn-secondary"]}
+            data-slot="button"
+          >
+            {plan.cta.label}
+          </a>
+          {paid ? (
+            <p class="mt-3 text-center text-[12px] leading-[18px] text-ash">
+              Secure checkout by Dodo Payments.<br />
+              Cancel any time · <a href="/legal/terms#billing" class="underline underline-offset-2 hover:text-paper">14-day refund</a>
+            </p>
+          ) : (
+            <p class="mt-3 text-center text-[12px] leading-[18px] text-ash">{plan.priceNote}</p>
+          )}
+        </article>
+      );
+    })}
+  </div>
 </div>
 
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>(".plans")) {
+    const bar = root.querySelector<HTMLElement>(".plans-switch");
+    if (!bar) continue;
+    bar.hidden = false;
+    const buttons = [...bar.querySelectorAll<HTMLButtonElement>("[data-period]")];
+    for (const b of buttons) {
+      b.addEventListener("click", () => {
+        root.dataset.billing = b.dataset.period;
+        for (const o of buttons) o.setAttribute("aria-pressed", String(o === b));
+      });
+    }
+  }
+</script>
+
 <style>
+  .plans[data-billing="month"] [data-y],
+  .plans[data-billing="year"] [data-m] {
+    display: none;
+  }
+  .plans-opt {
+    height: 30px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 510;
+    color: var(--color-fog);
+    transition: background-color 150ms, color 150ms;
+  }
+  .plans-opt:hover {
+    color: var(--color-paper);
+  }
+  .plans-opt[aria-pressed="true"] {
+    background: rgb(255 255 255 / 0.1);
+    color: var(--color-paper);
+  }
+  .plans-opt:focus-visible {
+    outline: 2px solid var(--color-soft-lime);
+    outline-offset: 2px;
+  }
+  .plan-check {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    border-radius: 9999px;
+    background: color-mix(in srgb, var(--color-soft-lime) 14%, transparent);
+    color: var(--color-soft-lime);
+  }
+  .plan-check-hl {
+    background: var(--color-lime);
+    color: var(--color-void);
+  }
   /* Featured plan: a lime hairline that fades towards the bottom, over a faint lime wash. */
   .plan-featured {
     background:
-      radial-gradient(120% 60% at 50% 0%, rgb(228 242 34 / 0.07), transparent 70%),
-      linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.015));
-    box-shadow: 0 24px 64px -32px rgb(228 242 34 / 0.18);
+      radial-gradient(120% 60% at 50% 0%, rgb(228 242 34 / 0.08), transparent 70%),
+      linear-gradient(180deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.015));
+    box-shadow: 0 24px 64px -32px rgb(228 242 34 / 0.22);
   }
   .plan-featured::before {
     content: "";
@@ -125,16 +186,10 @@ const lead = (p: Plan) => (p.id === "pro" ? "Everything in Free, plus" : p.id ==
     inset: 0;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(180deg, rgb(228 242 34 / 0.55), rgb(228 242 34 / 0.12) 45%, rgb(255 255 255 / 0.06));
+    background: linear-gradient(180deg, rgb(228 242 34 / 0.7), rgb(228 242 34 / 0.2) 50%, rgb(255 255 255 / 0.08));
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .plan-live { animation: plan-live 2.4s ease-in-out infinite; }
-  }
-  @keyframes plan-live {
-    50% { opacity: 0.35; }
   }
 </style>

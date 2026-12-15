@@ -7,8 +7,8 @@
  * raise the limits.
  *
  * Prices (owner decision 14 Dec 2026): Web3Forms' list prices with at least double the limits. Pro $15 a month or
- * $149 a year, Agency $39 a month or $399 a year (src/server/billing/catalog.ts). Until payments are switched on,
- * paid plans keep availability "coming-soon": the price shows, the button asks to be told, never to buy.
+ * $149 a year, Agency $39 a month or $399 a year (src/server/billing/catalog.ts). Payments opened 15 Dec 2026 (Dodo
+ * Payments, live mode): the buttons go to the dashboard's billing page, through sign-in when needed.
  */
 
 import { SITE } from "./site";
@@ -43,7 +43,7 @@ export interface Plan {
   badge?: string;
   /** href may start with "app:" for dashboard links; resolve with resolveHref() from site.ts. */
   cta: { label: string; href: string };
-  /** The highlighted plan on /pricing (Free). */
+  /** The highlighted plan on /pricing (Pro since paid plans opened). */
   featured?: boolean;
   /** "available": you can sign up today. "coming-soon": limits set, not open yet. */
   availability: "available" | "coming-soon";
@@ -61,18 +61,16 @@ export const plans: Plan[] = [
     forms: null,
     historyDays: 30,
     highlights: [
-      "500 submissions a month, unlimited forms",
+      "500 submissions a month",
+      "Unlimited forms, kept 30 days",
       "2 verified recipients per form",
-      "Turnstile, hCaptcha, reCAPTCHA v3 and an AI spam check",
-      "Webhooks, Slack, Discord and more, up to 5 per form",
+      "Captchas and an AI spam check",
+      "Webhooks, Slack and Discord",
       "File uploads, 1 GB a month",
-      "Autoresponder, routing rules and a daily digest",
-      "REST API and MCP server, 3 keys",
-      "A team of 3, kept 30 days",
+      "Autoresponder and routing rules",
+      "API, MCP server and a team of 3",
     ],
     cta: { label: "Get a free access key", href: "app:/login?signup=1" },
-    featured: true,
-    badge: "Open now",
     availability: "available",
   },
   {
@@ -80,7 +78,7 @@ export const plans: Plan[] = [
     name: "Pro",
     tagline: "Everything in Free, with room for busy sites and growing businesses.",
     price: { monthly: 15, yearly: 149, currency: "USD" },
-    priceNote: "Or $149 a year. Payments open soon.",
+    priceNote: "Or $149 a year, which saves $31.",
     submissionsPerMonth: 20_000,
     recipientsPerForm: 5,
     forms: null,
@@ -93,16 +91,17 @@ export const plans: Plan[] = [
       "5,000 AI spam checks a day",
       "10 API keys and a team of 5",
     ],
-    cta: { label: "Tell me when it opens", href: "/contact?topic=pro" },
-    badge: "Coming soon",
-    availability: "coming-soon",
+    cta: { label: "Upgrade to Pro", href: "app:/login?next=%2Faccount%2Fbilling" },
+    featured: true,
+    badge: "Recommended",
+    availability: "available",
   },
   {
     id: "agency",
     name: "Agency",
     tagline: "Everything in Pro, for studios running forms for many clients.",
     price: { monthly: 39, yearly: 399, currency: "USD" },
-    priceNote: "Or $399 a year. Payments open soon.",
+    priceNote: "Or $399 a year, which saves $69.",
     submissionsPerMonth: 50_000,
     recipientsPerForm: 20,
     forms: null,
@@ -115,9 +114,8 @@ export const plans: Plan[] = [
       "A team of 20",
       "Priority email support",
     ],
-    cta: { label: "Tell me when it opens", href: "/contact?topic=agency" },
-    badge: "Coming soon",
-    availability: "coming-soon",
+    cta: { label: "Upgrade to Agency", href: "app:/login?next=%2Faccount%2Fbilling" },
+    availability: "available",
   },
   {
     id: "selfhost",

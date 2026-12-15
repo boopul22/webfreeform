@@ -43,6 +43,10 @@ const faq = [
     a: `Yes. Each form has a data retention setting in the dashboard. You can choose a shorter period than your plan's, such as 7 days, but not a longer one. The <a href="/docs/help/security-privacy">form data handling reference</a> lists every field we store.`,
   },
   {
+    q: "Do You Store My Card Details?",
+    a: "No. You pay on a Dodo Payments page, and Dodo keeps the card and billing details. We keep only the IDs Dodo gives us and your plan's status, so we know which limits your account has.",
+  },
+  {
     q: "Does This Policy Cover My Self-Hosted Copy?",
     a: "No. On a self-hosted copy you run the service, you choose the settings and you write your own policy.",
   },
@@ -51,7 +55,7 @@ const faq = [
 <LegalPage
   title="WebfreeForm Privacy Policy"
   slug="privacy"
-  updated="2026-12-14"
+  updated="2026-12-15"
   headings={toc}
   faq={faq}
   description="The WebfreeForm privacy policy: what our contact form backend collects from account holders and visitors, why, how long we keep it and how to delete it."
@@ -94,6 +98,20 @@ const faq = [
         session itself lives in a cookie (see the <a href="/legal/cookies">cookie policy</a>).
       </li>
       <li>A monthly count of submissions per account, used for plan limits.</li>
+    </ul>
+    <h3>From Account Holders On A Paid Plan</h3>
+    <ul>
+      <li>
+        When you upgrade, we send Dodo Payments your account's email address, your name if you gave one, and your
+        account ID, so the payment is matched to your account.
+      </li>
+      <li>
+        We store the customer and subscription IDs Dodo gives us, your plan, monthly or yearly billing, the subscription's
+        status, when it next renews and whether it is set to end. We use them to give your account the right limits.
+      </li>
+      <li>
+        Your card details, billing address and invoices stay with Dodo. We never see or store your full card number.
+      </li>
     </ul>
     <h3>From Visitors, When They Submit A Form</h3>
     <ul>
@@ -183,6 +201,7 @@ const faq = [
       <li>To store submissions, show them in the dashboard and email them to the form's verified recipients. For visitor data we act on the website owner's instructions.</li>
       <li>To sign you in and keep your account secure.</li>
       <li>To detect and stop spam and abuse, which protects every account's ability to receive email.</li>
+      <li>To take payments for Pro and Agency through Dodo Payments and keep your plan in step with your subscription.</li>
       <li>To apply plan limits and send service emails, such as sign-in links, confirmation links and the notices at 80% and 100% of your monthly limit.</li>
       <li>
         To see which pages help people, so we can improve the website and docs. Cloudflare Web Analytics runs on our
@@ -210,6 +229,11 @@ const faq = [
       <li>A submission waits in a Cloudflare queue until it is saved and emailed. If delivery keeps failing, the job can stay in a failed-jobs queue for up to 4 days (Cloudflare's default) before it is discarded.</li>
       <li>Sessions are deleted when you sign out or when they expire, about 30 days after you last used them. Sign-in links expire after 15 minutes and confirmation links after 24 hours; expired ones are deleted by the same clean-up job.</li>
       <li>IP blocks set by our rate limits last one hour. Sign-in rate-limit counters, which are keyed by IP address or by a hash of your email address, are deleted after a day without activity.</li>
+      <li>
+        Billing records (the Dodo customer and subscription IDs and your plan's status) stay with your account record.
+        Dodo keeps its own payment and invoice records for as long as tax and accounting law requires, under its
+        <a href="https://dodopayments.com/legal/privacy-policy" rel="noopener">privacy policy</a>.
+      </li>
       <li>Linked email addresses stay until the account holder removes them. If a recipient unsubscribes, we keep the address with an "unsubscribed" mark so it gets no more email.</li>
       <li>
         Google Analytics keeps visit data for 2 months, then deletes it. Its cookies stay on your device for up to 13
@@ -268,15 +292,19 @@ const faq = [
           <td>The AI spam check: Jev, TypeSafe's model, reads a submission's subject and field values and says whether it looks like spam. Zero data retention, no training.</td>
           <td>For forms with the AI spam check on, which is the default, and only for submissions that passed the other spam checks</td>
         </tr>
+        <tr>
+          <td>Dodo Payments</td>
+          <td>Payments for Pro and Agency, as our reseller and merchant of record: checkout, card payments, sales tax and VAT, invoices and the billing portal. Dodo handles card and billing details under its own <a href="https://dodopayments.com/legal/privacy-policy" rel="noopener">privacy policy</a>.</td>
+          <td>Only if you upgrade to a paid plan</td>
+        </tr>
       </tbody>
     </Table>
     <p>
-      We have no billing provider, because paid plans are not on sale. We will add one to this list before they are.
       Notification emails also pass through the recipient's own mail provider, as all email does.
     </p>
     <Fragment slot="plain"><strong>In plain words:</strong> Cloudflare runs and stores everything. Google is involved only if you sign in with Google or
     accept analytics cookies, and a captcha company only if the form owner chose one. OpenRouter and TypeSafe read a
-    submission's text for the spam check and don't keep it.</Fragment>
+    submission's text for the spam check and don't keep it. Dodo Payments is involved only if you pay for a plan.</Fragment>
   </LegalSection>
 
   <LegalSection title={s.where} id="where">
@@ -293,6 +321,10 @@ const faq = [
     <p>
       The AI spam check sends submission text to OpenRouter and TypeSafe, which may process it in a country other than
       yours.
+    </p>
+    <p>
+      If you pay for a plan, Dodo Payments and the card networks it uses may process your payment details in a country
+      other than yours.
     </p>
     <Fragment slot="plain"><strong>In plain words:</strong> your data can be stored in any country where Cloudflare has servers, not only your own.</Fragment>
   </LegalSection>

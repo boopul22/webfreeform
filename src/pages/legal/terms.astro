@@ -12,10 +12,11 @@ const s = {
   "acceptable-use": "3. Acceptable Use",
   data: "4. Your Data And Your Visitors' Data",
   plans: "5. Plans And Limits",
-  availability: "6. Availability",
-  liability: "7. Liability",
-  ending: "8. Ending Your Account",
-  changes: "9. Changes To These Terms",
+  billing: "6. Paid Plans And Billing",
+  availability: "7. Availability",
+  liability: "8. Liability",
+  ending: "9. Ending Your Account",
+  changes: "10. Changes To These Terms",
   "terms-faq": "Questions About These Terms Of Service",
 };
 const toc = Object.entries(s).map(([slug, text]) => ({ slug, text }));
@@ -23,7 +24,11 @@ const toc = Object.entries(s).map(([slug, text]) => ({ slug, text }));
 const faq = [
   {
     q: "Do I Have To Pay Anything To Use WebfreeForm?",
-    a: `No. The Free plan costs nothing and paid plans are not on sale. The <a href="/pricing">pricing page</a> lists the Free plan's limits.`,
+    a: `No. The Free plan costs nothing and has every feature. Pro and Agency are paid plans with higher limits; the <a href="/pricing">pricing page</a> lists the prices and limits of each.`,
+  },
+  {
+    q: "Can I Get My Money Back?",
+    a: `Yes, if you ask within 14 days of a payment: we refund that payment in full and you don't need to give a reason. Write to us through the <a href="/contact">contact page</a> from the email address on your account.`,
   },
   {
     q: "Who Owns The Submissions My Forms Receive?",
@@ -42,10 +47,10 @@ const faq = [
 <LegalPage
   title="WebfreeForm Terms Of Service"
   slug="terms"
-  updated="2026-12-14"
+  updated="2026-12-15"
   headings={toc}
   faq={faq}
-  description="The WebfreeForm terms of service for our hosted form backend: accounts, acceptable use, plan limits, data retention, availability and liability."
+  description="The WebfreeForm terms of service for our hosted form backend: accounts, acceptable use, plan limits, billing and refunds, data retention, availability and liability."
 >
   <p slot="lead">
     The WebfreeForm terms of service set out the deal between you and us when you use the hosted form backend. Each
@@ -115,7 +120,7 @@ const faq = [
         stored. A few submissions already in progress may still go through after the limit is reached. We email you at
         80% and at 100% of the limit.
       </li>
-      <li>Paid plans are not on sale yet. Prices, billing and refund terms will be added here before they are.</li>
+      <li>The Pro and Agency plans raise these limits. Section 6 covers how you pay for them.</li>
       <li>We may change plan limits with reasonable notice. Changes will not apply retroactively to a paid period.</li>
     </ul>
     <Fragment slot="plain"><strong>In plain words:</strong> Free gives each account 500 submissions a month. When they run out, forms refuse new ones until
@@ -140,6 +145,52 @@ const faq = [
     </Fragment>
   </LegalSection>
 
+  <LegalSection title={s.billing} id="billing">
+    <ul>
+      <li>
+        Pro and Agency are subscriptions, billed in advance each month or each year at the prices on the
+        {" "}<a href="/pricing">pricing page</a>. Prices are in US dollars and don't include sales tax or VAT, which is
+        added at checkout where it applies.
+      </li>
+      <li>
+        Our reseller, Dodo Payments, takes the payment as the merchant of record. Dodo charges your card, collects any
+        tax and sends your invoices, and its <a href="https://dodopayments.com/legal/buyer-terms" rel="noopener">buyer terms</a>
+        {" "}also apply to the payment. We never see or store your full card number.
+      </li>
+      <li>A subscription renews automatically at the end of each period until you cancel it.</li>
+      <li>
+        You can cancel at any time from Billing in the dashboard. Your plan stays until the end of the period you have
+        paid for, and then your account moves to the Free plan with no further charge. Until that date you can undo the
+        cancellation. Deleting your account also stops renewal.
+      </li>
+      <li>
+        If you switch between Pro and Agency, or between monthly and yearly, the change takes effect straight away. The
+        price difference for the rest of the current period is worked out pro rata and charged or credited at once.
+      </li>
+      <li>
+        If a renewal payment fails, Dodo tries again and you keep your plan while it does. If the payment still fails,
+        the subscription ends and your account moves to the Free plan.
+      </li>
+      <li>
+        Refunds: if you ask within 14 days of a payment, we refund that payment in full, and you don't need to give a
+        reason. After 14 days payments are not refundable, except where we charged you by mistake or the law where you
+        live gives you a right to a refund. Refunds go back to the card you paid with. To ask for one, write to us
+        through the <a href="/contact">contact page</a> from the email address on your account.
+      </li>
+      <li>
+        If we change a price, we will email you at least 30 days before your subscription renews at the new price, so
+        you have time to cancel. A price change never applies to a period you have already paid for.
+      </li>
+      <li>
+        When your account moves to the Free plan, the Free plan's limits apply from then on. Submissions you received
+        while on a paid plan keep the retention period they were stored with; new ones are kept for 30 days.
+      </li>
+    </ul>
+    <Fragment slot="plain"><strong>In plain words:</strong> you pay by card through Dodo Payments, monthly or yearly, and the plan renews until you cancel.
+    Cancel whenever you like and you keep the plan until the end of what you paid for. Changed your mind? Ask within 14
+    days of a payment and you get it all back.</Fragment>
+  </LegalSection>
+
   <LegalSection title={s.availability} id="availability">
     <p>
       We aim to keep the service running and to deliver every email, but we can't guarantee
@@ -154,7 +205,7 @@ const faq = [
   <LegalSection title={s.liability} id="liability">
     <p>
       To the extent the law allows, the service is provided "as is", and our total liability for any claim is limited to
-      the amount you paid us in the twelve months before the claim.
+      the amount you paid for the service in the twelve months before the claim.
     </p>
     <Fragment slot="plain"><strong>In plain words:</strong> if something goes wrong, what we owe you is capped at what you paid us over the past year. On the
     Free plan you have paid nothing.</Fragment>

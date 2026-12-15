@@ -1,8 +1,8 @@
 ---
 /**
  * Shared layout for /legal/* pages, laid out as a reading page (src/layouts/ReadingPage.astro), owner 13 Dec 2026:
- *  - header: eyebrow "Legal", breadcrumb Home / page, h1, the page's opening paragraph (slot "lead"), the date and
- *    the draft notice;
+ *  - header: eyebrow "Legal", breadcrumb Home / page, h1, the page's opening paragraph (slot "lead"), and the date
+ *    (the draft notice came off on 15 Dec 2026, when paid plans opened);
  *  - article: any further opening text (slot "intro") and the opening plain-words summary (slot "plain") at the
  *    top, then the <LegalSection> blocks (default slot) and an optional FAQ (prop "faq", rendered with ProseFaq and
  *    added to the JSON-LD as FAQPage);
@@ -51,17 +51,6 @@ const hasPlain = Astro.slots.has("plain");
   cta={false}
 >
   <Fragment slot="lead"><slot name="lead" /></Fragment>
-
-  <div slot="header" role="note" class="mt-6 flex gap-3 rounded-[12px] border border-soft-amber/25 bg-soft-amber/[0.05] px-4 py-3.5">
-    <svg class="mt-0.5 size-[18px] shrink-0 text-soft-amber" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 4l9 16H3l9-16zM12 10v4M12 17h.01" />
-    </svg>
-    <p class="min-w-0 text-[15px] leading-6 text-mist">
-      <strong class="font-[590] text-paper">Draft, not legal advice.</strong> This page is a plain-language draft written while
-      WebfreeForm is in development. It describes how the service is built today, but it has not been reviewed by a
-      lawyer and is not yet a binding agreement. A reviewed version will replace it before public launch.
-    </p>
-  </div>
 
   {hasIntro && <slot name="intro" />}
   {hasPlain && (

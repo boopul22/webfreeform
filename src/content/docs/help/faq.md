@@ -18,7 +18,7 @@ A form backend. You point an HTML form's `action` at our submit endpoint, add yo
 
 ### Is It Really Free?
 
-Yes. The Free plan has every feature, with fair limits: 500 submissions a month across all your forms, unlimited forms, up to 2 verified recipients per form and 30 days of history. Captchas, spam rules, the AI spam check, file uploads, the autoresponder, integrations, the API and a team of 3 are all included. Pro and Agency will raise the limits; they are coming soon and prices have not been set. Self-hosting costs nothing from us, and on your own copy you set the limits. See [pricing](/pricing).
+Yes. The Free plan has every feature, with fair limits: 500 submissions a month across all your forms, unlimited forms, up to 2 verified recipients per form and 30 days of history. Captchas, spam rules, the AI spam check, file uploads, the autoresponder, integrations, the API and a team of 3 are all included. Pro ($15 a month) and Agency ($39 a month) raise the limits. Self-hosting costs nothing from us, and on your own copy you set the limits. See [pricing](/pricing).
 
 ### What Happens After 500 Submissions?
 
