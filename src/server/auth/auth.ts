@@ -93,6 +93,10 @@ export function createAuth(env: Env, req: Request) {
       useSecureCookies: origin.startsWith("https://"),
       cookies: { session_token: { name: SESSION_COOKIE } },
       database: {
+        // No runtime schema check. Better Auth caches it per instance, but createAuth builds a new instance on
+        // every request, so each request paid about 11 extra D1 round trips (pragma_table_info and sqlite_master
+        // lookups). Our own migrations/ folder manages the schema.
+        validateSchema: false,
         generateId: ({ model }) =>
           newId(model === "user" ? "usr" : model === "session" ? "ses" : model === "account" ? "acc" : model === "verification" ? "ver" : "rl"),
       },
@@ -110,7 +114,9 @@ export function createAuth(env: Env, req: Request) {
         plan: { type: "string", required: false, defaultValue: "free", input: false },
         role: { type: "string", required: false, defaultValue: "user", input: false },
         status: { type: "string", required: false, defaultValue: "active", input: false },
-        deletedAt: { type: "number", required: false, input: false, returned: false, fieldName: "deleted_at" },
+        // Returned so getSessionState reads it from the user row Better Auth already loads, instead of a third
+        // sequential D1 query. It only ever goes to the account's own owner.
+        deletedAt: { type: "number", required: false, input: false, returned: true, fieldName: "deleted_at" },
         submissionLimitOverride: { type: "number", required: false, input: false, returned: false, fieldName: "submission_limit_override" },
       },
     },

@@ -49,30 +49,31 @@ function FullPageLoading() {
   );
 }
 
-/** Signed-in area: Better Auth session first, then our /me (plan, usage, workspace) and the user's preferences. */
+/**
+ * Signed-in area. /me, preferences and the sidebar data all start at once, without waiting for Better Auth's
+ * session: the cookie goes with every request, and /me answers 401 when signed out, which sends the user to /login.
+ */
 function RequireAuth() {
-  const session = useSession();
+  // Not awaited. Better Auth's get-session call still runs because it renews the session cookie once a day.
+  useSession();
   const location = useLocation();
   const me = useMe();
   const qc = useQueryClient();
-  const signedIn = !!session.data;
   // Preferences load alongside /me: the time zone has to be set before the first date is drawn.
-  const prefs = useQuery({ queryKey: qk.preferences, queryFn: api.preferences.get, enabled: signedIn, retry: false, staleTime: 60_000 });
+  const prefs = useQuery({ queryKey: qk.preferences, queryFn: api.preferences.get, retry: false, staleTime: 60_000 });
   // Start the sidebar's data alongside /me, so the shell's first paint already has the forms tree (shift audit P1-1a).
+  // prefetchQuery never retries, so a signed-out visitor costs one 401 each.
   useEffect(() => {
-    if (!signedIn) return;
     void qc.prefetchQuery({ queryKey: qk.forms, queryFn: api.forms.list });
     void qc.prefetchQuery({ queryKey: qk.emails, queryFn: api.emails.list });
-  }, [signedIn, qc]);
+  }, [qc]);
   // Team workspaces: forget a stored workspace the server no longer honours (removed from the team).
   useEffect(() => {
     if (me.data) syncStoredWorkspace(me.data);
   }, [me.data]);
   const toLogin = <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
 
-  if (session.isPending) return <FullPageLoading />;
-  if (!session.data) return toLogin;
-  if (me.isLoading || prefs.isLoading) return <FullPageLoading />;
+  if (me.isLoading) return <FullPageLoading />;
   if (me.error instanceof ApiError && me.error.status === 401) return toLogin;
   // 410: the account is waiting for deletion. Signing in again lets the user restore it.
   if (me.error instanceof ApiError && me.error.status === 410) return <RestoreAccount message={me.error.message} />;
@@ -82,6 +83,7 @@ function RequireAuth() {
         <ErrorCard error={me.error} retry={() => me.refetch()} />
       </div>
     );
+  if (prefs.isLoading) return <FullPageLoading />;
   const tz = prefs.data?.preferences.timezone ?? null;
   setDisplayTimeZone(tz);
   // A new time zone remounts the shell so every date on screen is drawn again in that zone.

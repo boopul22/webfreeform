@@ -9,6 +9,7 @@ import { SwapLabel } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Field } from "../components/ui/label";
+import { Skeleton } from "../components/ui/skeleton";
 import { api } from "../lib/api";
 import { safeNext } from "../lib/utils";
 import { setSignupOptIn, subscribe } from "../lib/newsletter";
@@ -57,6 +58,9 @@ export default function LoginPage({ mode: routeMode }: { mode: "login" | "signup
     },
   });
 
+  // Wait for the session check before drawing the form, so a signed-in visitor doesn't see "Sign in" flash
+  // before the redirect. The placeholder has the form's shape to keep the card from jumping.
+  if (session.isPending) return <LoginPending />;
   if (session.data) return <Navigate to={next ?? "/"} replace />;
 
   const signup = mode === "signup";
@@ -202,6 +206,25 @@ export default function LoginPage({ mode: routeMode }: { mode: "login" | "signup
         </a>
         .
       </p>
+    </AuthLayout>
+  );
+}
+
+/** Placeholder card while the session check runs: same blocks and heights as the sign-in form. */
+function LoginPending() {
+  return (
+    <AuthLayout footer={<Skeleton className="mx-auto h-5 w-52" />}>
+      <div aria-busy="true">
+        <span className="sr-only">Loading…</span>
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="mt-1.5 h-5" />
+        <Skeleton className="mt-6 h-11" />
+        <Skeleton className="mx-auto my-5 h-4 w-28" />
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="mt-1.5 h-9 pointer-coarse:h-11" />
+        <Skeleton className="mt-4 h-11" />
+        <Skeleton className="mt-4 h-4 w-3/4" />
+      </div>
     </AuthLayout>
   );
 }

@@ -10,8 +10,12 @@ import { ApiError } from "./lib/api";
 import { qk } from "./lib/queries";
 
 // A 401 from any API call means the session ended: refetch /me so the guard sends the user to /login.
+// Skip it when /me is already loading or already answered 401 (a signed-out visitor gets several 401s at once).
 const on401 = (error: unknown) => {
-  if (error instanceof ApiError && error.status === 401) queryClient.invalidateQueries({ queryKey: qk.me });
+  if (!(error instanceof ApiError && error.status === 401)) return;
+  const me = queryClient.getQueryState(qk.me);
+  if (me?.fetchStatus === "fetching" || (me?.error instanceof ApiError && me.error.status === 401)) return;
+  void queryClient.invalidateQueries({ queryKey: qk.me });
 };
 const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: on401 }),

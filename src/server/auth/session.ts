@@ -37,13 +37,16 @@ export const inDeletionGrace = (deletedAt: number, now = Date.now()) => deletedA
  */
 export async function getSessionState(req: Request, env: Env, now = Date.now()): Promise<SessionState | null> {
   const auth = createAuth(env, req);
-  const res = await auth.api.getSession({ headers: req.headers });
+  // disableRefresh: a refresh here would extend the session row but could not renew the cookie (this call has no
+  // response to set it on), and it would beat the dashboard's /api/auth/get-session to it. That endpoint, which
+  // does renew the cookie, now does the daily refresh alone. It also saves an UPDATE on the hot path.
+  const res = await auth.api.getSession({ headers: req.headers, query: { disableRefresh: true } });
   if (!res) return null;
-  const u = res.user as typeof res.user & { plan?: string | null; role?: string | null; status?: string | null };
+  // status and deletedAt come from the users row Better Auth just read (no cookie cache), so they are current.
+  const u = res.user as typeof res.user & { plan?: string | null; role?: string | null; status?: string | null; deletedAt?: number | null };
   if ((u.status ?? "active") !== "active") return null;
-  const row = await env.DB.prepare(`SELECT deleted_at FROM users WHERE id = ?1`).bind(u.id).first<{ deleted_at: number | null }>();
-  if (!row) return null;
-  if (row.deleted_at && !inDeletionGrace(row.deleted_at, now)) return null;
+  const deletedAt = u.deletedAt ?? null;
+  if (deletedAt && !inDeletionGrace(deletedAt, now)) return null;
   return {
     session: {
       id: res.session.id,
@@ -51,7 +54,7 @@ export async function getSessionState(req: Request, env: Env, now = Date.now()):
       createdAt: new Date(res.session.createdAt).getTime(),
       user: { id: u.id, email: u.email, name: u.name || null, plan: u.plan ?? "free", role: u.role ?? "user" },
     },
-    deletedAt: row.deleted_at ?? null,
+    deletedAt,
   };
 }
 
