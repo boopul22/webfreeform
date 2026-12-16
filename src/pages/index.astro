@@ -63,7 +63,6 @@ const jsonLd = [softwareApplicationLd(), faqPageLd(faq)];
   jsonLd={jsonLd}
 >
   <Hero signupHref={signupHref} frameworks={frameworks} />
-  <LiveSites />
   <FactsSentence />
   <Bento docs={docs} />
   <Setup signupHref={signupHref} migrateHref={docs.migrateWeb3forms} />
@@ -75,5 +74,6 @@ const jsonLd = [softwareApplicationLd(), faqPageLd(faq)];
   <HomeJourney docs={docs} />
   <HomeAudience />
   <HomeFaq items={faq} docsFaq={docs.faq} />
+  <LiveSites />
   <FinalCta signupHref={signupHref} />
 </Marketing>

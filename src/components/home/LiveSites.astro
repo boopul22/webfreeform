@@ -1,55 +1,59 @@
 ---
 /**
- * Sites whose contact forms send through WebfreeForm today (owner, 16 Dec 2026). Each one was checked live after
- * its form shipped. Logos are each site's own favicon in public/brands/. Cards link to the site's home page,
- * never to its form, so visitors don't send test messages to someone else's inbox.
+ * "Live On These Sites" strip near the foot of the home page (owner, 16 Dec 2026): sites whose contact forms send
+ * through WebfreeForm today, each checked live after its form shipped. Same LogoLoop chips as the hero's framework
+ * strip (global.css .logo-*), with each site's own app icon from public/brands/ in full colour.
+ * The track holds two sets and moves by half its width, so the loop has no seam. Five chips are narrower than a
+ * wide screen, so each set shows the list twice; every repeat is aria-hidden and out of the tab order.
  * Keep the wording factual: these sites use WebfreeForm. Don't call them partners or customers.
  */
 import HomeSection from "./HomeSection.astro";
-import Icon from "../marketing/Icon.astro";
 
 interface Site {
   name: string;
   domain: string;
   logo: string;
-  what: string;
-  forms: string;
 }
 const sites: Site[] = [
-  { name: "ExtractPics", domain: "extractpics.com", logo: "/brands/extractpics.svg", what: "Image downloader", forms: "Contact and DMCA forms" },
-  { name: "ImagePaste", domain: "imagepaste.org", logo: "/brands/imagepaste.svg", what: "Image hosting", forms: "Contact form" },
-  { name: "FreeTextToSpeech", domain: "freetexttospeech.net", logo: "/brands/freetexttospeech.svg", what: "Text to speech", forms: "Contact form" },
-  { name: "Auto Captions", domain: "auto-caption.app", logo: "/brands/auto-caption.svg", what: "Video captions", forms: "Contact form" },
-  { name: "PlayJar", domain: "playjar.fun", logo: "/brands/playjar.svg", what: "Browser games", forms: "Ideas and bug reports" },
+  { name: "ExtractPics", domain: "extractpics.com", logo: "/brands/extractpics.svg" },
+  { name: "ImagePaste", domain: "imagepaste.org", logo: "/brands/imagepaste.svg" },
+  { name: "FreeTextToSpeech", domain: "freetexttospeech.net", logo: "/brands/freetexttospeech.svg" },
+  { name: "Auto Captions", domain: "auto-caption.app", logo: "/brands/auto-caption.svg" },
+  { name: "PlayJar", domain: "playjar.fun", logo: "/brands/playjar.svg" },
 ];
+const set = [...sites, ...sites];
 ---
-<HomeSection class="pt-6! pb-10! sm:pt-8! sm:pb-14! lg:pb-16!" aria-labelledby="live-sites-title">
-  <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-    <h2 id="live-sites-title" class="home-h2">Live On <span class="home-mark">These Sites</span></h2>
-    <p class="t-body text-fog sm:max-w-[360px] sm:text-right">These websites send their contact messages through WebfreeForm.</p>
+<HomeSection class="py-10! sm:py-14!" aria-labelledby="live-sites-title">
+  <h2 id="live-sites-title" class="text-center text-sm text-fog">
+    Contact Forms Live On <span class="home-mark">These Sites</span>
+  </h2>
+  <div class="logo-loop mt-6">
+    <div class="logo-track">
+      {[0, 1].map((copy) => (
+        <ul class="logo-set" aria-hidden={copy === 1 ? "true" : undefined}>
+          {set.map((s, i) => {
+            const repeat = copy === 1 || i >= sites.length;
+            return (
+              <li aria-hidden={copy === 0 && repeat ? "true" : undefined}>
+                <a href={`https://${s.domain}/`} target="_blank" rel="noopener" tabindex={repeat ? -1 : undefined} class="logo-chip">
+                  <img src={s.logo} alt="" width="22" height="22" loading="lazy" decoding="async" class="size-[22px] shrink-0 rounded-[5px] object-contain" />
+                  <span>{s.name}</span>
+                  {!repeat && <span class="sr-only"> ({s.domain})</span>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      ))}
+    </div>
   </div>
-
-  <ul class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-    {sites.map((s) => (
-      <li class="min-w-0 odd:last:col-span-2 lg:odd:last:col-span-1">
-        <a
-          href={`https://${s.domain}/`}
-          target="_blank"
-          rel="noopener"
-          class="pressable group card flex h-full min-w-0 flex-col p-4 hover:border-white/[0.12] hover:bg-white/[0.04]"
-        >
-          <span class="flex items-start justify-between gap-3">
-            <img src={s.logo} alt="" width="48" height="48" loading="lazy" decoding="async" class="size-12 shrink-0 rounded-[12px] object-contain" />
-            <Icon name="arrowRight" class="size-4 shrink-0 -rotate-45 text-ash group-hover:text-soft-lime" />
-          </span>
-          <span class="mt-4 block break-words t-body font-[590] text-paper">{s.name}</span>
-          <span class="block break-words t-meta text-ash">{s.domain}</span>
-          <span class="mt-auto flex flex-col items-start gap-2 pt-4">
-            <span class="home-tag">{s.what}</span>
-            <span class="inline-flex min-h-6 items-center gap-1.5 rounded-full bg-white/[0.04] px-2.5 py-0.5 text-xs text-mist"><span class="dot shrink-0 bg-soft-lime"></span>{s.forms}</span>
-          </span>
-        </a>
-      </li>
-    ))}
-  </ul>
 </HomeSection>
+
+<style>
+  /* Reduced motion: the strip stands still and wraps, so show each site once. */
+  @media (prefers-reduced-motion: reduce) {
+    .logo-set > li[aria-hidden="true"] {
+      display: none;
+    }
+  }
+</style>
