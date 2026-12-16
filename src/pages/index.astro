@@ -6,6 +6,7 @@
 import Marketing from "../layouts/Marketing.astro";
 import Hero from "../components/home/Hero.astro";
 import FactsSentence from "../components/home/FactsSentence.astro";
+import LiveSites from "../components/home/LiveSites.astro";
 import Bento from "../components/home/Bento.astro";
 import Setup from "../components/home/Setup.astro";
 import HomeFormExample from "../components/home/HomeFormExample.astro";
@@ -62,6 +63,7 @@ const jsonLd = [softwareApplicationLd(), faqPageLd(faq)];
   jsonLd={jsonLd}
 >
   <Hero signupHref={signupHref} frameworks={frameworks} />
+  <LiveSites />
   <FactsSentence />
   <Bento docs={docs} />
   <Setup signupHref={signupHref} migrateHref={docs.migrateWeb3forms} />
