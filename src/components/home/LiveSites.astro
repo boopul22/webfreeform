@@ -1,6 +1,6 @@
 ---
 /**
- * "Live On These Sites" strip near the foot of the home page (owner, 16 Dec 2026): sites whose contact forms send
+ * "Live On These Sites" strip straight under the hero's framework strip, its label between the two (owner, 16 Dec 2026): sites whose contact forms send
  * through WebfreeForm today, each checked live after its form shipped. Same LogoLoop chips as the hero's framework
  * strip (global.css .logo-*), with each site's own app icon from public/brands/ in full colour.
  * The track holds two sets and moves by half its width, so the loop has no seam. Five chips are narrower than a
@@ -23,12 +23,12 @@ const sites: Site[] = [
 ];
 const set = [...sites, ...sites];
 ---
-<HomeSection class="py-10! sm:py-14!" aria-labelledby="live-sites-title">
+<HomeSection class="pt-8! pb-10! sm:pt-10! sm:pb-14!" aria-labelledby="live-sites-title">
   <h2 id="live-sites-title" class="text-center text-sm text-fog">
     Contact Forms Live On <span class="home-mark">These Sites</span>
   </h2>
   <div class="logo-loop mt-6">
-    <div class="logo-track">
+    <div class="logo-track live-reverse">
       {[0, 1].map((copy) => (
         <ul class="logo-set" aria-hidden={copy === 1 ? "true" : undefined}>
           {set.map((s, i) => {
@@ -50,6 +50,10 @@ const set = [...sites, ...sites];
 </HomeSection>
 
 <style>
+  /* Runs the other way from the framework strip above it, so the two rows read as separate lines. */
+  .live-reverse {
+    animation-direction: reverse;
+  }
   /* Reduced motion: the strip stands still and wraps, so show each site once. */
   @media (prefers-reduced-motion: reduce) {
     .logo-set > li[aria-hidden="true"] {
