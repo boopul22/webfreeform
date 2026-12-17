@@ -222,6 +222,16 @@ describe("AI check", () => {
     expect(t.sent.filter((j) => j.t === "notify")).toEqual([]);
   });
 
+  it("runs on a form whose owner never saved spam settings (spam_rules NULL = defaults, AI on)", async () => {
+    const ai = aiStub({ response: '{"spam": true, "reason": "advertising"}' });
+    const t = setup({ ai });
+    expect(t.db.prepare(`SELECT spam_rules FROM forms`).get()).toEqual({ spam_rules: null });
+    const s = pending(t.form, t.user, { fields: { message: "Buy proxies in bulk at https://example.test" } });
+    await ingest(t.env, s);
+    expect(ai.run).toHaveBeenCalledTimes(1);
+    expect(stored(t.db, s.id)).toEqual({ is_spam: 1, spam_reason: "ai:advertising" });
+  });
+
   it("lets clean submissions through", async () => {
     const ai = aiStub({ response: { spam: false, reason: "question" } });
     const t = setup({ ai });

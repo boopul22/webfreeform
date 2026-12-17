@@ -419,13 +419,17 @@ export interface FormSpamContext {
   limits: FeatureLimits["spamRules"];
 }
 
-/** The form's saved rules and its owner's plan limits. Null on any error or when the form has no rules. */
+/**
+ * The form's rules and its owner's plan limits. Null on any error or when no rule is active.
+ * An untouched form stores NULL, which means the defaults (AI check on), not "no rules": skipping it here
+ * left the AI check off for every form whose owner had never saved spam settings.
+ */
 export async function loadSpamContext(env: Pick<Env, "DB">, formId: string): Promise<FormSpamContext | null> {
   try {
     const row = await env.DB.prepare(`SELECT f.spam_rules, u.plan FROM forms f LEFT JOIN users u ON u.id = f.owner_id WHERE f.id = ?1`)
       .bind(formId)
       .first<{ spam_rules: string | null; plan: string | null }>();
-    if (!row?.spam_rules) return null;
+    if (!row) return null;
     const limits = featureLimits(row.plan).spamRules;
     if (!limits.enabled) return null;
     const rules = parseSpamRules(row.spam_rules);
