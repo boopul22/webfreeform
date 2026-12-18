@@ -1,7 +1,8 @@
 import { AppError, bad, normEmail, notFound } from "../app/errors";
 import { invalidateForm } from "../app/forms";
+import { getPlan } from "../app/plans";
 import { verifyRecipientEmail } from "../email/templates/verifyRecipient";
-import type { LinkedEmail, RecipientTokenInfo } from "../app/types";
+import type { BulkEmailFormsResult, EmailFormUsage, EmailFormsData, LinkedEmail, RecipientTokenInfo } from "../app/types";
 import type { Env } from "../env";
 import { newId, sha256Hex } from "../ids";
 import { sendEmail } from "../mailer";
@@ -190,4 +191,119 @@ export async function confirmRecipient(env: Env, token: unknown) {
     .all<{ access_key: string }>();
   await Promise.all(results.map((f) => invalidateForm(env, f.access_key)));
   return { email: used.email };
+}
+
+const MAX_BULK_FORMS = 500;
+
+async function ownedAddress(env: Env, ownerId: string, addressId: string) {
+  const row = await env.DB.prepare(
+    `SELECT id, email, verified_at, unsubscribed_at, bounced_at, complained_at FROM recipient_addresses WHERE id = ?1 AND owner_id = ?2`,
+  )
+    .bind(addressId, ownerId)
+    .first<{ id: string; email: string; verified_at: number | null; unsubscribed_at: number | null; bounced_at: number | null; complained_at: number | null }>();
+  if (!row) throw notFound("Linked email not found.");
+  return row;
+}
+
+/** Every live form of the owner, with whether this linked email receives it (Web3Forms' "usage" per email). */
+export async function emailFormUsage(env: Env, owner: { id: string; plan: string }, addressId: string): Promise<EmailFormsData> {
+  await ownedAddress(env, owner.id, addressId);
+  const { results } = await env.DB.prepare(
+    `SELECT f.id, f.name, f.website, fr.delivery, fr.unsubscribed_at, fr.address_id IS NOT NULL AS linked,
+            (SELECT COUNT(*) FROM form_recipients x WHERE x.form_id = f.id) AS recipient_count
+       FROM forms f LEFT JOIN form_recipients fr ON fr.form_id = f.id AND fr.address_id = ?2
+      WHERE f.owner_id = ?1 AND f.deleted_at IS NULL
+      ORDER BY f.name COLLATE NOCASE`,
+  )
+    .bind(owner.id, addressId)
+    .all<{ id: string; name: string; website: string | null; delivery: string | null; unsubscribed_at: number | null; linked: number; recipient_count: number }>();
+  const plan = await getPlan(env, owner.plan);
+  const forms: EmailFormUsage[] = results.map((r) => ({
+    id: r.id,
+    name: r.name,
+    website: r.website,
+    linked: r.linked === 1,
+    delivery: r.linked === 1 ? (r.delivery === "cc" || r.delivery === "bcc" ? r.delivery : "to") : null,
+    unsubscribed: r.unsubscribed_at !== null,
+    recipientCount: r.recipient_count,
+  }));
+  return { forms, recipientsPerForm: plan.recipientsPerForm };
+}
+
+/**
+ * Add one linked email to many forms and take it off others, in one batch. The add and the remove are each one
+ * conditional statement, so the plan's recipients-per-form limit and the "keep one To recipient" rule hold even
+ * when another save lands at the same time; forms they refuse come back in `skipped` with a reason.
+ * Removing also drops that recipient's CC/BCC role and routing rule on the form (they live on the same row).
+ */
+export async function bulkSetEmailForms(
+  env: Env,
+  owner: { id: string; plan: string },
+  addressId: string,
+  input: { add?: unknown; remove?: unknown },
+): Promise<BulkEmailFormsResult> {
+  const ids = (v: unknown, field: string) => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v) || v.length > MAX_BULK_FORMS || v.some((x) => typeof x !== "string" || x.length > 40)) throw bad("Invalid form list.", field);
+    return [...new Set(v as string[])];
+  };
+  const add = ids(input.add, "add");
+  const remove = ids(input.remove, "remove");
+  if (add.some((id) => remove.includes(id))) throw bad("A form can't be in both lists.", "add");
+  if (add.length === 0 && remove.length === 0) return { added: [], removed: [], skipped: [] };
+
+  const addr = await ownedAddress(env, owner.id, addressId);
+  if (add.length && (!addr.verified_at || addr.unsubscribed_at || addr.bounced_at || addr.complained_at)) {
+    throw bad("Only a verified email can be added to forms.", "add");
+  }
+  const plan = await getPlan(env, owner.plan);
+  const touched = JSON.stringify([...add, ...remove]);
+  // Before and after: which of the named forms exist (live, this owner's) and have this email.
+  const state = async () => {
+    const { results } = await env.DB.prepare(
+      `SELECT f.id, f.name, f.access_key,
+              EXISTS (SELECT 1 FROM form_recipients x WHERE x.form_id = f.id AND x.address_id = ?2) AS linked
+         FROM forms f WHERE f.owner_id = ?1 AND f.deleted_at IS NULL AND f.id IN (SELECT value FROM json_each(?3))`,
+    )
+      .bind(owner.id, addressId, touched)
+      .all<{ id: string; name: string; access_key: string; linked: number }>();
+    return new Map(results.map((r) => [r.id, r]));
+  };
+  const before = await state();
+  // Set-based (json_each), so any number of forms stays within D1's bound-parameter limit.
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO form_recipients (form_id, address_id, created_at)
+       SELECT f.id, ?2, ?3 FROM forms f
+        WHERE f.owner_id = ?4 AND f.deleted_at IS NULL AND f.id IN (SELECT value FROM json_each(?1))
+          AND (SELECT COUNT(*) FROM form_recipients x WHERE x.form_id = f.id) < ?5`,
+    ).bind(JSON.stringify(add), addressId, Date.now(), owner.id, plan.recipientsPerForm),
+    env.DB.prepare(
+      `DELETE FROM form_recipients
+        WHERE address_id = ?2
+          AND form_id IN (SELECT id FROM forms WHERE owner_id = ?3 AND deleted_at IS NULL AND id IN (SELECT value FROM json_each(?1)))
+          AND EXISTS (SELECT 1 FROM form_recipients x WHERE x.form_id = form_recipients.form_id AND x.address_id <> ?2 AND x.delivery = 'to')`,
+    ).bind(JSON.stringify(remove), addressId, owner.id),
+  ]);
+  const after = await state();
+
+  const added: string[] = [];
+  const removed: string[] = [];
+  const skipped: BulkEmailFormsResult["skipped"] = [];
+  for (const id of add) {
+    const was = before.get(id);
+    const now = after.get(id);
+    if (!was || !now) skipped.push({ id, name: null, reason: "not_found" });
+    else if (was.linked !== 1 && now.linked === 1) added.push(id);
+    else if (now.linked !== 1) skipped.push({ id, name: now.name, reason: "limit" }); // already on it = nothing to do
+  }
+  for (const id of remove) {
+    const was = before.get(id);
+    const now = after.get(id);
+    if (!was || !now) skipped.push({ id, name: null, reason: "not_found" });
+    else if (was.linked === 1 && now.linked !== 1) removed.push(id);
+    else if (now.linked === 1) skipped.push({ id, name: now.name, reason: "last_recipient" });
+  }
+  await Promise.all([...added, ...removed].map((id) => invalidateForm(env, after.get(id)!.access_key)));
+  return { added, removed, skipped };
 }

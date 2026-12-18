@@ -8,7 +8,9 @@ import { appOrigin } from "../auth/urls";
 import { isDev } from "../env";
 import {
   addLinkedEmail,
+  bulkSetEmailForms,
   confirmRecipient,
+  emailFormUsage,
   listLinkedEmails,
   peekRecipientToken,
   removeLinkedEmail,
@@ -226,6 +228,19 @@ export const appApi = new Hono<AppEnv>()
     await removeLinkedEmail(c.env, owner(c).id, c.req.param("id"));
     return c.json({ ok: true as const });
   })
+  // Bulk: which forms send to this email, and add it to / take it off many forms in one save.
+  .get("/api/app/emails/:id/forms", async (c) => {
+    const res = await emailFormUsage(c.env, owner(c), c.req.param("id"));
+    return c.json({ ok: true as const, ...res });
+  })
+  .post(
+    "/api/app/emails/:id/forms",
+    v("json", z.object({ add: z.array(z.string().max(40)).max(500).optional(), remove: z.array(z.string().max(40)).max(500).optional() })),
+    async (c) => {
+      const res = await bulkSetEmailForms(c.env, owner(c), c.req.param("id"), c.req.valid("json"));
+      return c.json({ ok: true as const, ...res });
+    },
+  )
 
   // ---------------------------------------------------------------- feature-parity sub-routers (one per work package)
   .route("/", formExtraRoutes) // WP5

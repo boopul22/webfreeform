@@ -30,6 +30,8 @@ import type {
   FormDetail,
   FormSummary,
   LinkedEmail,
+  EmailFormsData,
+  BulkEmailFormsResult,
   LoginTokenInfo,
   MeData,
   BillingState,
@@ -264,6 +266,9 @@ export const api = {
     add: (email: string) => call<{ id: string }>("POST", "/api/app/emails", { email }),
     resend: (id: string) => call<object>("POST", `/api/app/emails/${enc(id)}/resend`),
     remove: (id: string) => call<object>("DELETE", `/api/app/emails/${enc(id)}`),
+    forms: (id: string) => call<EmailFormsData>("GET", `/api/app/emails/${enc(id)}/forms`),
+    setForms: (id: string, body: { add: string[]; remove: string[] }) =>
+      call<BulkEmailFormsResult>("POST", `/api/app/emails/${enc(id)}/forms`, body),
   },
 };
 

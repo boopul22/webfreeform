@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Mail, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ListChecks, Mail, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { EmailFormsPanel } from "../components/app/EmailFormsPanel";
 import { SpamHint } from "../components/app/SpamHint";
 import { EdgeList, EdgeRow, RowIcon } from "../components/app/List";
 import { EmptyState, ErrorCard } from "../components/app/States";
@@ -25,6 +26,7 @@ export default function EmailsPage() {
   const [open, setOpen] = useState(false);
   const [addr, setAddr] = useState("");
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [formsId, setFormsId] = useState<string | null>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
   const closeAdd = () => {
     setOpen(false);
@@ -147,7 +149,7 @@ export default function EmailsPage() {
           <ErrorCard error={emails.error} retry={() => emails.refetch()} />
         ) : list && list.length === 0 ? (
           <EmptyState icon={<Mail />} title="No linked emails yet">
-            Add an address, confirm it from your inbox, then pick it as a recipient in a form&apos;s settings.
+            Add an address and confirm it from your inbox. Then use Choose forms to send any or all of your forms to it.
           </EmptyState>
         ) : list ? (
           <EdgeList label="Linked emails">
@@ -170,10 +172,21 @@ export default function EmailsPage() {
                       {e.status === "pending"
                         ? `Confirmation sent ${fmtRelative(e.verificationSentAt)}. The link lasts 24 hours.${canResend ? "" : " You can resend it after 10 minutes."}`
                         : e.status === "verified" && e.formCount === 0
-                          ? "Not used by any form yet. Pick it in a form's Settings → Email notifications."
+                          ? "Not used by any form yet. Use Choose forms to add it to several at once."
                           : `Used by ${e.formCount} form${e.formCount === 1 ? "" : "s"}`}
                     </p>
                     {e.status === "pending" && <SpamHint who="them" className="mt-3" />}
+                    {formsId === e.id && (
+                      <EmailFormsPanel
+                        id={e.id}
+                        email={e.email}
+                        onDone={(changed) => {
+                          setFormsId(null);
+                          if (changed) refresh();
+                          requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`[data-forms="${e.id}"]`)?.focus());
+                        }}
+                      />
+                    )}
                     {removingId === e.id && (
                       <RemoveConfirm
                         email={e.email}
@@ -187,8 +200,22 @@ export default function EmailsPage() {
                       />
                     )}
                   </div>
-                  {removingId === e.id ? null : (
+                  {removingId === e.id || formsId === e.id ? null : (
                     <div className="icon-line gap-1">
+                      {e.status === "verified" && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          data-forms={e.id}
+                          aria-label={`Choose forms for ${e.email}`}
+                          onClick={() => {
+                            setRemovingId(null);
+                            setFormsId(e.id);
+                          }}
+                        >
+                          <ListChecks aria-hidden="true" /> <span className="max-sm:sr-only">Choose forms</span>
+                        </Button>
+                      )}
                       {e.status !== "verified" && (
                         <Button size="sm" variant="secondary" disabled={!canResend || resend.isPending} onClick={() => resend.mutate(e.id)}>
                           <RefreshCw aria-hidden="true" /> Resend
@@ -200,7 +227,10 @@ export default function EmailsPage() {
                         className="-mr-2"
                         aria-label={`Remove ${e.email}`}
                         data-remove={e.id}
-                        onClick={() => setRemovingId(e.id)}
+                        onClick={() => {
+                          setFormsId(null);
+                          setRemovingId(e.id);
+                        }}
                       >
                         <Trash2 aria-hidden="true" />
                       </Button>

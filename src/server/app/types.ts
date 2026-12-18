@@ -381,6 +381,33 @@ export interface LinkedEmail {
   isAccountEmail: boolean;
 }
 
+/** One of the owner's forms, as seen from one linked email (the bulk "Forms" panel on the Emails page). */
+export interface EmailFormUsage {
+  id: string;
+  name: string;
+  website: string | null;
+  /** This email is a recipient of the form. */
+  linked: boolean;
+  delivery: RecipientDelivery | null;
+  /** The address opted out of this one form ("Stop receiving these"). */
+  unsubscribed: boolean;
+  recipientCount: number;
+}
+
+export interface EmailFormsData {
+  forms: EmailFormUsage[];
+  recipientsPerForm: number;
+}
+
+/** Why a bulk add/remove left a form alone: it is full, the email is its last To recipient, or it is gone. */
+export type BulkSkipReason = "limit" | "last_recipient" | "not_found";
+
+export interface BulkEmailFormsResult {
+  added: string[];
+  removed: string[];
+  skipped: { id: string; name: string | null; reason: BulkSkipReason }[];
+}
+
 export interface LoginTokenInfo {
   email: string;
   isSignup: boolean;
